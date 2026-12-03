@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Livewire\Shop;
 
+use App\Domain\Dashboard\ShopDashboardSummary;
 use App\Domain\Onboarding\OnboardingChecklist;
 use App\Domain\Shop\PublicUrl;
+use App\Livewire\Shop\Concerns\ResolvesCurrentMembership;
 use App\Models\Shop;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -14,12 +16,15 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * Placeholder shop home (/gestione/{shop}); the real dashboard comes with the calendar phase.
- * Owners see the onboarding checklist until the shop is published.
+ * Shop home (/gestione/{shop}): today's appointments, the next one and this week's counts, limited
+ * to what the member may see (ShopDashboardSummary). Owners also see the onboarding checklist until
+ * the shop is published.
  */
 #[Layout('components.layouts.shop')]
 class Dashboard extends Component
 {
+    use ResolvesCurrentMembership;
+
     #[Locked]
     public Shop $shop;
 
@@ -40,6 +45,7 @@ class Dashboard extends Component
             'published' => $published,
             'checklist' => $isOwner && ! $published ? OnboardingChecklist::for($this->shop) : null,
             'publicUrl' => PublicUrl::for($this->shop),
+            'summary' => ShopDashboardSummary::for($this->shop, $this->currentMembership()),
         ])->layoutData([
             'title' => __('shop.dashboard.title'),
             'shopName' => $this->shop->name,
