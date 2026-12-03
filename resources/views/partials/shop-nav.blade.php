@@ -1,5 +1,7 @@
 {{-- Shop dashboard navigation. Items appear only once their route exists, so areas can ship independently. --}}
 @php
+    $currentShop = app(\App\Domain\Tenancy\CurrentShop::class)->get();
+    $canManageShop = $currentShop !== null && (auth()->user()?->can('update', $currentShop) ?? false);
     $items = [
         ['route' => 'shop.dashboard', 'match' => 'shop.dashboard', 'icon' => 'home', 'label' => __('ui.nav.dashboard')],
         ['route' => 'shop.calendar.index', 'match' => 'shop.calendar.*', 'icon' => 'calendar', 'label' => __('ui.nav.calendar')],
@@ -7,7 +9,8 @@
         ['route' => 'shop.services.index', 'match' => 'shop.services.*', 'icon' => 'list', 'label' => __('ui.nav.services')],
         ['route' => 'shop.staff.index', 'match' => 'shop.staff.*', 'icon' => 'badge', 'label' => __('ui.nav.staff')],
         ['route' => 'shop.hours.index', 'match' => ['shop.hours.*', 'shop.closures.*'], 'icon' => 'clock', 'label' => __('ui.nav.hours')],
-        ['route' => 'shop.settings.profile', 'match' => ['shop.settings.*', 'shop.qr.*'], 'icon' => 'settings', 'label' => __('ui.nav.settings')],
+        // Settings pages are owner-only; other members land on the QR code page (any member may use it).
+        ['route' => $canManageShop ? 'shop.settings.profile' : 'shop.qr.index', 'match' => ['shop.settings.*', 'shop.qr.*'], 'icon' => 'settings', 'label' => __('ui.nav.settings')],
     ];
 @endphp
 @php($inShop = app(\App\Domain\Tenancy\CurrentShop::class)->has())

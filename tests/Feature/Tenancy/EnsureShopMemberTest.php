@@ -112,3 +112,15 @@ it('redirects unverified users to the verification notice', function () {
 
     $this->actingAs($user)->get(route('shop.dashboard', $this->shop))->assertRedirect(route('verification.notice'));
 });
+
+it('links staff to the QR page and owners to the settings profile in the shop navigation', function () {
+    $owner = memberOf($this->shop, fn ($f) => $f->owner());
+    $staff = memberOf($this->shop, fn ($f) => $f->staff());
+
+    $this->actingAs($owner)->get(route('shop.dashboard', $this->shop))
+        ->assertSee(route('shop.settings.profile', $this->shop), false);
+
+    $this->actingAs($staff)->get(route('shop.dashboard', $this->shop))
+        ->assertDontSee(route('shop.settings.profile', $this->shop), false)
+        ->assertSee(route('shop.qr.index', $this->shop), false);
+});
