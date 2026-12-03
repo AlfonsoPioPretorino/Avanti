@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Domain\Shop\BookingSettings;
+use App\Domain\Tenancy\ShopScope;
+use App\Enums\ShopRole;
+use App\Enums\ShopStatus;
+use Database\Factories\ShopFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * The tenant. Internal bigint `id` for FKs; public `ulid` for URLs/APIs; `slug` for
+ * `/s/{slug}` and `/gestione/{shop:slug}`.
+ *
+ * `status`, `plan_code` and `is_published` are deliberately NOT fillable: they change only through
+ * dedicated actions (publish, suspend, plan change), never from request input.
+ *
+ * @property int $id
+ * @property string $ulid
+ * @property int $category_id
+ * @property string $name
+ * @property string $slug
+ * @property ShopStatus $status
+ * @property bool $is_published
+ * @property string $timezone
+ * @property array<string, string|null>|null $social_links
+ * @property BookingSettings $booking_settings
+ * @property string $plan_code
+ */
+#[Fillable([
+    'category_id', 'name', 'slug', 'description',
+    'address_line', 'postal_code', 'city', 'province', 'country', 'latitude', 'longitude',
+    'phone', 'email', 'website', 'social_links', 'logo_path', 'cover_path', 'accent_color', 'timezone',
+    'legal_name', 'vat_number', 'tax_code', 'pec', 'sdi_code', 'booking_settings',
+])]
+class Shop extends Model
+{
+    /** @use HasFactory<ShopFactory> */
+    use HasFactory, HasUlids, SoftDeletes;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'draft',
+        'is_published' => false,
+        'country' => 'IT',
+        'timezone' => 'Europe/Rome',
+        'plan_code' => 'free',
+        'booking_settings' => '{}',
+    ];
+
+    /**
+     * Only the public `ulid` column is generated; the primary key stays an auto-increment bigint.
+     *
+     * @return list<string>
+     */
+    public function uniqueIds(): array
+    {
+        return ['ulid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => ShopStatus::class,
+            'is_published' => 'boolean',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+            'social_links' => 'array',
+            'booking_settings' => BookingSettings::class,
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * Explicitly scoped by this shop's id, so the ShopScope is not needed (and is removed to keep
+     * `$otherShop->members` meaningful outside of the current tenant, e.g. in the admin panel).
+     *
+     * @return HasMany<ShopMember, $this>
+     */
+    public function members(): HasMany
+    {
+        return $this->hasMany(ShopMember::class)->withoutGlobalScope(ShopScope::class);
+    }
+
+    /**
+     * @return HasMany<ShopMember, $this>
+     */
+    public function owners(): HasMany
+    {
+        return $this->members()->where('role', ShopRole::Owner->value)->where('is_active', true);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === ShopStatus::Active;
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->status === ShopStatus::Suspended;
+    }
+
+    /**
+     * Shops visible in public search and on `/s/{slug}`.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query->where('is_published', true)->where('status', ShopStatus::Active->value);
+    }
+}

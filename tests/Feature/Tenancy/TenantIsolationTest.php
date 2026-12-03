@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Shop;
+use App\Models\ShopMember;
+use App\Models\User;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Tenant isolation suite (docs/02-ARCHITECTURE.md §3)
+|--------------------------------------------------------------------------
+|
+| Automatically covers EVERY route named `shop.*`: the owner of shop A requests it with shop B's
+| slug (and B's records for the other parameters) and must get 403/404.
+|
+| When you add a shop route with a new parameter (e.g. {appointment}), add a resolver below that
+| returns the route key of a record belonging to the given shop. Unknown parameters fail loudly.
+| Livewire actions are not routes: add explicit cases for them at the bottom of this file.
+|
+*/
+
+/**
+ * @return array<string, Closure(Shop): string>
+ */
+function shopRouteParameterResolvers(): array
+{
+    return [
+        'shop' => fn (Shop $shop): string => $shop->slug,
+        'member' => fn (Shop $shop): string => (string) ShopMember::factory()->for($shop)->create()->getRouteKey(),
+    ];
+}
+
+/**
+ * @return list<RoutingRoute>
+ */
+function shopRoutes(): array
+{
+    return collect(Route::getRoutes()->getRoutes())
+        ->filter(fn (RoutingRoute $route): bool => str_starts_with((string) $route->getName(), 'shop.'))
+        ->values()
+        ->all();
+}
+
+/**
+ * @return array{0: string, 1: string}
+ */
+function shopRouteRequest(RoutingRoute $route, Shop $shop): array
+{
+    $resolvers = shopRouteParameterResolvers();
+    $parameters = [];
+
+    foreach ($route->parameterNames() as $name) {
+        if (! isset($resolvers[$name])) {
+            throw new RuntimeException(
+                "Route [{$route->getName()}] has parameter {{$name}} unknown to TenantIsolationTest: "
+                .'add a resolver to shopRouteParameterResolvers().'
+            );
+        }
+
+        $parameters[$name] = $resolvers[$name]($shop);
+    }
+
+    $method = collect($route->methods())->first(fn (string $m): bool => $m !== 'HEAD') ?? 'GET';
+
+    return [$method, route($route->getName(), $parameters)];
+}
+
+beforeEach(function () {
+    $this->shopA = Shop::factory()->active()->create();
+    $this->ownerA = ShopMember::factory()->for($this->shopA)->owner()->create()->user;
+
+    $this->shopB = Shop::factory()->active()->create();
+    ShopMember::factory()->for($this->shopB)->owner()->create();
+});
+
+it('has shop routes to protect', function () {
+    expect(shopRoutes())->not->toBeEmpty()
+        ->and(collect(shopRoutes())->map->getName())->toContain('shop.dashboard');
+});
+
+it('protects every shop route with auth, verified and shop.member', function () {
+    foreach (shopRoutes() as $route) {
+        $missing = array_diff(['auth', 'verified', 'shop.member'], $route->gatherMiddleware());
+
+        expect($missing)->toBe([], "Route [{$route->getName()}] is missing: ".implode(', ', $missing));
+    }
+});
+
+it('denies the owner of shop A on every shop route of shop B', function () {
+    $leaks = [];
+
+    foreach (shopRoutes() as $route) {
+        [$method, $url] = shopRouteRequest($route, $this->shopB);
+
+        $status = $this->actingAs($this->ownerA)->call($method, $url)->getStatusCode();
+
+        if (! in_array($status, [403, 404], true)) {
+            $leaks[] = "{$method} {$url} ({$route->getName()}) returned {$status}";
+        }
+    }
+
+    expect($leaks)->toBe([], "Tenant isolation leaks:\n".implode("\n", $leaks));
+});
+
+it('lets the owner reach every GET shop route of their own shop (resolver sanity check)', function () {
+    $failures = [];
+
+    foreach (shopRoutes() as $route) {
+        [$method, $url] = shopRouteRequest($route, $this->shopA);
+
+        if ($method !== 'GET') {
+            continue;
+        }
+
+        $status = $this->actingAs($this->ownerA)->get($url)->getStatusCode();
+
+        if (in_array($status, [403, 404], true)) {
+            $failures[] = "{$url} ({$route->getName()}) returned {$status}";
+        }
+    }
+
+    expect($failures)->toBe([], "Owner denied on own shop:\n".implode("\n", $failures));
+});
+
+it('denies outsiders on every shop route', function () {
+    $outsider = User::factory()->create();
+
+    foreach (shopRoutes() as $route) {
+        [$method, $url] = shopRouteRequest($route, $this->shopB);
+
+        expect($this->actingAs($outsider)->call($method, $url)->getStatusCode())
+            ->toBeIn([403, 404], "{$method} {$url} leaked to an outsider.");
+    }
+});
+
+/*
+| Livewire actions: add one case per component action that takes record IDs from the client,
+| e.g. Livewire::actingAs($this->ownerA)->test(Calendar::class, ['shop' => $this->shopA])
+|     ->call('cancel', $appointmentOfShopB->id)->assertForbidden();
+*/
