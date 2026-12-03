@@ -6,7 +6,7 @@
           {{ __('...') }}
           <x-slot:action><x-ui.button :href="...">{{ __('...') }}</x-ui.button></x-slot:action>
       </x-ui.empty-state>
-    `compact` drops the vertical padding (inside cards and small panels). The title is a <p>, so headings
+    `compact` drops the default padding (inside padded cards, or pass your own padding classes). The title is a <p>, so headings
     order is never broken; wrap the component in a heading-labelled section when it needs one.
 --}}
 @props(['title' => null, 'icon' => null, 'compact' => false])
@@ -26,7 +26,6 @@
 <div data-empty-state {{ $attributes->class([
     'flex flex-col items-center gap-2 text-center',
     'px-5 py-8 sm:px-6' => ! $compact,
-    'py-2' => $compact,
 ]) }}>
     @if ($icon && isset($paths[$icon]))
         <span class="mb-1 flex size-12 items-center justify-center rounded-full bg-stone-100 text-stone-600" aria-hidden="true">

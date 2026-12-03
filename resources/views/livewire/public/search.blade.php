@@ -37,7 +37,7 @@
 
         @if ($shops->isEmpty())
             <x-ui.card>
-                <x-ui.empty-state icon="search" :title="__('search.empty.title')">
+                <x-ui.empty-state icon="search" :title="__('search.empty.title')" compact class="py-4">
                     {{ __('search.empty.text') }}
                     @if ($hasFilters)
                         <x-slot:action>

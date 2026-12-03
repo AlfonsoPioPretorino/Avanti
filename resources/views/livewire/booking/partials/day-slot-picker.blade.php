@@ -61,7 +61,7 @@
 
             @if ($picker['slots'] === [])
                 <div class="rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
-                    <x-ui.empty-state icon="clock" :title="__('booking_flow.picker.no_slots_title')" class="py-6">
+                    <x-ui.empty-state icon="clock" :title="__('booking_flow.picker.no_slots_title')" compact class="px-5 py-6">
                         {{ __('booking_flow.picker.no_slots') }}
                         @if ($nextAvailableDay || $picker['hasNext'])
                             <x-slot:action>
