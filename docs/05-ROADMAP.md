@@ -1,0 +1,71 @@
+# Avanti – Phased Roadmap
+
+> Work one phase at a time, one task ≈ one branch/PR. Each task is done when: code + tests pass, Pint + Larastan clean,
+> strings in `lang/it`, and the checkbox here is ticked. Ask Fonzi before starting the next phase.
+
+## Phase 0 – Foundations
+- [ ] Create Laravel app at the repo root (create in a temp dir, then move in; keep `docs/`, `branding/`, `context.md`, `CLAUDE.md`).
+- [ ] Private GitHub repo, `.gitignore`, README with local setup.
+- [ ] Config: UTC app timezone, `it` locale, MySQL 8, database queue/cache/session, Mailpit/log mailer.
+- [ ] Install Livewire, Alpine, Tailwind (brand tokens from `06-UI-GUIDELINES.md`), Pest, Pint, Larastan.
+- [ ] GitHub Actions CI: tests (MySQL service), Pint, Larastan.
+- [ ] Base layouts (`public`, `shop`), Blade UI components (button, input, select, card, modal, badge, toast), logo + favicons from `branding/avanti-logo/`.
+- [ ] Formatting helpers (date, time, money cents → `€ 1.234,56`, phone) + tests.
+
+## Phase 1 – Accounts & tenancy
+- [ ] Auth: register (with consents), login, logout, verify email, forgot/reset password, profile, change password. Italian copy.
+- [ ] `consents` table + recording.
+- [ ] Super Admin flag; Filament panel at `/admin` (gate `is_super_admin`).
+- [ ] Categories model + seeder + Filament resource.
+- [ ] Shop, ShopMember models; `CurrentShop`, `BelongsToShop` trait, `shop.member` middleware; Policies.
+- [ ] Tenant isolation test suite skeleton.
+- [ ] Audit log service + Filament resource.
+
+## Phase 2 – Shop setup
+- [ ] Onboarding wizard (basics → address/contacts → hours → services → staff → booking rules chosen by the shop → branding → publish).
+- [ ] Shop settings: profile, business data (P.IVA/CF/PEC/SDI validation), social links, booking settings.
+- [ ] Branding: logo/cover upload with resize, accent colour with contrast fallback, gallery (max 10).
+- [ ] Opening hours editor (multiple ranges/day), closures, Italian holidays suggestions (Easter computed).
+- [ ] Services & service categories CRUD (duration, price, VAT, buffers, staff assignment, ordering).
+- [ ] Staff: invite by email (signed link), staff without login, permissions, working hours, time off.
+- [ ] QR code: PNG/SVG download + A5 PDF poster.
+- [ ] Filament: shops resource (suspend, assign owner, impersonate with audit).
+
+## Phase 3 – Booking engine & calendar
+- [ ] `Domain/Booking`: availability resolver + slot finder (pure, unit-tested incl. DST cases from `04-BOOKING-ENGINE.md`).
+- [ ] `CreateAppointment`, `RescheduleAppointment`, `CancelAppointment`, `ChangeAppointmentStatus` actions with locking + tests (incl. concurrency).
+- [ ] Shop calendar (FullCalendar + Livewire): day/week, per-staff filter, drag & drop/resize, status colours.
+- [ ] Manual booking (existing or guest customer, override with warning).
+- [ ] Appointment detail panel: status actions, notes, history.
+- [ ] Customers (CRM-lite): list, detail, notes (health warning), no-show count.
+- [ ] Shop home dashboard (today, next, week counts).
+
+## Phase 4 – Customer experience
+- [ ] Home page (search box, categories, how it works) with brand look.
+- [ ] Search `/cerca` (text, city, category) + results.
+- [ ] Public shop page `/s/{slug}` with branding, services, staff, hours, gallery, socials, favourite.
+- [ ] Booking wizard (service → staff/anyone → day/slot → review → confirm), slot kept through login/registration.
+- [ ] My appointments: list, detail, reschedule, cancel (policy), .ics download.
+- [ ] Favourites; notification preferences.
+- [ ] GDPR: data export (JSON), account deletion with anonymisation.
+- [ ] SEO basics: titles, meta, Open Graph image (shop cover), sitemap.
+
+## Phase 5 – Notifications & polish (end of MVP)
+- [ ] Notifications (mail, queued): confirmed, pending, rescheduled, cancelled, reminder 24h, staff invitation; branded Italian templates.
+- [ ] Scheduler: reminders, auto-complete, holiday suggestions.
+- [ ] Filament KPIs dashboard.
+- [ ] Accessibility pass (AA), mobile pass, empty states, error pages (404/403/500/419) in Italian.
+- [ ] Demo seeder (2–3 realistic shops with staff, services, appointments).
+- [ ] Pilot checklist with a real shop.
+
+## Later (post-MVP, in rough priority)
+1. Deployment to IONOS VPS (Nginx, PHP-FPM, MySQL, supervisor, cron, HTTPS, backups) + domain + real email provider (e.g. Brevo).
+2. PWA (manifest, service worker) + web push notifications.
+3. Maps (OpenStreetMap + Leaflet), geocoding, "near me".
+4. Plans & subscriptions (Stripe: card + SEPA), central feature gating, admin plan management.
+5. Online deposits/prepayment.
+6. SMS / WhatsApp reminders.
+7. Google & Apple login.
+8. Waiting list.
+9. Inventory, POS, sales reports.
+10. Multiple locations; English language; multi-service bookings.
