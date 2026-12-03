@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Tenancy\HasShopMemberships;
+use App\Enums\ConsentType;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
@@ -13,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -27,6 +30,8 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
+
+    use HasShopMemberships;
 
     /**
      * @return array<string, string>
@@ -53,6 +58,26 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
     public function isBlocked(): bool
     {
         return $this->blocked_at !== null;
+    }
+
+    /**
+     * @return HasMany<Consent, $this>
+     */
+    public function consents(): HasMany
+    {
+        return $this->hasMany(Consent::class);
+    }
+
+    /** Consents are append-only: the latest row for the type wins. */
+    public function hasGrantedConsent(ConsentType $type): bool
+    {
+        $latest = $this->consents()
+            ->where('type', $type)
+            ->latest('created_at')
+            ->latest('id')
+            ->first();
+
+        return $latest !== null && $latest->granted;
     }
 
     public function canAccessPanel(Panel $panel): bool

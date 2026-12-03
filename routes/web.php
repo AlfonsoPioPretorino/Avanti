@@ -9,6 +9,17 @@ use Illuminate\Support\ViewErrorBag;
 
 Route::view('/', 'welcome')->name('home');
 
+// Auth routes (login, register, password reset, email verification, profile/password updates)
+// are registered by Fortify with Italian paths: see config/fortify.php.
+
+Route::middleware('auth')->prefix('account')->name('account.')->group(function () {
+    Route::view('/profilo', 'account.profile')->name('profile');
+    Route::view('/password', 'account.password')->name('password');
+});
+
+Route::view('/termini', 'legal.terms')->name('legal.terms');
+Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
+
 if (app()->environment('local', 'testing')) {
     // Components showcase for eyeballing the UI kit; shares a fake error to show the invalid input state.
     Route::get('/_ui', function () {

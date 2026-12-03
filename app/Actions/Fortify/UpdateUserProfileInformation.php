@@ -4,60 +4,64 @@ declare(strict_types=1);
 
 namespace App\Actions\Fortify;
 
+use App\Actions\Consent\RecordConsent;
+use App\Enums\ConsentType;
 use App\Models\User;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\Phone;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
 
 class UpdateUserProfileInformation implements UpdatesUserProfileInformation
 {
+    use ProfileValidationRules;
+
+    public function __construct(private readonly RecordConsent $recordConsent) {}
+
     /**
-     * Validate and update the given user's profile information.
+     * Validate and update the user's profile. Changing the email resets verification and
+     * sends a new verification link; toggling marketing appends a consent row.
      *
-     * @param  array<string, string>  $input
+     * @param  array<string, mixed>  $input
      *
      * @throws ValidationException
      */
     public function update(User $user, array $input): void
     {
-        Validator::make($input, [
-            'name' => ['required', 'string', 'max:255'],
+        $data = Validator::make($input, [
+            ...$this->profileRules($user),
+            'marketing' => ['nullable', 'boolean'],
+            'notify_reminders' => ['nullable', 'boolean'],
+        ])->validate();
 
-            'email' => [
-                'required',
-                'string',
-                'email',
-                'max:255',
-                Rule::unique('users')->ignore($user->id),
-            ],
-        ])->validateWithBag('updateProfileInformation');
+        $email = Str::lower($data['email']);
+        $emailChanged = $email !== $user->email;
+        $marketing = filter_var($data['marketing'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
-        if ($input['email'] !== $user->email &&
-            $user instanceof MustVerifyEmail) {
-            $this->updateVerifiedUser($user, $input);
-        } else {
+        DB::transaction(function () use ($user, $data, $email, $emailChanged, $marketing): void {
             $user->forceFill([
-                'name' => $input['name'],
-                'email' => $input['email'],
-            ])->save();
+                'first_name' => trim($data['first_name']),
+                'last_name' => trim($data['last_name']),
+                'email' => $email,
+                'phone' => Phone::toE164($data['phone'] ?? null),
+                'notify_reminders' => filter_var($data['notify_reminders'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            ]);
+
+            if ($emailChanged) {
+                $user->email_verified_at = null;
+            }
+
+            $user->save();
+
+            if ($marketing !== $user->hasGrantedConsent(ConsentType::Marketing)) {
+                $this->recordConsent->handle($user, ConsentType::Marketing, $marketing);
+            }
+        });
+
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
         }
-    }
-
-    /**
-     * Update the given verified user's profile information.
-     *
-     * @param  array<string, string>  $input
-     */
-    protected function updateVerifiedUser(User $user, array $input): void
-    {
-        $user->forceFill([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'email_verified_at' => null,
-        ])->save();
-
-        $user->sendEmailVerificationNotification();
     }
 }

@@ -4,42 +4,57 @@ declare(strict_types=1);
 
 namespace App\Actions\Fortify;
 
+use App\Actions\Consent\RecordConsent;
+use App\Enums\ConsentType;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
+use App\Support\Phone;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules;
+    use ProfileValidationRules;
+
+    public function __construct(private readonly RecordConsent $recordConsent) {}
 
     /**
-     * Validate and create a newly registered user.
+     * Validate and create a newly registered user, recording Terms/Privacy (and optional marketing) consents.
      *
-     * @param  array<string, string>  $input
+     * @param  array<string, mixed>  $input
      *
      * @throws ValidationException
      */
     public function create(array $input): User
     {
-        Validator::make($input, [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => [
-                'required',
-                'string',
-                'email',
-                'max:255',
-                Rule::unique(User::class),
-            ],
+        $data = Validator::make($input, [
+            ...$this->profileRules(),
             'password' => $this->passwordRules(),
+            'accept_terms' => ['accepted'],
+            'accept_privacy' => ['accepted'],
+            'accept_marketing' => ['nullable', 'boolean'],
         ])->validate();
 
-        return User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => Hash::make($input['password']),
-        ]);
+        return DB::transaction(function () use ($data): User {
+            $user = User::create([
+                'first_name' => trim($data['first_name']),
+                'last_name' => trim($data['last_name']),
+                'email' => Str::lower($data['email']),
+                'phone' => Phone::toE164($data['phone'] ?? null),
+                'password' => $data['password'],
+            ]);
+
+            $this->recordConsent->handle($user, ConsentType::Terms, true);
+            $this->recordConsent->handle($user, ConsentType::Privacy, true);
+
+            if (filter_var($data['accept_marketing'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $this->recordConsent->handle($user, ConsentType::Marketing, true);
+            }
+
+            return $user;
+        });
     }
 }
