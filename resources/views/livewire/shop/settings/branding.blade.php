@@ -74,7 +74,7 @@
                     <div class="flex flex-col gap-1.5">
                         <label for="accent-picker" class="text-sm font-medium text-ink">{{ __('settings.branding.accent_picker') }}</label>
                         <input id="accent-picker" type="color" value="{{ $accentPicker }}" wire:model.live.debounce.200ms="accentColor"
-                               class="h-11 w-16 cursor-pointer rounded-xl border border-stone-300 bg-white p-1">
+                               class="h-11 w-16 cursor-pointer rounded-xl border border-stone-500 bg-white p-1">
                     </div>
                     <div class="w-40">
                         <x-ui.input wire:model.live.debounce.400ms="accentColor" :label="__('settings.branding.accent_hex')"

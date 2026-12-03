@@ -12,6 +12,8 @@ return [
     'select_placeholder' => 'Seleziona…',
     'logo_alt' => 'Avanti',
     'logo_home' => 'Avanti, vai alla home',
+    'new_tab' => '(si apre in una nuova scheda)',
+    'scrollable_table' => 'Tabella scorrevole: :label',
 
     'home_page' => [
         'tagline' => 'Prenota il tuo appuntamento dal barbiere, dal parrucchiere e non solo. In pochi secondi.',

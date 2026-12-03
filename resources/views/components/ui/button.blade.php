@@ -23,10 +23,11 @@
             'danger' => 'bg-red-700 text-white hover:bg-red-800',
             default => 'bg-accent text-white shadow-sm hover:brightness-90',
         },
+        // Touch targets: at least 44px tall on phones (sm shrinks back to 36px from the sm breakpoint).
         match ($size) {
-            'sm' => 'px-3 py-1.5 text-sm',
-            'lg' => 'px-6 py-3 text-base',
-            default => 'px-4 py-2.5 text-sm',
+            'sm' => 'min-h-11 px-3 py-1.5 text-sm sm:min-h-9',
+            'lg' => 'min-h-12 px-6 py-3 text-base',
+            default => 'min-h-11 px-4 py-2.5 text-sm',
         },
     ];
 @endphp

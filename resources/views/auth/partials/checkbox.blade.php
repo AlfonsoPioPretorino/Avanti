@@ -10,7 +10,7 @@
                @checked($checked ?? false)
                @if ($required ?? false) required @endif
                @if ($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
-               class="mt-0.5 size-5 shrink-0 rounded border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+               class="mt-0.5 size-5 shrink-0 rounded border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
         <label for="{{ $id }}" class="text-sm text-ink">{{ $label }}</label>
     </div>
     @if ($error)

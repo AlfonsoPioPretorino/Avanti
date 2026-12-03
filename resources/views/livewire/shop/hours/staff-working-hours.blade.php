@@ -15,7 +15,7 @@
         @if ($canEdit)
             <label class="flex items-start gap-3 rounded-2xl bg-stone-50 px-5 py-4 ring-1 ring-stone-200">
                 <input type="checkbox" wire:model.live="useShopHours"
-                       class="mt-1 size-4 rounded border-stone-300 text-brand-700 focus:ring-brand-700">
+                       class="mt-1 size-4 rounded border-stone-500 text-brand-700 focus:ring-brand-700">
                 <span>
                     <span class="block font-semibold text-ink">{{ __('hours.working.use_shop_hours') }}</span>
                     <span class="block text-sm text-stone-600">{{ __('hours.working.use_shop_hours_hint') }}</span>

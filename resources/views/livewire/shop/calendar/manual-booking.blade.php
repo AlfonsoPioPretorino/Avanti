@@ -25,11 +25,11 @@
                     @if ($canCreateGuest)
                         <div class="flex flex-wrap gap-4 text-sm">
                             <label class="inline-flex items-center gap-2">
-                                <input type="radio" wire:model.live="customerMode" value="existing" class="size-4 border-stone-300 text-brand-700">
+                                <input type="radio" wire:model.live="customerMode" value="existing" class="size-4 border-stone-500 text-brand-700">
                                 {{ __('calendar.manual.customer_existing') }}
                             </label>
                             <label class="inline-flex items-center gap-2">
-                                <input type="radio" wire:model.live="customerMode" value="new" class="size-4 border-stone-300 text-brand-700">
+                                <input type="radio" wire:model.live="customerMode" value="new" class="size-4 border-stone-500 text-brand-700">
                                 {{ __('calendar.manual.customer_new') }}
                             </label>
                         </div>
@@ -73,7 +73,7 @@
                             <label for="manual-{{ $field }}" class="text-sm font-medium text-ink">{{ __('calendar.fields.'.$key) }}</label>
                             <textarea id="manual-{{ $field }}" wire:model="{{ $field }}" rows="2" maxlength="{{ $max }}"
                                       @if ($isHealth) aria-describedby="manual-health-warning" @endif
-                                      class="block w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
+                                      class="block w-full rounded-xl border border-stone-500 px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
                             @error($field) <p class="text-sm font-medium text-red-700">{{ $message }}</p> @enderror
                         </div>
                     @endforeach

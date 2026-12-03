@@ -34,7 +34,7 @@
                                        @class([
                                            'rounded-xl border bg-white px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none',
                                            'border-red-600' => $startError,
-                                           'border-stone-300' => ! $startError,
+                                           'border-stone-500' => ! $startError,
                                        ])>
                                 <span aria-hidden="true" class="text-stone-600">–</span>
                                 <label class="sr-only" for="range-{{ $day }}-{{ $index }}-end">{{ __('hours.editor.to') }}</label>
@@ -44,7 +44,7 @@
                                        @class([
                                            'rounded-xl border bg-white px-3 py-2 text-sm text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none',
                                            'border-red-600' => $endError,
-                                           'border-stone-300' => ! $endError,
+                                           'border-stone-500' => ! $endError,
                                        ])>
                                 <x-ui.button variant="ghost" size="sm" wire:click="removeRange({{ $day }}, {{ $index }})"
                                              aria-label="{{ __('hours.editor.remove_range') }}: {{ __('hours.days.'.$day) }} {{ $range['start'] }}–{{ $range['end'] }}">

@@ -32,7 +32,7 @@
              }">
             <p class="flex-1" x-text="toast.message"></p>
             <button type="button" x-on:click="remove(toast.id)"
-                    class="-m-1 rounded-md p-1 text-stone-600 hover:text-ink" aria-label="{{ __('ui.close') }}">
+                    class="-my-2.5 -mr-3 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-stone-600 hover:text-ink" aria-label="{{ __('ui.close') }}">
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />
                 </svg>

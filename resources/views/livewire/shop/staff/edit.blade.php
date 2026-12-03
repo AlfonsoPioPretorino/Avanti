@@ -106,7 +106,7 @@
                     @foreach ($allPermissions as $permission)
                         <label class="flex items-center gap-3 text-sm text-ink">
                             <input type="checkbox" wire:model="permissions" value="{{ $permission->value }}"
-                                   class="size-5 rounded border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+                                   class="size-5 rounded border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
                             {{ $permission->label() }}
                         </label>
                     @endforeach
@@ -125,7 +125,7 @@
                     @foreach ($this->serviceOptions as $service)
                         <label wire:key="service-{{ $service->id }}" class="flex items-center gap-3 text-sm text-ink">
                             <input type="checkbox" wire:model="services" value="{{ $service->id }}"
-                                   class="size-5 rounded border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+                                   class="size-5 rounded border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
                             {{ $service->name }}
                         </label>
                     @endforeach
@@ -138,12 +138,12 @@
         <x-ui.card>
             <div class="flex flex-col gap-3">
                 <label class="flex items-start gap-3 text-sm text-ink">
-                    <input type="checkbox" wire:model="is_bookable" class="mt-0.5 size-5 rounded border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+                    <input type="checkbox" wire:model="is_bookable" class="mt-0.5 size-5 rounded border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
                     <span><span class="font-medium">{{ __('staff.fields.is_bookable') }}</span>
                         <span class="block text-stone-600">{{ __('staff.edit.bookable_help') }}</span></span>
                 </label>
                 <label class="flex items-start gap-3 text-sm text-ink">
-                    <input type="checkbox" wire:model="is_active" @disabled($pending) class="mt-0.5 size-5 rounded border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+                    <input type="checkbox" wire:model="is_active" @disabled($pending) class="mt-0.5 size-5 rounded border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
                     <span><span class="font-medium">{{ __('staff.fields.is_active') }}</span>
                         <span class="block text-stone-600">{{ $pending ? __('staff.edit.active_pending_help') : __('staff.edit.active_help') }}</span></span>
                 </label>

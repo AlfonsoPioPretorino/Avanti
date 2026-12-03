@@ -45,7 +45,7 @@
                 <x-slot:header>{{ __('hours.time_off.add_title') }}</x-slot:header>
                 <form wire:submit="add" class="grid gap-4 sm:grid-cols-2">
                     <label class="flex items-center gap-2 text-sm font-medium text-ink sm:col-span-2">
-                        <input type="checkbox" wire:model.live="allDay" class="size-4 rounded border-stone-300 text-brand-700 focus:ring-brand-700">
+                        <input type="checkbox" wire:model.live="allDay" class="size-4 rounded border-stone-500 text-brand-700 focus:ring-brand-700">
                         {{ __('hours.time_off.all_day') }}
                     </label>
                     <x-ui.input type="date" wire:model="startDate" :label="__('hours.time_off.fields.start_date')" required />
