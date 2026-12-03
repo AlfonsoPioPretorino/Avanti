@@ -3,6 +3,18 @@
 declare(strict_types=1);
 
 return [
+    'appointment_source' => [
+        'online' => 'Online',
+        'manual' => 'Inserito dal negozio',
+    ],
+    'appointment_status' => [
+        'pending' => 'Da confermare',
+        'confirmed' => 'Confermato',
+        'completed' => 'Completato',
+        'cancelled_by_customer' => 'Annullato dal cliente',
+        'cancelled_by_shop' => 'Annullato dal negozio',
+        'no_show' => 'Non presentato',
+    ],
     'closure_source' => [
         'manual' => 'Chiusura',
         'holiday' => 'Festività',
