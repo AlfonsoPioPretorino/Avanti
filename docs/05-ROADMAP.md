@@ -22,14 +22,14 @@
 - [x] Audit log service + Filament resource.
 
 ## Phase 2 – Shop setup
-- [ ] Onboarding wizard (basics → address/contacts → hours → services → staff → booking rules chosen by the shop → branding → publish).
+- [x] Onboarding wizard (basics → address/contacts → hours → services → staff → booking rules chosen by the shop → branding → publish).
 - [x] Shop settings: profile, business data (P.IVA/CF/PEC/SDI validation), social links, booking settings.
 - [x] Branding: logo/cover upload with resize, accent colour with contrast fallback, gallery (max 10).
 - [x] Opening hours editor (multiple ranges/day), closures, Italian holidays suggestions (Easter computed).
 - [x] Services & service categories CRUD (duration, price, VAT, buffers, staff assignment, ordering).
 - [x] Staff: invite by email (signed link), staff without login, permissions, working hours, time off.
 - [x] QR code: PNG/SVG download + A5 PDF poster.
-- [ ] Filament: shops resource (suspend, assign owner, impersonate with audit).
+- [x] Filament: shops resource (suspend, assign owner, impersonate with audit).
 
 ## Phase 3 – Booking engine & calendar
 - [ ] `Domain/Booking`: availability resolver + slot finder (pure, unit-tested incl. DST cases from `04-BOOKING-ENGINE.md`).

@@ -51,6 +51,7 @@ Route names in English (`shop.calendar.index`), URL segments in Italian for user
   global scope in public controllers.
 - **Policies** on every model check both membership and permission. Livewire components must re-authorise in
   every action (never trust IDs coming from the client).
+- **Impersonation** (Super Admin support access): session-based, one shop at a time, 60 min fixed TTL, started from Filament. The admin gets an in-memory "virtual owner" membership for that shop only (never persisted); other shops stay 404. Every Eloquent write during an impersonated request is audited (`impersonation.record_*`, with `impersonated_shop_id`); a banner in the shop layout ends it.
 - Tests: a dedicated `TenantIsolationTest` suite tries to read/update other shops' data through every route and
   Livewire action and expects 403/404.
 
