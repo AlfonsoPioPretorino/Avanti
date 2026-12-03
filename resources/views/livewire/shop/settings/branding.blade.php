@@ -132,7 +132,9 @@
             @endforeach
 
             @if ($photoList->isEmpty())
-                <p class="mt-5 text-sm text-stone-600">{{ __('settings.branding.gallery_empty') }}</p>
+                <x-ui.empty-state icon="photo" :title="__('settings.branding.gallery_empty')" class="mt-5 rounded-2xl bg-stone-50 ring-1 ring-stone-200">
+                    {{ __('settings.branding.gallery_empty_hint') }}
+                </x-ui.empty-state>
             @else
                 <ul class="mt-5 grid gap-4 sm:grid-cols-2">
                     @foreach ($photoList as $photo)
@@ -146,13 +148,14 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex gap-1">
                                         <x-ui.button variant="secondary" size="sm" wire:click="movePhoto({{ $photo->id }}, 'up')"
-                                                     :disabled="$loop->first" aria-label="{{ __('settings.branding.move_up') }}">↑</x-ui.button>
+                                                     :disabled="$loop->first" class="min-w-11 sm:min-w-9" aria-label="{{ __('settings.branding.move_up_label', ['position' => $loop->iteration]) }}">↑</x-ui.button>
                                         <x-ui.button variant="secondary" size="sm" wire:click="movePhoto({{ $photo->id }}, 'down')"
-                                                     :disabled="$loop->last" aria-label="{{ __('settings.branding.move_down') }}">↓</x-ui.button>
+                                                     :disabled="$loop->last" class="min-w-11 sm:min-w-9" aria-label="{{ __('settings.branding.move_down_label', ['position' => $loop->iteration]) }}">↓</x-ui.button>
                                     </div>
                                     <x-ui.button variant="ghost" size="sm"
                                                  wire:click="deletePhoto({{ $photo->id }})"
-                                                 wire:confirm="{{ __('settings.branding.delete_photo_confirm') }}">
+                                                 wire:confirm="{{ __('settings.branding.delete_photo_confirm') }}"
+                                                 aria-label="{{ __('settings.branding.delete_photo_label', ['position' => $loop->iteration]) }}">
                                         {{ __('settings.branding.delete_photo') }}
                                     </x-ui.button>
                                 </div>

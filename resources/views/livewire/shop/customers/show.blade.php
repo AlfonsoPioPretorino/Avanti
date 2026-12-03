@@ -103,7 +103,7 @@
     <x-ui.card :padding="false">
         <x-slot:header>{{ __('customers.history.upcoming') }}</x-slot:header>
         @if ($history['upcoming']->isEmpty())
-            <p class="px-5 py-4 text-sm text-stone-600 sm:px-6">{{ __('customers.history.no_upcoming') }}</p>
+            <x-ui.empty-state icon="calendar" :title="__('customers.history.no_upcoming')" compact class="px-5 py-5 sm:px-6" />
         @else
             <ul class="divide-y divide-stone-200">
                 @foreach ($history['upcoming'] as $appointment)
@@ -116,7 +116,7 @@
     <x-ui.card :padding="false">
         <x-slot:header>{{ __('customers.history.past') }}</x-slot:header>
         @if ($history['past']->isEmpty())
-            <p class="px-5 py-4 text-sm text-stone-600 sm:px-6">{{ __('customers.history.no_past') }}</p>
+            <x-ui.empty-state icon="clock" :title="__('customers.history.no_past')" compact class="px-5 py-5 sm:px-6" />
         @else
             <ul class="divide-y divide-stone-200">
                 @foreach ($history['past'] as $appointment)

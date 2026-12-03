@@ -23,6 +23,10 @@ return [
         'month' => 'Mese',
         'today' => 'Oggi',
         'empty' => 'Nessun appuntamento in questo periodo.',
+        'previous' => 'Periodo precedente',
+        'next' => 'Periodo successivo',
+        'today_hint' => 'Vai a oggi',
+        'view_hint' => 'Vista :view',
     ],
 
     'conflicts' => [

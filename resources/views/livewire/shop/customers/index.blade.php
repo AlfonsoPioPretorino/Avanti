@@ -22,12 +22,28 @@
 
     <x-ui.card :padding="false">
         @if ($customers->isEmpty())
-            <p class="px-5 py-8 text-center text-sm text-stone-600 sm:px-6">
-                {{ trim($search) === '' ? __('customers.index.empty') : __('customers.index.no_results') }}
-            </p>
+            @if (trim($search) === '')
+                <x-ui.empty-state icon="users" :title="__('customers.index.empty')">
+                    {{ __('customers.index.empty_hint') }}
+                    @can('create', [\App\Models\Customer::class, $shop])
+                        <x-slot:action>
+                            <x-ui.button variant="secondary" x-on:click="$dispatch('open-modal', 'new-customer')">{{ __('customers.index.add') }}</x-ui.button>
+                        </x-slot:action>
+                    @endcan
+                </x-ui.empty-state>
+            @else
+                <x-ui.empty-state icon="search" :title="__('customers.index.no_results')">
+                    {{ __('customers.index.no_results_hint') }}
+                    <x-slot:action>
+                        <x-ui.button variant="secondary" wire:click="$set('search', '')">{{ __('customers.index.clear_search') }}</x-ui.button>
+                    </x-slot:action>
+                </x-ui.empty-state>
+            @endif
         @else
-            <div class="overflow-x-auto">
+            {{-- Scrolls sideways on phones; focusable so keyboard users can scroll it too. --}}
+            <div class="overflow-x-auto" role="region" tabindex="0" aria-label="{{ __('ui.scrollable_table', ['label' => __('customers.index.caption')]) }}">
                 <table class="min-w-full divide-y divide-stone-200 text-sm">
+                    <caption class="sr-only">{{ __('customers.index.caption') }}</caption>
                     <thead class="bg-stone-50 text-left text-xs font-semibold tracking-wide text-stone-600 uppercase">
                         <tr>
                             <th scope="col" class="px-5 py-3 sm:px-6">{{ __('customers.index.columns.name') }}</th>

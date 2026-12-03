@@ -10,11 +10,14 @@ return [
         'today' => [
             'title' => 'Oggi, :date',
             'empty' => 'Nessun appuntamento per oggi.',
+            'empty_hint' => 'Le prenotazioni online e quelle inserite a mano compariranno qui.',
+            'open_calendar' => 'Apri il calendario',
             'with' => 'con :name',
         ],
         'next' => [
             'title' => 'Prossimo appuntamento',
             'empty' => 'Nessun appuntamento in programma.',
+            'empty_hint' => 'Condividi la pagina pubblica per ricevere le prime prenotazioni.',
             'at' => ':date alle :time',
         ],
         'week' => [

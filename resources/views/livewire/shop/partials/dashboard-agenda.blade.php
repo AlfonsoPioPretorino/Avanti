@@ -39,7 +39,14 @@
         </x-slot:header>
 
         @if ($summary->today->isEmpty())
-            <p class="px-5 py-4 text-sm text-stone-600 sm:px-6">{{ __('shop.dashboard.today.empty') }}</p>
+            <x-ui.empty-state icon="calendar" :title="__('shop.dashboard.today.empty')">
+                {{ __('shop.dashboard.today.empty_hint') }}
+                @if (Route::has('shop.calendar.index'))
+                    <x-slot:action>
+                        <x-ui.button variant="secondary" :href="route('shop.calendar.index', ['shop' => $shop])">{{ __('shop.dashboard.today.open_calendar') }}</x-ui.button>
+                    </x-slot:action>
+                @endif
+            </x-ui.empty-state>
         @else
             <ul class="divide-y divide-stone-200">
                 @foreach ($summary->today as $appointment)
@@ -99,7 +106,9 @@
                 <div class="mt-2"><x-ui.badge :status="$next->status->value">{{ $next->status->label() }}</x-ui.badge></div>
             </div>
         @else
-            <p class="text-sm text-stone-600">{{ __('shop.dashboard.next.empty') }}</p>
+            <x-ui.empty-state icon="clock" :title="__('shop.dashboard.next.empty')" compact>
+                {{ __('shop.dashboard.next.empty_hint') }}
+            </x-ui.empty-state>
         @endif
     </x-ui.card>
 </div>

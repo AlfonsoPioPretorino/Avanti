@@ -103,6 +103,10 @@ export function createCalendar(el, config, handlers) {
             : { left: 'prev,next today', center: 'title', right: 'timeGridDay,timeGridWeek,listMonth' },
         footerToolbar: narrow ? { center: 'timeGridDay,timeGridWeek,listMonth' } : false,
         buttonText: { today: labels.today },
+        // FullCalendar's Italian locale has no button hints: without these the icon-only prev/next
+        // buttons would be announced in English.
+        buttonHints: { prev: labels.previous, next: labels.next, today: labels.todayHint },
+        viewHint: labels.viewHint,
         views: {
             timeGridDay: { buttonText: labels.day },
             timeGridWeek: { buttonText: labels.week },
@@ -124,7 +128,8 @@ export function createCalendar(el, config, handlers) {
         eventContent,
         eventDidMount: (arg) => {
             const p = arg.event.extendedProps;
-            const time = arg.event.start ? toWallClock(arg.event.start).replace('T', ' ') : '';
+            // dd/MM/yyyy HH:mm, as everywhere else in the UI.
+            const time = arg.event.start ? toWallClock(arg.event.start).replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3/$2/$1 ') : '';
             arg.el.setAttribute('aria-label', [time, arg.event.title, p.service, p.member, p.statusLabel].filter(Boolean).join(', '));
             arg.el.style.setProperty('--event-color', p.color);
         },
