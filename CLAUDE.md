@@ -13,6 +13,7 @@ medical practices, …). Built by Fonzi (solo) with Claude Code.
 | `docs/04-BOOKING-ENGINE.md` | Slot calculation, locking, DST rules — highest-risk code |
 | `docs/05-ROADMAP.md` | Phases and task checklist — work in this order |
 | `docs/06-UI-GUIDELINES.md` | Brand tokens, layout, Italian copy rules |
+| `docs/07-PILOT-CHECKLIST.md` | Steps for the first real pilot shop (needs deployment first) |
 
 If a request conflicts with these docs, say so and propose an update to the doc (and the Decisions log) before coding.
 
