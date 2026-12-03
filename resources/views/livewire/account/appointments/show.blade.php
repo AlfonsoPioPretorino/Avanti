@@ -46,7 +46,7 @@
             <dt class="text-stone-600">{{ __('appointments.fields.staff') }}</dt>
             <dd>{{ $appointment->member?->display_name }}</dd>
             <dt class="text-stone-600">{{ __('appointments.fields.when') }}</dt>
-            <dd><span class="first-letter:uppercase">{{ DateFormat::longDate($appointment->starts_at, $tz) }}</span>, {{ __('booking_flow.review.at', ['time' => DateFormat::time($appointment->starts_at, $tz)]) }}</dd>
+            <dd><span class="inline-block first-letter:uppercase">{{ DateFormat::longDate($appointment->starts_at, $tz) }}</span>, {{ __('booking_flow.review.at', ['time' => DateFormat::time($appointment->starts_at, $tz)]) }}</dd>
             <dt class="text-stone-600">{{ __('appointments.fields.duration') }}</dt>
             <dd>{{ __('booking_flow.duration', ['minutes' => $appointment->duration_minutes]) }}</dd>
             <dt class="text-stone-600">{{ __('appointments.fields.price') }}</dt>

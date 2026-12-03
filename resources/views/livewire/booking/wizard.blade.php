@@ -148,7 +148,7 @@
                             <dt class="text-stone-600">{{ __('booking_flow.review.staff') }}</dt>
                             <dd>{{ $member?->display_name ?? __('booking_flow.staff.anyone') }}</dd>
                             <dt class="text-stone-600">{{ __('booking_flow.review.when') }}</dt>
-                            <dd><span class="first-letter:uppercase">{{ DateFormat::longDate($chosenSlot->startsAt, $tz) }}</span>, {{ __('booking_flow.review.at', ['time' => $chosenSlot->label]) }}</dd>
+                            <dd><span class="inline-block first-letter:uppercase">{{ DateFormat::longDate($chosenSlot->startsAt, $tz) }}</span>, {{ __('booking_flow.review.at', ['time' => $chosenSlot->label]) }}</dd>
                             <dt class="text-stone-600">{{ __('booking_flow.review.duration') }}</dt>
                             <dd>{{ __('booking_flow.duration', ['minutes' => $service->duration_minutes]) }}</dd>
                             <dt class="text-stone-600">{{ __('booking_flow.review.price') }}</dt>
