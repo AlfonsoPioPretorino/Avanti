@@ -62,6 +62,9 @@ class BookingWizard extends Component
     #[Locked]
     public ?string $notice = null;
 
+    /** Step at the start of this request (not persisted), to tell the browser when the step changed. */
+    private ?string $stepBeforeRequest = null;
+
     public function mount(Shop $shop, BookingCatalog $catalog): void
     {
         abort_unless($catalog->isBookable($shop), 404);
@@ -230,6 +233,35 @@ class BookingWizard extends Component
         }
 
         $this->addError('confirm', (string) $result->error);
+    }
+
+    public function hydrate(): void
+    {
+        $this->stepBeforeRequest = $this->step;
+    }
+
+    /**
+     * Accessibility hook: after a step change the view moves focus to the new step heading and announces
+     * "Passo n di 4" in a live region (docs/06-UI-GUIDELINES.md, Accessibility). Runs after render(),
+     * which may itself bounce the wizard back to an earlier step.
+     */
+    public function rendered(): void
+    {
+        if ($this->stepBeforeRequest === null || $this->stepBeforeRequest === $this->step) {
+            return;
+        }
+
+        $position = (int) array_search($this->step, self::STEPS, true) + 1;
+
+        $this->dispatch(
+            'booking-step-changed',
+            step: $this->step,
+            announcement: __('booking_flow.steps.announce', [
+                'n' => $position,
+                'total' => count(self::STEPS),
+                'step' => __('booking_flow.steps.'.$this->step),
+            ]),
+        );
     }
 
     public function render(): View
