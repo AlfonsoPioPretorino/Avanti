@@ -26,5 +26,6 @@ return [
         'staff_not_eligible' => 'Il collaboratore scelto non esegue questo servizio.',
         'wrong_shop' => 'Dati non validi per questo negozio.',
         'invalid_duration' => 'Durata non valida.',
+        'service_unavailable' => 'Questo servizio non è più prenotabile.',
     ],
 ];
