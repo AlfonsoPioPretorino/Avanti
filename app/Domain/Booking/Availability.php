@@ -4,37 +4,86 @@ declare(strict_types=1);
 
 namespace App\Domain\Booking;
 
+use App\Domain\Hours\WeeklySchedule;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
 use Carbon\CarbonImmutable;
-use LogicException;
 
 /**
  * Entry point of the booking engine for UIs and actions (docs/04-BOOKING-ENGINE.md).
- * CONTRACT — implemented in Phase 3 wave 1 (booking-engine agent). Signatures are fixed.
+ * CONTRACT — signatures are fixed (used by the calendar and booking UIs).
+ *
+ * Read-only: no locks. Actions re-check inside their transaction (App\Actions\Booking\*).
  */
 final class Availability
 {
+    private readonly AvailabilityLoader $loader;
+
+    private readonly SlotFinder $finder;
+
+    private readonly ConflictChecker $checker;
+
+    public function __construct(?AvailabilityLoader $loader = null, ?SlotFinder $finder = null, ?ConflictChecker $checker = null)
+    {
+        $this->loader = $loader ?? new AvailabilityLoader;
+        $this->finder = $finder ?? new SlotFinder;
+        $this->checker = $checker ?? new ConflictChecker;
+    }
+
     /**
      * Bookable online slots for one shop-local day ("Y-m-d"), for a member or "anyone" (null).
      * Applies opening ∩ working hours, closures, time off, active appointments, lead time, horizon.
+     * Empty for inactive/deleted services, members not eligible for the service and other shops' rows.
      *
      * @return list<Slot>
      */
     public function slotsForDay(Shop $shop, Service $service, ?ShopMember $member, string $date, ?CarbonImmutable $now = null): array
     {
-        throw new LogicException('Not implemented yet.');
+        $now ??= CarbonImmutable::now();
+        ShopCalendar::parseDate($date);
+
+        if (! $this->canBookOnline($shop, $service, $member)
+            || ! $this->finder->isBookableDate($this->bareCalendar($shop), $date, $now)) {
+            return [];
+        }
+
+        $data = $this->loader->forService($shop, $service, $member, $date, $date);
+
+        return $this->finder->find($data->shop, $data->staff, ServiceTiming::fromService($service), $date, $now);
     }
 
     /**
      * Light check for a calendar strip: local date "Y-m-d" => has at least one slot.
+     * Loads the whole range once (≤ 5 queries).
      *
      * @return array<string, bool>
      */
     public function daysWithAvailability(Shop $shop, Service $service, ?ShopMember $member, string $fromDate, int $days, ?CarbonImmutable $now = null): array
     {
-        throw new LogicException('Not implemented yet.');
+        $now ??= CarbonImmutable::now();
+        ShopCalendar::parseDate($fromDate);
+
+        $result = [];
+        for ($i = 0; $i < $days; $i++) {
+            $result[ShopCalendar::addDays($fromDate, $i)] = false;
+        }
+
+        $bare = $this->bareCalendar($shop);
+        $bookable = array_values(array_filter(array_keys($result), fn (string $date): bool => $this->finder->isBookableDate($bare, $date, $now)));
+
+        if ($bookable === [] || ! $this->canBookOnline($shop, $service, $member)) {
+            return $result;
+        }
+
+        $data = $this->loader->forService($shop, $service, $member, $bookable[0], $bookable[count($bookable) - 1]);
+        $timing = ServiceTiming::fromService($service);
+
+        foreach ($bookable as $date) {
+            $result[$date] = $this->finder->find($data->shop, $data->staff, $timing, $date, $now) !== [];
+        }
+
+        return $result;
     }
 
     /**
@@ -42,6 +91,9 @@ final class Availability
      * breaks for this member. Empty = fits. `$online` adds lead time / horizon and the opening-hours
      * intersection; manual checks use the member's working hours only. `$ignoreAppointmentId`
      * excludes the appointment being rescheduled from the busy intervals.
+     *
+     * Past / lead time / horizon are measured from $blockedStart here (no service start is known);
+     * the actions use the real service start.
      *
      * @return list<AvailabilityConflict>
      */
@@ -53,6 +105,44 @@ final class Availability
         ?int $ignoreAppointmentId = null,
         ?CarbonImmutable $now = null,
     ): array {
-        throw new LogicException('Not implemented yet.');
+        return $this->conflictsForBooking($member, $blockedStart, new Interval($blockedStart, $blockedEnd), $online, $ignoreAppointmentId, $now);
+    }
+
+    /**
+     * Same as conflictsFor() with the real service start (Past / LeadTime / BeyondHorizon use it).
+     *
+     * @return list<AvailabilityConflict>
+     */
+    public function conflictsForBooking(
+        ShopMember $member,
+        CarbonImmutable $startsAt,
+        Interval $blocked,
+        bool $online,
+        ?int $ignoreAppointmentId = null,
+        ?CarbonImmutable $now = null,
+    ): array {
+        $shop = Shop::withTrashed()->findOrFail($member->shop_id);
+        $data = $this->loader->forMember($shop, $member, $blocked, $ignoreAppointmentId);
+
+        return $this->checker->check($data->shop, $data->staff[0] ?? $this->emptyStaff($member), $blocked, $startsAt, $online, $now ?? CarbonImmutable::now());
+    }
+
+    private function canBookOnline(Shop $shop, Service $service, ?ShopMember $member): bool
+    {
+        return $service->shop_id === $shop->id
+            && $service->is_active
+            && ! $service->trashed()
+            && ($member === null || $member->shop_id === $shop->id);
+    }
+
+    /** Calendar without hours, for date arithmetic only (no queries). */
+    private function bareCalendar(Shop $shop): ShopCalendar
+    {
+        return new ShopCalendar($shop->timezone, WeeklySchedule::empty(), [], $shop->booking_settings);
+    }
+
+    private function emptyStaff(ShopMember $member): StaffCalendar
+    {
+        return new StaffCalendar((int) $member->id, $member->sort_order, WeeklySchedule::empty());
     }
 }

@@ -30,6 +30,9 @@ final class BookingRuleViolation extends DomainException
 
     public const string INVALID_DURATION = 'invalid_duration';
 
+    /** The service is inactive or deleted. */
+    public const string SERVICE_UNAVAILABLE = 'service_unavailable';
+
     public function __construct(public readonly string $reason, string $message = '')
     {
         parent::__construct($message !== '' ? $message : "Booking rule violated: {$reason}.");
