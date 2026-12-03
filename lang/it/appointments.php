@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+// Customer area "I miei appuntamenti" (docs/01-PRODUCT-SPEC.md §4.5). Customers: "tu".
+return [
+    'nav' => 'I miei appuntamenti',
+    'shop_unavailable' => 'Negozio non più disponibile',
+    'rescheduled' => 'Appuntamento spostato.',
+    'cancelled' => 'Appuntamento annullato.',
+
+    'index' => [
+        'title' => 'I miei appuntamenti',
+        'intro' => 'Tutte le tue prenotazioni, in tutti i negozi.',
+        'upcoming' => 'Prossimi',
+        'history' => 'Passati e annullati',
+        'no_upcoming' => 'Non hai appuntamenti in programma.',
+        'no_history' => 'Ancora nessun appuntamento passato.',
+    ],
+
+    'show' => [
+        'title' => 'Il tuo appuntamento',
+        'back' => 'I miei appuntamenti',
+        'contact_shop' => 'Per modifiche contatta il negozio.',
+        'change_until' => 'Puoi spostare o annullare online fino al :date.',
+    ],
+
+    'fields' => [
+        'shop' => 'Negozio',
+        'address' => 'Indirizzo',
+        'phone' => 'Telefono',
+        'service' => 'Servizio',
+        'staff' => 'Con',
+        'when' => 'Quando',
+        'duration' => 'Durata',
+        'status' => 'Stato',
+        'price' => 'Prezzo',
+        'note' => 'La tua nota',
+        'cancellation_reason' => 'Motivo dell’annullamento',
+    ],
+
+    'actions' => [
+        'add_to_calendar' => 'Aggiungi al calendario',
+        'my_appointments' => 'Vai ai miei appuntamenti',
+        'reschedule' => 'Sposta',
+        'cancel' => 'Annulla appuntamento',
+    ],
+
+    'reschedule' => [
+        'title' => 'Scegli il nuovo orario',
+        'with' => 'Con',
+        'keep' => 'Lascia com’è',
+        'confirm' => 'Sposta a :when alle :time',
+    ],
+
+    'cancel' => [
+        'title' => 'Annullare l’appuntamento?',
+        'text' => 'Stai annullando l’appuntamento del :when. L’orario tornerà disponibile per altri.',
+        'reason' => 'Motivo',
+        'keep' => 'No, tienilo',
+        'confirm' => 'Sì, annulla',
+    ],
+
+    'ics' => [
+        'summary' => ':service — :shop',
+        'staff' => 'Con: :name',
+        'phone' => 'Telefono del negozio: :phone',
+        'manage' => 'Gestisci la prenotazione: :url',
+    ],
+];
