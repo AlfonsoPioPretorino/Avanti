@@ -166,6 +166,17 @@ class Shop extends Model
         return $this->hasMany(ServiceCategory::class)->withoutGlobalScope(ShopScope::class);
     }
 
+    /**
+     * Explicitly scoped by this shop's id (ShopScope removed, like members()). Also used for scoped
+     * route bindings of `{customer}` (by ulid) under /gestione/{shop}.
+     *
+     * @return HasMany<Customer, $this>
+     */
+    public function customers(): HasMany
+    {
+        return $this->hasMany(Customer::class)->withoutGlobalScope(ShopScope::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === ShopStatus::Active;
