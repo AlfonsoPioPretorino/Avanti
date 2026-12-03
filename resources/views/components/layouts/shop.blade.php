@@ -3,7 +3,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    @include('partials.head', ['title' => $title, 'themeColor' => '#FFFFFF'])
+    @include('partials.head', ['title' => $title, 'themeColor' => '#FFFFFF', 'robots' => 'noindex, nofollow'])
 </head>
 <body class="min-h-dvh bg-white font-sans text-ink">
     <a href="#main"
