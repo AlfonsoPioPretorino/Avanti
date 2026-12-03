@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Shop\Calendar;
 
+use App\Actions\Customer\CreateGuestCustomer;
 use App\Domain\Calendar\BookingOutcome;
 use App\Domain\Calendar\ShopBooking;
 use App\Domain\Calendar\WallClock;
@@ -24,7 +25,6 @@ use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use LogicException;
 
 /**
  * Manual booking dialog (docs/01-PRODUCT-SPEC.md §4.7): service, member (AppointmentPolicy::create),
@@ -36,8 +36,6 @@ use LogicException;
 class ManualBooking extends Component
 {
     use LoadsShopAppointments;
-
-    private const string GUEST_ACTION = 'App\\Actions\\Customer\\CreateGuestCustomer';
 
     #[Locked]
     public Shop $shop;
@@ -73,6 +71,8 @@ class ManualBooking extends Component
     public array $conflicts = [];
 
     public bool $conflictOverlap = false;
+
+    public bool $conflictOverridable = true;
 
     public bool $confirmOverride = false;
 
@@ -175,7 +175,7 @@ class ManualBooking extends Component
                 $this->nullable($this->customerNote),
                 $this->nullable($this->internalNote),
                 $this->confirmOverride,
-                $this->confirmDoubleBook && Gate::allows('doubleBook', $this->shop),
+                $this->confirmDoubleBook && Gate::allows('doubleBook', [Appointment::class, $this->shop]),
             );
         } catch (ValidationException $exception) {
             // CreateGuestCustomer validates with its own keys (first_name, last_name, email, phone).
@@ -190,6 +190,7 @@ class ManualBooking extends Component
         if ($outcome->status === BookingOutcome::CONFLICTS) {
             $this->conflicts = $outcome->conflictLabels();
             $this->conflictOverlap = $outcome->hasOverlap();
+            $this->conflictOverridable = $outcome->isOverridable();
 
             return;
         }
@@ -217,9 +218,8 @@ class ManualBooking extends Component
             'customers' => $this->customerMode === 'existing' && $this->customerUlid === '' && mb_strlen($search) >= 2
                 ? $this->searchCustomers($search)
                 : collect(),
-            'canDoubleBook' => Gate::allows('doubleBook', $this->shop),
-            // Guests are created by the CRM action (customers branch) under CustomerPolicy::create.
-            'canCreateGuest' => class_exists(self::GUEST_ACTION) && Gate::allows('create', [Customer::class, $this->shop]),
+            'canDoubleBook' => Gate::allows('doubleBook', [Appointment::class, $this->shop]),
+            'canCreateGuest' => Gate::allows('create', [Customer::class, $this->shop]),
             'isHealth' => (bool) $this->shop->category()->value('is_health'),
         ]);
     }
@@ -315,30 +315,15 @@ class ManualBooking extends Component
             ->get(['id', 'shop_id', 'ulid', 'first_name', 'last_name', 'email', 'phone']);
     }
 
-    /**
-     * Guest customer through the CRM action (App\Actions\Customer\CreateGuestCustomer, merged from the
-     * customers branch). Referenced by name so this branch boots without it.
-     */
+    /** Guest customer (no account) through the CRM action; its validation errors use its own keys. */
     private function createGuest(): Customer
     {
-        $class = self::GUEST_ACTION;
-
-        if (! class_exists($class)) {
-            throw new LogicException('Guest customers are not available yet.');
-        }
-
-        $customer = app($class)->handle($this->shop, [
+        return app(CreateGuestCustomer::class)->handle($this->shop, [
             'first_name' => trim($this->firstName),
             'last_name' => $this->nullable($this->lastName),
             'phone' => $this->nullable($this->phone),
             'email' => $this->nullable($this->email),
         ]);
-
-        if (! $customer instanceof Customer || $customer->shop_id !== $this->shop->id) {
-            throw new LogicException('CreateGuestCustomer returned an unexpected customer.');
-        }
-
-        return $customer;
     }
 
     private function nullable(string $value): ?string
@@ -350,6 +335,6 @@ class ManualBooking extends Component
 
     private function resetConflicts(): void
     {
-        $this->reset('conflicts', 'conflictOverlap', 'confirmOverride', 'confirmDoubleBook');
+        $this->reset('conflicts', 'conflictOverlap', 'conflictOverridable', 'confirmOverride', 'confirmDoubleBook');
     }
 }

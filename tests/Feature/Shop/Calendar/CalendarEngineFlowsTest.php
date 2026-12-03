@@ -15,6 +15,7 @@ use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
 use Carbon\CarbonImmutable;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 /*
@@ -22,8 +23,6 @@ use Livewire\Livewire;
 | App\Actions\Booking\* actions). Authorisation / tenant checks that run BEFORE the engine are
 | covered in CalendarPageTest, AppointmentPanelTest and ManualBookingTest.
 */
-
-const CALENDAR_ENGINE_PENDING = 'needs booking engine (Phase 3 wave 1)';
 
 beforeEach(function () {
     CarbonImmutable::setTestNow('2027-03-22 08:00:00'); // Monday 09:00 in Rome (CET)
@@ -55,7 +54,7 @@ beforeEach(function () {
 
 afterEach(fn () => CarbonImmutable::setTestNow());
 
-function calendarOpenPanel(object $test, ?Appointment $appointment = null): Livewire\Features\SupportTesting\Testable
+function calendarOpenPanel(object $test, ?Appointment $appointment = null): Testable
 {
     return Livewire::actingAs($test->owner)->test(AppointmentPanel::class, ['shop' => $test->shop])
         ->call('open', ($appointment ?? $test->appointment)->ulid);
@@ -71,7 +70,7 @@ it('confirms a pending appointment and records the history', function () {
         ->and($this->appointment->statusChanges()->latest('id')->first())
         ->to_status->toBe(AppointmentStatus::Confirmed)
         ->changed_by_user_id->toBe($this->owner->id);
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('completes and marks no-show once started', function () {
     $started = Appointment::factory()->forMember($this->ownerMember)->forService($this->service)->forCustomer($this->customer)
@@ -85,7 +84,7 @@ it('completes and marks no-show once started', function () {
     expect($started->fresh()->status)->toBe(AppointmentStatus::Completed)
         ->and($other->fresh()->status)->toBe(AppointmentStatus::NoShow)
         ->and($this->customer->fresh()->no_show_count)->toBe(1);
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('shows the engine error when a transition is not allowed yet', function () {
     $this->appointment->forceFill(['status' => AppointmentStatus::Confirmed])->save();
@@ -95,7 +94,7 @@ it('shows the engine error when a transition is not allowed yet', function () {
         ->assertDispatched('toast', type: 'error', message: __('booking.errors.not_started_yet'));
 
     expect($this->appointment->fresh()->status)->toBe(AppointmentStatus::Confirmed);
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('cancels with a reason and frees the slot', function () {
     calendarOpenPanel($this)
@@ -106,7 +105,7 @@ it('cancels with a reason and frees the slot', function () {
     expect($this->appointment->fresh())
         ->status->toBe(AppointmentStatus::CancelledByShop)
         ->cancellation_reason->toBe('Malattia');
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('reschedules from the panel in local time, DST-safe', function () {
     // Monday 29/03/2027 (after the spring change): 11:00 Rome = 09:00 UTC.
@@ -122,7 +121,7 @@ it('reschedules from the panel in local time, DST-safe', function () {
     expect($fresh->starts_at->utc()->format('Y-m-d H:i'))->toBe('2027-03-29 09:00')
         ->and($fresh->statusChanges()->latest('id')->first())
         ->old_starts_at->format('Y-m-d H:i')->toBe('2027-03-23 09:00');
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('asks for confirmation outside the hours, then overrides', function () {
     $component = calendarOpenPanel($this)
@@ -137,7 +136,7 @@ it('asks for confirmation outside the hours, then overrides', function () {
     $component->set('confirmOverride', true)->call('reschedule')->assertSet('conflicts', []);
 
     expect($this->appointment->fresh()->starts_at->utc()->format('Y-m-d H:i'))->toBe('2027-03-24 19:00');
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('needs an explicit double-booking confirmation for overlaps (owner only)', function () {
     Appointment::factory()->forMember($this->ownerMember)->forService($this->service)->at('2027-03-24 09:00:00')->create();
@@ -156,7 +155,7 @@ it('needs an explicit double-booking confirmation for overlaps (owner only)', fu
 
     $component->set('confirmDoubleBook', true)->call('reschedule')->assertSet('conflicts', []);
     expect($this->appointment->fresh()->starts_at->utc()->format('Y-m-d H:i'))->toBe('2027-03-24 09:00');
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('never lets staff without manage_all_appointments double book', function () {
     $own = Appointment::factory()->forMember($this->staffMember)->forService($this->service)->at('2027-03-23 13:00:00')->create();
@@ -172,7 +171,7 @@ it('never lets staff without manage_all_appointments double book', function () {
         ->assertSee(__('calendar.conflicts.overlap_forbidden'));
 
     expect($own->fresh()->starts_at->utc()->format('Y-m-d H:i'))->toBe('2027-03-23 13:00');
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('reassigns to another member when allowed', function () {
     calendarOpenPanel($this)
@@ -181,7 +180,7 @@ it('reassigns to another member when allowed', function () {
         ->assertDispatched('toast', type: 'success');
 
     expect($this->appointment->fresh()->shop_member_id)->toBe($this->staffMember->id);
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('moves an appointment by drag & drop (wall clock → UTC, DST-safe)', function () {
     // Drop on Monday 29/03/2027 10:00 Rome (CEST) = 08:00 UTC; duration kept.
@@ -192,7 +191,7 @@ it('moves an appointment by drag & drop (wall clock → UTC, DST-safe)', functio
     expect($this->appointment->fresh())
         ->starts_at->utc()->format('Y-m-d H:i')->toBe('2027-03-29 08:00')
         ->duration_minutes->toBe(30);
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('resizes an appointment', function () {
     Livewire::actingAs($this->owner)->test(CalendarPage::class, ['shop' => $this->shop])
@@ -202,7 +201,7 @@ it('resizes an appointment', function () {
     expect($this->appointment->fresh())
         ->duration_minutes->toBe(45)
         ->ends_at->utc()->format('Y-m-d H:i')->toBe('2027-03-23 09:45');
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('returns conflicts on drop and moves only after confirmation', function () {
     $component = Livewire::actingAs($this->owner)->test(CalendarPage::class, ['shop' => $this->shop])
@@ -217,7 +216,7 @@ it('returns conflicts on drop and moves only after confirmation', function () {
         ->assertReturned(fn (array $result): bool => $result['status'] === 'ok');
 
     expect($this->appointment->fresh()->starts_at->utc()->format('H:i'))->toBe('19:00');
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('creates a manual booking for an existing customer', function () {
     Livewire::actingAs($this->owner)->test(ManualBooking::class, ['shop' => $this->shop])
@@ -239,7 +238,7 @@ it('creates a manual booking for an existing customer', function () {
         ->customer_note->toBe('Prima volta')
         ->internal_note->toBe('Chiamare il giorno prima')
         ->and($created->starts_at->utc()->format('Y-m-d H:i'))->toBe('2027-03-29 09:00');
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('warns about conflicts on manual booking and books after the explicit confirmation', function () {
     $component = Livewire::actingAs($this->owner)->test(ManualBooking::class, ['shop' => $this->shop])
@@ -254,7 +253,7 @@ it('warns about conflicts on manual booking and books after the explicit confirm
 
     $component->set('confirmOverride', true)->call('save')->assertDispatched('calendar-refresh');
     expect(Appointment::query()->where('shop_member_id', $this->ownerMember->id)->count())->toBe(2);
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('creates a guest customer together with the manual booking', function () {
     Livewire::actingAs($this->owner)->test(ManualBooking::class, ['shop' => $this->shop])
@@ -271,7 +270,7 @@ it('creates a guest customer together with the manual booking', function () {
     $guest = Customer::query()->where('shop_id', $this->shop->id)->where('first_name', 'Luca')->sole();
     expect($guest->isGuest())->toBeTrue()
         ->and(Appointment::query()->where('customer_id', $guest->id)->exists())->toBeTrue();
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
 it('does not create the guest when the booking stops on conflicts', function () {
     Livewire::actingAs($this->owner)->test(ManualBooking::class, ['shop' => $this->shop])
@@ -284,19 +283,27 @@ it('does not create the guest when the booking stops on conflicts', function () 
         ->assertSet('conflicts', [__('booking.conflicts.outside_working_hours')]);
 
     expect(Customer::query()->where('first_name', 'Luca')->exists())->toBeFalse();
-})->skip(CALENDAR_ENGINE_PENDING);
+});
 
-it('shows the engine message when the member does not perform the service', function () {
-    $other = Service::factory()->for($this->shop)->create(['is_active' => true, 'duration_minutes' => 30]);
-    $other->staff()->attach($this->ownerMember->id, ['shop_id' => $this->shop->id]);
-
-    Livewire::actingAs($this->owner)->test(ManualBooking::class, ['shop' => $this->shop])
-        ->call('open', '2027-03-29T11:00', (string) $this->staffMember->id)
-        ->set('serviceId', (string) $other->id)
+it('never lets a booking span midnight, even when confirmed', function () {
+    $component = Livewire::actingAs($this->owner)->test(ManualBooking::class, ['shop' => $this->shop])
+        ->call('open', '2027-03-29T23:45', (string) $this->ownerMember->id)
+        ->set('serviceId', (string) $this->service->id)
         ->set('customerUlid', $this->customer->ulid)
         ->call('save')
-        ->assertHasErrors(['booking']);
-})->skip(CALENDAR_ENGINE_PENDING);
+        ->assertSet('conflictOverridable', false)
+        ->assertSee(__('calendar.conflicts.not_overridable'))
+        ->set('confirmOverride', true)
+        ->set('confirmDoubleBook', true)
+        ->call('save')
+        ->assertSet('conflictOverridable', false);
+
+    expect(Appointment::query()->where('shop_member_id', $this->ownerMember->id)->count())->toBe(1);
+
+    Livewire::actingAs($this->owner)->test(CalendarPage::class, ['shop' => $this->shop])
+        ->call('move', $this->appointment->ulid, '2027-03-23T23:45', null, true, true)
+        ->assertReturned(fn (array $result): bool => $result['status'] === 'conflicts' && $result['overridable'] === false);
+});
 
 it('lets staff with manage_all_appointments book for colleagues', function () {
     $manager = ShopMember::factory()->for($this->shop)->staff()->withPermissions([StaffPermission::ManageAllAppointments])->create()->user;
@@ -309,4 +316,4 @@ it('lets staff with manage_all_appointments book for colleagues', function () {
         ->assertHasNoErrors();
 
     expect(Appointment::query()->where('shop_member_id', $this->staffMember->id)->count())->toBe(1);
-})->skip(CALENDAR_ENGINE_PENDING);
+});

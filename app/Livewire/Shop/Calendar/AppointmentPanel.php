@@ -57,6 +57,8 @@ class AppointmentPanel extends Component
 
     public bool $conflictOverlap = false;
 
+    public bool $conflictOverridable = true;
+
     public bool $confirmOverride = false;
 
     public bool $confirmDoubleBook = false;
@@ -73,7 +75,7 @@ class AppointmentPanel extends Component
         Gate::authorize('view', $appointment);
 
         $this->resetErrorBag();
-        $this->reset('cancelReason', 'conflicts', 'conflictOverlap', 'confirmOverride', 'confirmDoubleBook');
+        $this->reset('cancelReason', 'conflicts', 'conflictOverlap', 'conflictOverridable', 'confirmOverride', 'confirmDoubleBook');
         $this->ulid = $appointment->ulid;
         $this->fillFrom($appointment);
 
@@ -92,7 +94,7 @@ class AppointmentPanel extends Component
 
     public function close(): void
     {
-        $this->reset('ulid', 'internalNote', 'cancelReason', 'conflicts', 'conflictOverlap', 'confirmOverride', 'confirmDoubleBook');
+        $this->reset('ulid', 'internalNote', 'cancelReason', 'conflicts', 'conflictOverlap', 'conflictOverridable', 'confirmOverride', 'confirmDoubleBook');
     }
 
     public function saveNote(UpdateInternalNote $action): void
@@ -155,7 +157,7 @@ class AppointmentPanel extends Component
     public function updated(string $property): void
     {
         if (in_array($property, ['rescheduleDate', 'rescheduleTime', 'rescheduleMember'], true)) {
-            $this->reset('conflicts', 'conflictOverlap', 'confirmOverride', 'confirmDoubleBook');
+            $this->reset('conflicts', 'conflictOverlap', 'conflictOverridable', 'confirmOverride', 'confirmDoubleBook');
         }
     }
 
@@ -194,12 +196,13 @@ class AppointmentPanel extends Component
             null,
             $this->user(),
             $this->confirmOverride,
-            $this->confirmDoubleBook && Gate::allows('doubleBook', $this->shop),
+            $this->confirmDoubleBook && Gate::allows('doubleBook', [Appointment::class, $this->shop]),
         );
 
         if ($outcome->status === BookingOutcome::CONFLICTS) {
             $this->conflicts = $outcome->conflictLabels();
             $this->conflictOverlap = $outcome->hasOverlap();
+            $this->conflictOverridable = $outcome->isOverridable();
 
             return;
         }
@@ -210,7 +213,7 @@ class AppointmentPanel extends Component
             return;
         }
 
-        $this->reset('conflicts', 'conflictOverlap', 'confirmOverride', 'confirmDoubleBook');
+        $this->reset('conflicts', 'conflictOverlap', 'conflictOverridable', 'confirmOverride', 'confirmDoubleBook');
         $this->changed(__('calendar.panel.rescheduled'));
     }
 
@@ -242,7 +245,7 @@ class AppointmentPanel extends Component
             'canUpdate' => $canUpdate,
             'actions' => $actions,
             'members' => $members,
-            'canDoubleBook' => $appointment !== null && Gate::allows('doubleBook', $this->shop),
+            'canDoubleBook' => $appointment !== null && Gate::allows('doubleBook', [Appointment::class, $this->shop]),
             'isHealth' => (bool) $this->shop->category()->value('is_health'),
             'timezone' => $this->shop->timezone,
         ]);

@@ -32,6 +32,7 @@ return [
         'cancel' => 'Annulla spostamento',
         'override' => 'Confermo di voler prenotare comunque, ignorando questi avvisi.',
         'double_book' => 'Prenota comunque in sovrapposizione con un altro appuntamento.',
+        'not_overridable' => 'Questo orario non può essere confermato: scegline un altro.',
         'overlap_forbidden' => 'Si sovrappone a un altro appuntamento: solo il titolare o chi gestisce gli appuntamenti dei colleghi può confermare una doppia prenotazione.',
     ],
 

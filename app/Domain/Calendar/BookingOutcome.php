@@ -70,6 +70,12 @@ final readonly class BookingOutcome
         return in_array(AvailabilityConflict::Overlap, $this->conflicts, true);
     }
 
+    /** False when a conflict can never be confirmed away (an appointment spanning midnight). */
+    public function isOverridable(): bool
+    {
+        return ! in_array(AvailabilityConflict::SpansMidnight, $this->conflicts, true);
+    }
+
     /**
      * @return list<string>
      */
@@ -81,7 +87,7 @@ final readonly class BookingOutcome
     /**
      * Payload for the calendar JS (drag & drop).
      *
-     * @return array{status: string, message: string|null, conflicts: list<string>, overlap: bool, canDoubleBook: bool}
+     * @return array{status: string, message: string|null, conflicts: list<string>, overridable: bool, overlap: bool, canDoubleBook: bool}
      */
     public function toArray(bool $canDoubleBook): array
     {
@@ -89,6 +95,7 @@ final readonly class BookingOutcome
             'status' => $this->status,
             'message' => $this->message,
             'conflicts' => $this->conflictLabels(),
+            'overridable' => $this->isOverridable(),
             'overlap' => $this->hasOverlap(),
             'canDoubleBook' => $canDoubleBook,
         ];

@@ -66,7 +66,8 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
-            if (result?.status === 'conflicts' && !confirmed) {
+            // Also after a confirmation: something new may have come up meanwhile (e.g. a concurrent booking).
+            if (result?.status === 'conflicts') {
                 this.doubleBook = false;
                 this.pending = { info, args, result };
                 return;

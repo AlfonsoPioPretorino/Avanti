@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\Shop\Calendar\Concerns;
 
-use App\Domain\Tenancy\Impersonation;
 use App\Enums\StaffPermission;
+use App\Livewire\Shop\Concerns\ResolvesCurrentMembership;
 use App\Models\Appointment;
 use App\Models\Shop;
 use App\Models\ShopMember;
@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Auth;
  */
 trait LoadsShopAppointments
 {
+    use ResolvesCurrentMembership;
+
     protected function user(): User
     {
         $user = Auth::user();
@@ -31,11 +33,7 @@ trait LoadsShopAppointments
     /** The current user's membership in this shop (virtual owner membership when impersonating). */
     protected function viewer(): ShopMember
     {
-        $user = $this->user();
-        $membership = app(Impersonation::class)->membershipFor($user, $this->shop) ?? $user->membershipFor($this->shop);
-        abort_if($membership === null, 404);
-
-        return $membership;
+        return $this->currentMembership();
     }
 
     protected function canViewAllCalendars(ShopMember $viewer): bool

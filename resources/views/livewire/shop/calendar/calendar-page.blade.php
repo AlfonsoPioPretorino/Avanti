@@ -59,16 +59,19 @@
                         <li x-text="label"></li>
                     </template>
                 </ul>
-                <p x-show="pending?.result.overlap && ! pending?.result.canDoubleBook" class="mt-3 text-sm font-medium text-red-700">
+                <p x-show="! pending?.result.overridable" class="mt-3 text-sm font-medium text-red-700">
+                    {{ __('calendar.conflicts.not_overridable') }}
+                </p>
+                <p x-show="pending?.result.overridable && pending?.result.overlap && ! pending?.result.canDoubleBook" class="mt-3 text-sm font-medium text-red-700">
                     {{ __('calendar.conflicts.overlap_forbidden') }}
                 </p>
-                <label x-show="pending?.result.overlap && pending?.result.canDoubleBook" class="mt-3 flex items-start gap-2 text-sm font-medium text-ink">
+                <label x-show="pending?.result.overridable && pending?.result.overlap && pending?.result.canDoubleBook" class="mt-3 flex items-start gap-2 text-sm font-medium text-ink">
                     <input type="checkbox" x-model="doubleBook" class="mt-0.5 size-4 rounded border-stone-300 text-brand-700">
                     <span>{{ __('calendar.conflicts.double_book') }}</span>
                 </label>
                 <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <x-ui.button variant="secondary" x-on:click="cancelMove()">{{ __('calendar.conflicts.cancel') }}</x-ui.button>
-                    <x-ui.button x-show="! pending?.result.overlap || pending?.result.canDoubleBook"
+                    <x-ui.button x-show="pending?.result.overridable && (! pending?.result.overlap || pending?.result.canDoubleBook)"
                                  x-bind:disabled="pending?.result.overlap && ! doubleBook"
                                  x-on:click="confirmMove()">
                         {{ __('calendar.conflicts.confirm') }}

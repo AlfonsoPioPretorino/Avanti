@@ -9,6 +9,7 @@ use App\Actions\Booking\RescheduleAppointment;
 use App\Domain\Booking\Availability;
 use App\Domain\Booking\AvailabilityConflict;
 use App\Domain\Booking\BookingRuleViolation;
+use App\Domain\Booking\ServiceTiming;
 use App\Domain\Booking\SlotNoLongerAvailable;
 use App\Enums\AppointmentSource;
 use App\Models\Appointment;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  * 1. list the conflicts of the exact interval (Availability::conflictsFor, manual rules);
  * 2. if there are any and the user has not confirmed them → stop and show them;
  * 3. an overlap additionally needs an explicit double-booking confirmation, which the CALLER may only
- *    pass after Gate::allows('doubleBook', $shop);
+ *    pass after Gate::allows('doubleBook', [Appointment::class, $shop]); spanning midnight can never be overridden;
  * 4. call the booking action (which re-checks everything under lock) and map its exceptions.
  *
  * Authorisation (create / update / reassign / doubleBook) is the caller's job.
@@ -55,10 +56,10 @@ final class ShopBooking
         bool $confirmed,
         bool $allowDoubleBooking,
     ): BookingOutcome {
-        $conflicts = $this->availability->conflictsFor(
+        $conflicts = $this->availability->conflictsForBooking(
             $member,
-            $startsAt->subMinutes($service->buffer_before_minutes),
-            $startsAt->addMinutes($service->duration_minutes + $service->buffer_after_minutes),
+            $startsAt,
+            ServiceTiming::fromService($service)->blockedFor($startsAt),
             online: false,
         );
 
@@ -79,7 +80,9 @@ final class ShopBooking
                 overrideAvailability: $conflicts !== [],
                 allowDoubleBooking: in_array(AvailabilityConflict::Overlap, $conflicts, true),
             ));
-        } catch (SlotNoLongerAvailable|BookingRuleViolation $exception) {
+        } catch (SlotNoLongerAvailable $exception) {
+            return $this->afterRace($exception, $conflicts);
+        } catch (BookingRuleViolation $exception) {
             return BookingOutcome::fromException($exception);
         }
 
@@ -106,10 +109,10 @@ final class ShopBooking
         $bufferBefore = (int) $appointment->blocked_starts_at->diffInMinutes($appointment->starts_at, true);
         $bufferAfter = (int) $appointment->ends_at->diffInMinutes($appointment->blocked_ends_at, true);
 
-        $conflicts = $this->availability->conflictsFor(
+        $conflicts = $this->availability->conflictsForBooking(
             $target,
-            $startsAt->subMinutes($bufferBefore),
-            $startsAt->addMinutes($duration + $bufferAfter),
+            $startsAt,
+            (new ServiceTiming($duration, $bufferBefore, $bufferAfter))->blockedFor($startsAt),
             online: false,
             ignoreAppointmentId: $appointment->id,
         );
@@ -129,7 +132,9 @@ final class ShopBooking
                 overrideAvailability: $conflicts !== [],
                 allowDoubleBooking: in_array(AvailabilityConflict::Overlap, $conflicts, true),
             );
-        } catch (SlotNoLongerAvailable|BookingRuleViolation $exception) {
+        } catch (SlotNoLongerAvailable $exception) {
+            return $this->afterRace($exception, $conflicts);
+        } catch (BookingRuleViolation $exception) {
             return BookingOutcome::fromException($exception);
         }
 
@@ -145,6 +150,23 @@ final class ShopBooking
             return false;
         }
 
-        return ! $confirmed || (in_array(AvailabilityConflict::Overlap, $conflicts, true) && ! $allowDoubleBooking);
+        return ! $confirmed
+            || in_array(AvailabilityConflict::SpansMidnight, $conflicts, true)
+            || (in_array(AvailabilityConflict::Overlap, $conflicts, true) && ! $allowDoubleBooking);
+    }
+
+    /**
+     * The action found conflicts that were not there a moment ago (e.g. a concurrent booking): show
+     * them for a new explicit confirmation instead of failing, unless nothing new came up.
+     *
+     * @param  list<AvailabilityConflict>  $checked
+     */
+    private function afterRace(SlotNoLongerAvailable $exception, array $checked): BookingOutcome
+    {
+        $new = array_values(array_filter($exception->conflicts, fn (AvailabilityConflict $c): bool => ! in_array($c, $checked, true)));
+
+        return $new === []
+            ? BookingOutcome::fromException($exception)
+            : BookingOutcome::conflicts([...$checked, ...$new]);
     }
 }

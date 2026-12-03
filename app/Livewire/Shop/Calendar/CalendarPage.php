@@ -98,7 +98,7 @@ class CalendarPage extends Component
         $appointment = $this->findAppointment($ulid);
         Gate::authorize('update', $appointment);
 
-        $canDoubleBook = Gate::allows('doubleBook', $this->shop);
+        $canDoubleBook = Gate::allows('doubleBook', [Appointment::class, $this->shop]);
 
         try {
             $startsAt = WallClock::toUtc($start, $this->shop->timezone);
@@ -107,7 +107,7 @@ class CalendarPage extends Component
             return BookingOutcome::error(__('calendar.errors.invalid_time'))->toArray($canDoubleBook);
         }
 
-        if ($duration !== null && ($duration < 5 || $duration > 480)) {
+        if ($duration !== null && ($duration < 5 || $duration > 480 || $duration % 5 !== 0)) {
             return BookingOutcome::error(__('booking.errors.invalid_duration'))->toArray($canDoubleBook);
         }
 
