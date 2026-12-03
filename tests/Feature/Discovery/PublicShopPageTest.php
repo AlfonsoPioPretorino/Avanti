@@ -15,7 +15,6 @@ use App\Models\ShopMember;
 use App\Models\ShopPhoto;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
 
 beforeEach(fn () => CarbonImmutable::setTestNow('2027-01-04 08:00:00')); // Monday 09:00 in Rome
 afterEach(fn () => CarbonImmutable::setTestNow());
@@ -156,16 +155,9 @@ it('applies the accent colour only when it is accessible', function () {
     $this->get(route('shops.show', $light))->assertSee('style="--accent: '.AccentColor::FALLBACK.'"', false);
 });
 
-it('renders the Prenota links only when the booking route exists', function () {
+it('links the main Prenota button and every service to the booking wizard', function () {
     $shop = shopPageShop();
     $service = Service::factory()->for($shop)->create(['name' => 'Taglio uomo']);
-
-    $this->get(route('shops.show', $shop))
-        ->assertDontSee('data-book-main', false)
-        ->assertDontSee(__('public.shop.book_service', ['service' => 'Taglio uomo']));
-
-    Route::get('/prenota/{shop}', fn () => 'ok')->name('booking.create');
-    Route::getRoutes()->refreshNameLookups();
 
     $this->get(route('shops.show', $shop))
         ->assertSee('data-book-main', false)
