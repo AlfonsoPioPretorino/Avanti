@@ -120,7 +120,7 @@ class AppointmentShow extends Component
             return;
         }
 
-        $slot = app(CustomerSlots::class)->find($this->shop(), $service, $this->pickerMember(), $key);
+        $slot = app(CustomerSlots::class)->find($this->shop(), $service, $this->pickerMember(), $key, ignoreAppointmentId: $this->appointment->id);
 
         if ($slot === null) {
             $this->notice = __('booking_flow.errors.slot_taken');
@@ -145,7 +145,7 @@ class AppointmentShow extends Component
             return;
         }
 
-        $slot = app(CustomerSlots::class)->find($this->shop(), $service, $member, $this->newSlotKey);
+        $slot = app(CustomerSlots::class)->find($this->shop(), $service, $member, $this->newSlotKey, ignoreAppointmentId: $this->appointment->id);
         $result = $slot === null ? null : $flow->reschedule($this->appointment, $member, $slot, $this->user());
 
         if ($result === null || $result->slotTaken) {
@@ -204,7 +204,7 @@ class AppointmentShow extends Component
             'members' => $this->rescheduling && $service !== null ? app(BookingCatalog::class)->eligibleMembers($shop, $service) : collect(),
             'picker' => $this->rescheduling ? $this->pickerData() : null,
             'newSlot' => $this->rescheduling && $service !== null && $this->newSlotKey !== null
-                ? app(CustomerSlots::class)->find($shop, $service, $this->pickerMember(), $this->newSlotKey)
+                ? app(CustomerSlots::class)->find($shop, $service, $this->pickerMember(), $this->newSlotKey, ignoreAppointmentId: $this->appointment->id)
                 : null,
         ])->layoutData(['title' => __('appointments.show.title')]);
     }
@@ -226,6 +226,11 @@ class AppointmentShow extends Component
         return $this->rescheduleMemberId === null || $service === null
             ? null
             : app(BookingCatalog::class)->findMember($this->shop(), $service, $this->rescheduleMemberId);
+    }
+
+    protected function pickerIgnoredAppointmentId(): ?int
+    {
+        return $this->appointment->id;
     }
 
     protected function onDayChanged(): void

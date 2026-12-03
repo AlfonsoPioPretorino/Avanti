@@ -74,7 +74,7 @@ final class CustomerSlots
     /**
      * @return list<DayOption>
      */
-    public function strip(Shop $shop, Service $service, ?ShopMember $member, int $page, ?CarbonImmutable $now = null): array
+    public function strip(Shop $shop, Service $service, ?ShopMember $member, int $page, ?CarbonImmutable $now = null, ?int $ignoreAppointmentId = null): array
     {
         $now ??= CarbonImmutable::now();
         $page = max(0, min($page, $this->lastPage($shop, $now)));
@@ -83,7 +83,7 @@ final class CustomerSlots
         $count = min(self::STRIP_DAYS, (int) ShopCalendar::parseDate($from)->diffInDays(ShopCalendar::parseDate($last)) + 1);
 
         $days = [];
-        foreach ($this->availability->daysWithAvailability($shop, $service, $member, $from, max(1, $count), $now) as $date => $available) {
+        foreach ($this->availability->daysWithAvailability($shop, $service, $member, $from, max(1, $count), $now, $ignoreAppointmentId) as $date => $available) {
             $noon = LocalDateTime::toUtc($date, '12:00', $shop->timezone);
             $days[] = new DayOption(
                 $date,
@@ -102,13 +102,13 @@ final class CustomerSlots
      *
      * @return list<SlotOption>
      */
-    public function slots(Shop $shop, Service $service, ?ShopMember $member, string $date, ?CarbonImmutable $now = null): array
+    public function slots(Shop $shop, Service $service, ?ShopMember $member, string $date, ?CarbonImmutable $now = null, ?int $ignoreAppointmentId = null): array
     {
         if (! $this->isInRange($shop, $date, $now)) {
             return [];
         }
 
-        $slots = $this->availability->slotsForDay($shop, $service, $member, $date, $now);
+        $slots = $this->availability->slotsForDay($shop, $service, $member, $date, $now, $ignoreAppointmentId);
         $tz = $shop->timezone;
 
         $counts = array_count_values(array_map(fn (Slot $s): string => $s->startsAt->setTimezone($tz)->format('H:i'), $slots));
@@ -130,7 +130,7 @@ final class CustomerSlots
     /**
      * The server-side slot matching a key sent by the browser, or null when it is not (any more) offered.
      */
-    public function find(Shop $shop, Service $service, ?ShopMember $member, mixed $key, ?CarbonImmutable $now = null): ?SlotOption
+    public function find(Shop $shop, Service $service, ?ShopMember $member, mixed $key, ?CarbonImmutable $now = null, ?int $ignoreAppointmentId = null): ?SlotOption
     {
         $start = SlotOption::parseKey($key);
 
@@ -140,7 +140,7 @@ final class CustomerSlots
 
         $date = $start->setTimezone($shop->timezone)->format('Y-m-d');
 
-        foreach ($this->slots($shop, $service, $member, $date, $now) as $slot) {
+        foreach ($this->slots($shop, $service, $member, $date, $now, $ignoreAppointmentId) as $slot) {
             if ($slot->key === $key) {
                 return $slot;
             }

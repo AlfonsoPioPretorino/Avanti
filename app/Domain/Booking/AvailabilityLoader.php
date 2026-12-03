@@ -28,7 +28,7 @@ final class AvailabilityLoader
      * staff_service (a service with no assigned staff has nobody). `$member` restricts to that member
      * (empty staff when not eligible).
      */
-    public function forService(Shop $shop, Service $service, ?ShopMember $member, string $fromDate, string $toDate): AvailabilityData
+    public function forService(Shop $shop, Service $service, ?ShopMember $member, string $fromDate, string $toDate, ?int $ignoreAppointmentId = null): AvailabilityData
     {
         $members = DB::table('shop_members')
             ->where('shop_members.shop_id', $shop->id)
@@ -45,7 +45,7 @@ final class AvailabilityLoader
             ->map(fn (object $row): array => ['id' => (int) $row->id, 'sort_order' => (int) $row->sort_order])
             ->all();
 
-        return $this->load($shop, array_values($members), $fromDate, $toDate);
+        return $this->load($shop, array_values($members), $fromDate, $toDate, $ignoreAppointmentId);
     }
 
     /**

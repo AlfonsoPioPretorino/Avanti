@@ -35,10 +35,11 @@ final class Availability
      * Bookable online slots for one shop-local day ("Y-m-d"), for a member or "anyone" (null).
      * Applies opening ∩ working hours, closures, time off, active appointments, lead time, horizon.
      * Empty for inactive/deleted services, members not eligible for the service and other shops' rows.
+     * `$ignoreAppointmentId` treats that appointment as free (a customer rescheduling their own booking).
      *
      * @return list<Slot>
      */
-    public function slotsForDay(Shop $shop, Service $service, ?ShopMember $member, string $date, ?CarbonImmutable $now = null): array
+    public function slotsForDay(Shop $shop, Service $service, ?ShopMember $member, string $date, ?CarbonImmutable $now = null, ?int $ignoreAppointmentId = null): array
     {
         $now ??= CarbonImmutable::now();
         ShopCalendar::parseDate($date);
@@ -48,7 +49,7 @@ final class Availability
             return [];
         }
 
-        $data = $this->loader->forService($shop, $service, $member, $date, $date);
+        $data = $this->loader->forService($shop, $service, $member, $date, $date, $ignoreAppointmentId);
 
         return $this->finder->find($data->shop, $data->staff, ServiceTiming::fromService($service), $date, $now);
     }
@@ -59,7 +60,7 @@ final class Availability
      *
      * @return array<string, bool>
      */
-    public function daysWithAvailability(Shop $shop, Service $service, ?ShopMember $member, string $fromDate, int $days, ?CarbonImmutable $now = null): array
+    public function daysWithAvailability(Shop $shop, Service $service, ?ShopMember $member, string $fromDate, int $days, ?CarbonImmutable $now = null, ?int $ignoreAppointmentId = null): array
     {
         $now ??= CarbonImmutable::now();
         ShopCalendar::parseDate($fromDate);
@@ -76,7 +77,7 @@ final class Availability
             return $result;
         }
 
-        $data = $this->loader->forService($shop, $service, $member, $bookable[0], $bookable[count($bookable) - 1]);
+        $data = $this->loader->forService($shop, $service, $member, $bookable[0], $bookable[count($bookable) - 1], $ignoreAppointmentId);
         $timing = ServiceTiming::fromService($service);
 
         foreach ($bookable as $date) {

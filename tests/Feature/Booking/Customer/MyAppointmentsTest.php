@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Booking\Availability;
 use App\Domain\CustomerBooking\SlotOption;
 use App\Enums\AppointmentStatus;
 use App\Livewire\Account\Appointments\AppointmentIndex;
@@ -222,6 +223,26 @@ describe('reschedule', function () {
         expect($appointment->starts_at->equalTo(BookingWorld::at('2027-01-12 15:00')))->toBeTrue()
             ->and($appointment->shop_member_id)->toBe($this->world->anna->id)
             ->and($appointment->blocked_ends_at->equalTo(BookingWorld::at('2027-01-12 15:40')))->toBeTrue();
+    });
+
+    it('offers and accepts slots overlapping the appointment being moved (shift by 15 minutes)', function () {
+        $appointment = myAppointment($this, '10:00');
+        $target = SlotOption::keyFor(BookingWorld::at('10:15'));
+
+        Livewire::actingAs($this->user)->test(AppointmentShow::class, ['appointment' => $appointment])
+            ->call('startReschedule')
+            ->call('selectDay', BookingWorld::DAY)
+            ->assertSee('10:15')
+            ->call('pickNewSlot', $target)
+            ->assertSet('newSlotKey', $target)
+            ->call('confirmReschedule')
+            ->assertHasNoErrors();
+
+        expect($appointment->fresh()->starts_at->equalTo(BookingWorld::at('10:15')))->toBeTrue();
+
+        // The wizard (a new booking) still treats that time as taken.
+        expect(app(Availability::class)->slotsForDay($this->shop, $this->world->service, $this->world->anna, BookingWorld::DAY))
+            ->each(fn ($slot) => $slot->startsAt->equalTo(BookingWorld::at('10:15'))->toBeFalse());
     });
 
     it('with "anyone" keeps the member when free, otherwise takes a colleague', function () {

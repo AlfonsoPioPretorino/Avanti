@@ -57,6 +57,12 @@ trait PicksDayAndSlot
 
     protected function onDayChanged(): void {}
 
+    /** Appointment to treat as free while picking (the one being rescheduled); null when booking. */
+    protected function pickerIgnoredAppointmentId(): ?int
+    {
+        return null;
+    }
+
     /** Resets the picker to the first day with availability (or today). */
     protected function resetPicker(): void
     {
@@ -73,7 +79,7 @@ trait PicksDayAndSlot
 
         // Look ahead a few pages at most (≤ 5 queries each) for the first available day.
         for ($page = 0; $page <= min($last, 3); $page++) {
-            foreach ($slots->strip($this->pickerShop(), $service, $this->pickerMember(), $page) as $day) {
+            foreach ($slots->strip($this->pickerShop(), $service, $this->pickerMember(), $page, ignoreAppointmentId: $this->pickerIgnoredAppointmentId()) as $day) {
                 if ($day->available) {
                     $this->page = $page;
                     $this->date = $day->date;
@@ -102,8 +108,8 @@ trait PicksDayAndSlot
         $member = $this->pickerMember();
 
         return [
-            'days' => $slots->strip($shop, $service, $member, $this->page),
-            'slots' => $this->date !== null ? $slots->slots($shop, $service, $member, $this->date) : [],
+            'days' => $slots->strip($shop, $service, $member, $this->page, ignoreAppointmentId: $this->pickerIgnoredAppointmentId()),
+            'slots' => $this->date !== null ? $slots->slots($shop, $service, $member, $this->date, ignoreAppointmentId: $this->pickerIgnoredAppointmentId()) : [],
             'hasPrevious' => $this->page > 0,
             'hasNext' => $this->page < $slots->lastPage($shop),
         ];
