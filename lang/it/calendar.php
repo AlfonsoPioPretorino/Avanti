@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+// Shop calendar, appointment detail panel and manual booking (shop-facing copy, neutral tone).
+return [
+    'title' => 'Calendario',
+    'intro' => 'Gli appuntamenti del negozio. Trascina un appuntamento per spostarlo, tocca uno spazio libero per inserirne uno.',
+    'new' => 'Nuovo appuntamento',
+    'loading' => 'Caricamento del calendario…',
+    'moved' => 'Appuntamento spostato.',
+
+    'filters' => [
+        'member' => 'Collaboratore',
+        'all' => 'Tutti',
+        'show_cancelled' => 'Mostra annullati',
+        'legend' => 'Legenda stati',
+    ],
+
+    'views' => [
+        'day' => 'Giorno',
+        'week' => 'Settimana',
+        'month' => 'Mese',
+        'today' => 'Oggi',
+        'empty' => 'Nessun appuntamento in questo periodo.',
+    ],
+
+    'conflicts' => [
+        'title' => 'Orario non disponibile',
+        'intro' => 'Questo orario non rispetta le regole di disponibilità:',
+        'confirm' => 'Sposta comunque',
+        'cancel' => 'Annulla spostamento',
+        'override' => 'Confermo di voler prenotare comunque, ignorando questi avvisi.',
+        'double_book' => 'Prenota comunque in sovrapposizione con un altro appuntamento.',
+        'overlap_forbidden' => 'Si sovrappone a un altro appuntamento: solo il titolare o chi gestisce gli appuntamenti dei colleghi può confermare una doppia prenotazione.',
+    ],
+
+    'fields' => [
+        'service' => 'Servizio',
+        'member' => 'Collaboratore',
+        'date' => 'Data',
+        'time' => 'Ora',
+        'customer' => 'Cliente',
+        'customer_search' => 'Cerca cliente',
+        'customer_search_hint' => 'Nome, telefono o email (almeno 2 caratteri).',
+        'first_name' => 'Nome',
+        'last_name' => 'Cognome',
+        'phone' => 'Telefono',
+        'email' => 'Email',
+        'customer_note' => 'Nota del cliente',
+        'internal_note' => 'Nota interna',
+        'internal_note_hint' => 'Visibile solo al negozio.',
+    ],
+
+    'manual' => [
+        'title' => 'Nuovo appuntamento',
+        'customer_existing' => 'Cliente esistente',
+        'customer_new' => 'Nuovo cliente',
+        'customer_new_hint' => 'Il cliente viene salvato senza account: basta il nome e un telefono o un’email.',
+        'no_results' => 'Nessun cliente trovato.',
+        'change_customer' => 'Cambia',
+        'no_services' => 'Non ci sono servizi attivi: aggiungine uno prima di inserire un appuntamento.',
+        'no_members' => 'Non può inserire appuntamenti per nessun collaboratore.',
+        'submit' => 'Salva appuntamento',
+        'submit_anyway' => 'Salva comunque',
+        'cancel' => 'Annulla',
+        'created' => 'Appuntamento inserito.',
+        'duration' => ':minutes min',
+    ],
+
+    'panel' => [
+        'title' => 'Appuntamento',
+        'customer' => 'Cliente',
+        'open_customer' => 'Apri la scheda cliente',
+        'service' => 'Servizio',
+        'member' => 'Collaboratore',
+        'when' => 'Data e ora',
+        'when_value' => ':date, :from–:to',
+        'duration' => 'Durata',
+        'duration_value' => ':minutes min',
+        'price' => 'Prezzo',
+        'price_on_request' => 'Su richiesta',
+        'status' => 'Stato',
+        'source' => 'Origine',
+        'customer_note' => 'Nota del cliente',
+        'no_customer_note' => 'Nessuna nota.',
+        'cancellation_reason' => 'Motivo dell’annullamento',
+        'internal_note' => 'Nota interna',
+        'save_note' => 'Salva nota',
+        'note_saved' => 'Nota salvata.',
+        'actions' => 'Azioni',
+        'action' => [
+            'confirmed' => 'Conferma',
+            'completed' => 'Segna come completato',
+            'no_show' => 'Segna come non presentato',
+        ],
+        'status_changed' => 'Stato aggiornato: :status.',
+        'cancel_title' => 'Annulla appuntamento',
+        'cancel_reason' => 'Motivo (facoltativo)',
+        'cancel_submit' => 'Annulla appuntamento',
+        'cancel_confirm' => 'Annullare questo appuntamento? L’orario tornerà libero.',
+        'cancelled' => 'Appuntamento annullato.',
+        'reschedule_title' => 'Sposta appuntamento',
+        'reschedule_submit' => 'Sposta',
+        'rescheduled' => 'Appuntamento spostato.',
+        'history' => 'Cronologia',
+        'history_created' => 'Creato (:status)',
+        'history_status' => ':from → :to',
+        'history_rescheduled' => 'Spostato da :from a :to',
+        'history_by' => 'da :name',
+        'history_by_customer' => 'dal cliente',
+        'history_reason' => 'Motivo: :reason',
+        'not_found' => 'Appuntamento non trovato.',
+    ],
+
+    'errors' => [
+        'invalid_time' => 'Data o ora non valida.',
+    ],
+
+    'health_warning' => 'Non inserire informazioni sanitarie o cliniche.',
+];
