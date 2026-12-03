@@ -11,7 +11,7 @@
 
 <div class="mx-auto flex max-w-3xl flex-col gap-6">
     <div class="flex flex-col gap-2">
-        <a href="{{ route('account.appointments.index') }}" class="text-sm font-medium text-brand-700 hover:underline">← {{ __('appointments.show.back') }}</a>
+        <a href="{{ route('account.appointments.index') }}" class="text-sm font-medium text-brand-700 hover:underline"><span aria-hidden="true">←</span> {{ __('appointments.show.back') }}</a>
         <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-2xl font-semibold tracking-tight">{{ $appointment->service_name }}</h1>
             <x-ui.badge :status="$badge">{{ $status->label() }}</x-ui.badge>
@@ -140,9 +140,10 @@
                 <p class="text-sm text-stone-700">{{ __('appointments.cancel.text', ['when' => DateFormat::dateTime($appointment->starts_at, $tz)]) }}</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="cancel-reason" class="text-sm font-medium">{{ __('appointments.cancel.reason') }} <span class="font-normal text-stone-600">({{ __('booking_flow.review.optional') }})</span></label>
-                    <textarea id="cancel-reason" wire:model="cancelReason" rows="2" maxlength="{{ \App\Livewire\Account\Appointments\AppointmentShow::REASON_MAX }}"
-                              class="block w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
-                    @error('cancelReason') <p class="text-sm font-medium text-red-700">{{ $message }}</p> @enderror
+                    <textarea id="cancel-reason" wire:model="cancelReason"
+                              @error('cancelReason') aria-invalid="true" aria-describedby="cancel-reason-error" @enderror rows="2" maxlength="{{ \App\Livewire\Account\Appointments\AppointmentShow::REASON_MAX }}"
+                              class="block w-full rounded-xl border border-stone-500 px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
+                    @error('cancelReason') <p id="cancel-reason-error" class="text-sm font-medium text-red-700">{{ $message }}</p> @enderror
                 </div>
                 <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <x-ui.button variant="ghost" x-on:click="$dispatch('close-modal', 'cancel-appointment')">{{ __('appointments.cancel.keep') }}</x-ui.button>

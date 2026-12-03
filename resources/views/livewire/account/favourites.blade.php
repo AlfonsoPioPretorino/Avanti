@@ -8,13 +8,14 @@
 
     @if ($available->isEmpty() && $unavailable->isEmpty())
         <x-ui.card>
-            <div class="flex flex-col items-start gap-3">
-                <p class="font-medium">{{ __('account.favourites.empty') }}</p>
-                <p class="text-sm text-stone-600">{{ __('account.favourites.empty_hint') }}</p>
+            <x-ui.empty-state icon="heart" :title="__('account.favourites.empty')" compact>
+                {{ __('account.favourites.empty_hint') }}
                 @if (Route::has('search'))
-                    <x-ui.button :href="route('search')">{{ __('account.favourites.search') }}</x-ui.button>
+                    <x-slot:action>
+                        <x-ui.button :href="route('search')">{{ __('account.favourites.search') }}</x-ui.button>
+                    </x-slot:action>
                 @endif
-            </div>
+            </x-ui.empty-state>
         </x-ui.card>
     @endif
 
