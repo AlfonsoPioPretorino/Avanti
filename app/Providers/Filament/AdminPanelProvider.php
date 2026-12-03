@@ -13,7 +13,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -30,9 +29,18 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->brandName(fn (): string => __('admin.brand'))
+            ->brandLogo(fn (): string => asset('images/brand/avanti-logo.svg'))
+            ->darkModeBrandLogo(fn (): string => asset('images/brand/avanti-logo-white.svg'))
+            ->brandLogoHeight('2rem')
+            ->favicon(fn (): string => asset('favicon.svg'))
+            // Brand button colour (docs/06-UI-GUIDELINES.md): Filament derives the 50–950 palette from it.
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#C2372E'),
             ])
+            // GDPR: no third-party font CDN. Do NOT call ->font('…'): any custom family switches Filament 5
+            // to BunnyFontProvider. The default is LocalFontProvider with Inter self-hosted from
+            // public/fonts/filament (published by `php artisan filament:assets`).
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
@@ -41,7 +49,6 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
-                FilamentInfoWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,
