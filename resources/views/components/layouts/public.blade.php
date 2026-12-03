@@ -1,9 +1,28 @@
-@props(['title' => null])
+{{--
+    Public & customer layout. SEO props (all optional): description, canonical, og-image (absolute URL),
+    og-type, robots. Private areas (/account) are noindex by default.
+--}}
+@props([
+    'title' => null,
+    'description' => null,
+    'canonical' => null,
+    'ogImage' => null,
+    'ogType' => 'website',
+    'robots' => null,
+])
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    @include('partials.head', ['title' => $title, 'themeColor' => '#FBF5EE'])
+    @include('partials.head', [
+        'title' => $title,
+        'themeColor' => '#FBF5EE',
+        'description' => $description,
+        'canonical' => $canonical,
+        'ogImage' => $ogImage,
+        'ogType' => $ogType,
+        'robots' => $robots ?? (request()->is('account', 'account/*') ? 'noindex, nofollow' : null),
+    ])
 </head>
 <body class="flex min-h-dvh flex-col bg-cream font-sans text-ink">
     <a href="#main"
@@ -21,7 +40,12 @@
                     <div {{ $header->attributes->class('flex items-center gap-2') }}>{{ $header }}</div>
                 @endisset
 
-                <nav aria-label="{{ __('ui.nav.main') }}" class="flex items-center gap-2">
+                <nav aria-label="{{ __('ui.nav.main') }}" class="flex items-center gap-1 sm:gap-2">
+                    <a href="{{ route('search') }}" @if (request()->routeIs('search', 'categories.show')) aria-current="page" @endif
+                       class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 aria-[current=page]:text-brand-700">
+                        <svg class="size-5 sm:size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" stroke-linecap="round" /></svg>
+                        <span class="sr-only sm:not-sr-only">{{ __('public.nav.search') }}</span>
+                    </a>
                     @auth
                         <div x-data="{ open: false }" x-on:keydown.escape.window="open = false" x-on:click.outside="open = false" class="relative">
                             <button type="button" x-on:click="open = ! open" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="account-menu"
@@ -43,6 +67,12 @@
                                 <div class="my-1 border-t border-stone-200" role="presentation"></div>
                                 <a href="{{ route('account.profile') }}" class="block px-4 py-2 text-sm text-ink hover:bg-stone-50">{{ __('auth.nav.profile') }}</a>
                                 <a href="{{ route('account.password') }}" class="block px-4 py-2 text-sm text-ink hover:bg-stone-50">{{ __('auth.nav.password') }}</a>
+                                {{-- Customer area links, each shown once its route exists (Phase 4 branches merge independently). --}}
+                                @foreach (['account.appointments.index' => 'appointments', 'account.favourites' => 'favourites', 'account.privacy' => 'privacy'] as $accountRoute => $accountLabel)
+                                    @if (\Illuminate\Support\Facades\Route::has($accountRoute))
+                                        <a href="{{ route($accountRoute) }}" data-account-link="{{ $accountRoute }}" class="block px-4 py-2 text-sm text-ink hover:bg-stone-50">{{ __('public.account_menu.'.$accountLabel) }}</a>
+                                    @endif
+                                @endforeach
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
                                     <button type="submit" class="block w-full px-4 py-2 text-left text-sm text-ink hover:bg-stone-50">{{ __('auth.nav.logout') }}</button>
@@ -65,6 +95,11 @@
     <footer class="border-t border-stone-200/70">
         <div class="mx-auto flex max-w-[1100px] flex-col gap-1 px-4 py-6 text-sm text-stone-600 sm:flex-row sm:justify-between sm:px-6">
             <p>{{ __('ui.footer.copyright', ['year' => now()->year]) }}</p>
+            <nav aria-label="{{ __('public.nav.footer') }}" class="flex flex-wrap gap-x-4 gap-y-1">
+                <a href="{{ route('search') }}" class="underline-offset-2 hover:underline">{{ __('public.nav.search') }}</a>
+                <a href="{{ route('legal.terms') }}" class="underline-offset-2 hover:underline">{{ __('public.nav.terms') }}</a>
+                <a href="{{ route('legal.privacy') }}" class="underline-offset-2 hover:underline">{{ __('public.nav.privacy') }}</a>
+            </nav>
             <p>{{ __('ui.footer.made_in') }}</p>
         </div>
     </footer>
