@@ -12,16 +12,20 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(CategorySeeder::class);
+
+        User::factory()->superAdmin()->create([
+            'first_name' => 'Fonzi',
+            'last_name' => 'Admin',
+            'email' => 'admin@avanti.test',
+        ]);
 
         User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            'first_name' => 'Mario',
+            'last_name' => 'Rossi',
+            'email' => 'cliente@avanti.test',
         ]);
     }
 }
