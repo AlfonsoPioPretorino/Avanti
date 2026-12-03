@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -66,6 +67,37 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
     public function consents(): HasMany
     {
         return $this->hasMany(Consent::class);
+    }
+
+    /**
+     * Favourite shops, most recently added first. Includes shops that are no longer public: filter
+     * with Shop::publiclyVisible() where only bookable shops should show.
+     *
+     * @return BelongsToMany<Shop, $this>
+     */
+    public function favouriteShops(): BelongsToMany
+    {
+        return $this->belongsToMany(Shop::class, 'favourites')
+            ->withPivot('created_at')
+            ->orderByPivot('created_at', 'desc')
+            ->orderByPivot('id', 'desc');
+    }
+
+    /**
+     * Per-shop customer profiles linked to this account (one per shop booked with).
+     *
+     * @return HasMany<Customer, $this>
+     */
+    public function customerProfiles(): HasMany
+    {
+        return $this->hasMany(Customer::class)->withoutGlobalScopes();
+    }
+
+    public function hasFavourite(Shop|int $shop): bool
+    {
+        $shopId = $shop instanceof Shop ? $shop->getKey() : $shop;
+
+        return $this->favouriteShops()->whereKey($shopId)->exists();
     }
 
     /** Consents are append-only: the latest row for the type wins. */

@@ -27,5 +27,12 @@ class DatabaseSeeder extends Seeder
             'last_name' => 'Rossi',
             'email' => 'cliente@avanti.test',
         ]);
+
+        // Plain customer (no shop): searches, books, manages "my appointments".
+        User::factory()->create([
+            'first_name' => 'Giulia',
+            'last_name' => 'Bianchi',
+            'email' => 'utente@avanti.test',
+        ]);
     }
 }

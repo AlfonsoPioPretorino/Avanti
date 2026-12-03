@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Enums\StaffPermission;
 use App\Models\Appointment;
+use App\Models\Customer;
 use App\Models\Shop;
 use App\Models\ShopMember;
 use App\Models\User;
@@ -16,7 +17,8 @@ use App\Policies\Concerns\ResolvesShopMembership;
  * shop_id. Owners: everything. Staff: their own appointments; colleagues' with `view_all_calendars`
  * (see) / `manage_all_appointments` (change). Double booking: owner or `manage_all_appointments`.
  *
- * Customer-side access (my appointments) arrives in Phase 4 with its own abilities.
+ * Customer-side abilities (`*AsCustomer`) are separate: the appointment's customer profile must be
+ * linked to the user. Notice period and online rules are enforced by the actions, not here.
  */
 class AppointmentPolicy
 {
@@ -66,6 +68,25 @@ class AppointmentPolicy
     public function doubleBook(User $user, Shop $shop): bool
     {
         return $this->membership($user, $shop)?->hasPermission(StaffPermission::ManageAllAppointments) ?? false;
+    }
+
+    /** "My appointments": the user is the appointment's customer. */
+    public function viewAsCustomer(User $user, Appointment $appointment): bool
+    {
+        if ($user->isBlocked()) {
+            return false;
+        }
+
+        $customerUserId = Customer::query()->withoutGlobalScopes()->withTrashed()
+            ->whereKey($appointment->customer_id)->value('user_id');
+
+        return $customerUserId !== null && (int) $customerUserId === (int) $user->getKey();
+    }
+
+    /** Cancel or reschedule from "my appointments" (CancelAppointment / RescheduleAppointment with byCustomer). */
+    public function manageAsCustomer(User $user, Appointment $appointment): bool
+    {
+        return $appointment->isActive() && $this->viewAsCustomer($user, $appointment);
     }
 
     private function canManageFor(User $user, int $shopId, int $memberId): bool
