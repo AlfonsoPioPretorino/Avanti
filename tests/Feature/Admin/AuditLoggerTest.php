@@ -70,3 +70,14 @@ it('is append-only', function () {
         ->and(fn () => $log->delete())->toThrow(LogicException::class)
         ->and($log->refresh()->action)->not->toBe('tampered');
 });
+
+it('ignores JSON attributes whose content is unchanged even if MySQL reorders the keys', function () {
+    $shop = Shop::factory()->create();
+    $shop->refresh();
+
+    $shop->name = $shop->name.' bis';
+    $shop->booking_settings = $shop->booking_settings; // same content, rewritten
+    $shop->save();
+
+    expect(array_keys(AuditLogger::diff($shop)))->toBe(['name']);
+});

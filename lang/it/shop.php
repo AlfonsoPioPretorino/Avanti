@@ -11,4 +11,8 @@ return [
         'suspended' => 'Questa attività è stata sospesa. Per informazioni contatta l’assistenza di Avanti.',
         'account_blocked' => 'Il tuo account è stato bloccato. Per informazioni contatta l’assistenza di Avanti.',
     ],
+    'impersonation' => [
+        'banner' => 'Stai operando come amministratore su :shop',
+        'stop' => 'Termina',
+    ],
 ];

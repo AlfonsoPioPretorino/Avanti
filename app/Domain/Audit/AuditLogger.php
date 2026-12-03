@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Audit;
 
+use App\Domain\Tenancy\CurrentShop;
 use App\Models\AuditLog;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Foundation\Application;
@@ -17,6 +18,7 @@ use Illuminate\Support\Str;
  * Actor, IP and user agent are taken from the current request/auth at call time, so the logger works
  * the same from HTTP, Livewire and console (where they are all null). Secrets are always stripped from
  * `changes`; for updates pass {@see self::diff()} so only changed fields are stored as {field: [old, new]}.
+ * `impersonated_shop_id` is filled automatically when the request acts inside an impersonated shop.
  */
 final class AuditLogger
 {
@@ -45,7 +47,7 @@ final class AuditLogger
 
         return AuditLog::create([
             'actor_user_id' => is_numeric($actorId) ? (int) $actorId : null,
-            'impersonated_shop_id' => $impersonatedShopId,
+            'impersonated_shop_id' => $impersonatedShopId ?? $this->impersonatedShopId(),
             'action' => $action,
             'subject_type' => $subject?->getMorphClass(),
             'subject_id' => $subject?->getKey(),
@@ -73,7 +75,15 @@ final class AuditLogger
                 continue;
             }
 
-            $diff[$attribute] = [$before[$attribute] ?? null, $after[$attribute]];
+            $old = $before[$attribute] ?? null;
+            $new = $after[$attribute];
+
+            // JSON columns come back from MySQL with reordered keys: arrays compare by content, not order.
+            if (is_array($old) && is_array($new) ? $old == $new : $old === $new) {
+                continue;
+            }
+
+            $diff[$attribute] = [$old, $new];
         }
 
         /** @var array<string, array{0: mixed, 1: mixed}> */
@@ -116,6 +126,18 @@ final class AuditLogger
     private static function isSecret(string $key): bool
     {
         return Str::contains(Str::lower($key), self::SECRET_FRAGMENTS);
+    }
+
+    /**
+     * The shop being impersonated by the current request, when it runs inside `/gestione/{shop}` through
+     * impersonation (CurrentShop entered with a virtual owner membership). Admin-panel requests made
+     * while an impersonation session is open are not tagged: they are not acting on behalf of the shop.
+     */
+    private function impersonatedShopId(): ?int
+    {
+        $currentShop = $this->app->make(CurrentShop::class);
+
+        return $currentShop->isImpersonated() ? $currentShop->id() : null;
     }
 
     /**

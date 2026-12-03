@@ -37,6 +37,14 @@ final class CurrentShop
         return $this->member;
     }
 
+    /**
+     * True when the current member is a Super Admin's virtual owner membership (impersonation).
+     */
+    public function isImpersonated(): bool
+    {
+        return $this->member instanceof ImpersonatedOwnerMembership;
+    }
+
     public function id(): ?int
     {
         return $this->shop?->id;

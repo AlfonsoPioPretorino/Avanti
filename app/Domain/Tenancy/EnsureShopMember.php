@@ -22,10 +22,16 @@ use Symfony\Component\HttpFoundation\Response;
  *   cannot be probed through `/gestione/...`.
  * - 403 (with an explanatory Italian message) only for people who are legitimately linked to the
  *   shop: members of a suspended shop. Also 403 for blocked accounts, checked before any lookup.
+ * - A Super Admin impersonating this shop ({@see Impersonation}) is let in with a virtual owner
+ *   membership, also when the shop is suspended.
  */
 final class EnsureShopMember
 {
-    public function __construct(private readonly CurrentShop $currentShop) {}
+    public function __construct(
+        private readonly CurrentShop $currentShop,
+        private readonly Impersonation $impersonation,
+        private readonly ImpersonationAuditor $auditor,
+    ) {}
 
     /**
      * @param  Closure(Request): Response  $next
@@ -44,15 +50,22 @@ final class EnsureShopMember
 
         abort_if($shop === null, 404);
 
-        // HOOK (Phase 2, impersonation): a Super Admin currently impersonating this shop will be let
-        // through here (audit-logged) without a membership. Being a Super Admin alone grants nothing.
-        $membership = $user->membershipFor($shop);
+        // Impersonation: a Super Admin impersonating THIS shop gets a virtual (non-persisted) owner
+        // membership; suspended shops stay reachable for support. Being a Super Admin alone grants nothing.
+        $membership = $this->impersonation->membershipFor($user, $shop) ?? $user->membershipFor($shop);
 
         abort_if($membership === null, 404);
 
-        abort_if($shop->isSuspended(), 403, __('shop.errors.suspended'));
+        $impersonated = $membership instanceof ImpersonatedOwnerMembership;
+
+        abort_if($shop->isSuspended() && ! $impersonated, 403, __('shop.errors.suspended'));
 
         $this->currentShop->set($shop, $membership);
+
+        if ($impersonated) {
+            // Every write made while impersonating is audited with impersonated_shop_id.
+            $this->auditor->listen();
+        }
 
         // Lets views call route('shop.xxx') without repeating the shop parameter.
         URL::defaults(['shop' => $shop->slug]);

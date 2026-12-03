@@ -11,6 +11,22 @@
         {{ __('ui.skip_to_content') }}
     </a>
 
+    @php($currentShop = app(\App\Domain\Tenancy\CurrentShop::class))
+    @if ($currentShop->isImpersonated() && $currentShop->get())
+        {{-- Super Admin impersonation (App\Domain\Tenancy\Impersonation): always visible, ends with "Termina". --}}
+        <div role="status" data-impersonation-banner
+             class="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-amber-300 px-4 py-2 text-center text-sm font-semibold text-ink">
+            <p>{{ __('shop.impersonation.banner', ['shop' => $currentShop->get()->name]) }}</p>
+            <form method="POST" action="{{ route('admin.impersonation.stop') }}">
+                @csrf
+                <button type="submit"
+                        class="rounded-lg bg-ink px-3 py-1 text-white hover:bg-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                    {{ __('shop.impersonation.stop') }}
+                </button>
+            </form>
+        </div>
+    @endif
+
     @php($navItems = isset($nav) && $nav->isNotEmpty() ? $nav : null)
 
     <div class="md:flex">
