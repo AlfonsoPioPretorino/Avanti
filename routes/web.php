@@ -1,7 +1,21 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+declare(strict_types=1);
 
-Route::get('/', function () {
-    return view('welcome');
-});
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
+
+Route::view('/', 'welcome')->name('home');
+
+if (app()->environment('local', 'testing')) {
+    // Components showcase for eyeballing the UI kit; shares a fake error to show the invalid input state.
+    Route::get('/_ui', function () {
+        View::share('errors', (new ViewErrorBag)->put('default', new MessageBag([
+            'email' => __('ui.showcase.error_example'),
+        ])));
+
+        return view('dev.ui');
+    })->name('dev.ui');
+}

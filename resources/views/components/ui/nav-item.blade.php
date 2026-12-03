@@ -1,0 +1,33 @@
+{{--
+    Shop navigation item. Stacked icon + label in the mobile bottom nav, row in the desktop sidebar.
+    Usage: <x-ui.nav-item href="..." icon="calendar" :active="request()->routeIs('shop.calendar.*')">{{ __('...') }}</x-ui.nav-item>
+--}}
+@props(['href', 'icon' => null, 'active' => false])
+
+@php
+    $paths = [
+        'home' => 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+        'calendar' => 'M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM3 10h18M8 3v4M16 3v4',
+        'users' => 'M9 11.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .7 3.5 2.6 3.5 5.5',
+        'list' => 'M4 6h16M4 12h16M4 18h10',
+        'settings' => 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+    ];
+@endphp
+
+<li class="flex-1 md:flex-none">
+    <a href="{{ $href }}"
+       @if ($active) aria-current="page" @endif
+       {{ $attributes->class([
+           'flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium md:flex-row md:gap-3 md:px-3 md:text-sm',
+           'text-brand-700 md:bg-brand-50' => $active,
+           'text-stone-600 hover:bg-stone-100 hover:text-ink' => ! $active,
+       ]) }}>
+        @if ($icon && isset($paths[$icon]))
+            <svg class="size-6 shrink-0 md:size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="{{ $paths[$icon] }}" />
+            </svg>
+        @endif
+        <span class="truncate">{{ $slot }}</span>
+    </a>
+</li>
