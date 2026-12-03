@@ -117,6 +117,55 @@ class Shop extends Model
         return $this->members()->where('role', ShopRole::Owner->value)->where('is_active', true);
     }
 
+    /**
+     * Weekly opening ranges (local TIME). Explicitly scoped by this shop, like members().
+     *
+     * @return HasMany<OpeningHour, $this>
+     */
+    public function openingHours(): HasMany
+    {
+        return $this->hasMany(OpeningHour::class)->withoutGlobalScope(ShopScope::class);
+    }
+
+    /**
+     * Whole-day closures (shop-local dates, inclusive). Explicitly scoped by this shop.
+     *
+     * @return HasMany<Closure, $this>
+     */
+    public function closures(): HasMany
+    {
+        return $this->hasMany(Closure::class)->withoutGlobalScope(ShopScope::class);
+    }
+
+    /**
+     * Gallery photos in display order. Explicitly scoped by this shop's id (ShopScope removed, as for members()).
+     *
+     * @return HasMany<ShopPhoto, $this>
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ShopPhoto::class)->withoutGlobalScope(ShopScope::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Explicitly scoped by this shop's id (ShopScope removed, like members()). Also used for scoped
+     * route bindings of `{service}` under /gestione/{shop}.
+     *
+     * @return HasMany<Service, $this>
+     */
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class)->withoutGlobalScope(ShopScope::class);
+    }
+
+    /**
+     * @return HasMany<ServiceCategory, $this>
+     */
+    public function serviceCategories(): HasMany
+    {
+        return $this->hasMany(ServiceCategory::class)->withoutGlobalScope(ShopScope::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === ShopStatus::Active;
