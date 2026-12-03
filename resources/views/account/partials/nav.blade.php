@@ -4,3 +4,10 @@
     <x-ui.button :href="route('account.password')" size="sm" :variant="request()->routeIs('account.password') ? 'secondary' : 'ghost'"
                  :aria-current="request()->routeIs('account.password') ? 'page' : null">{{ __('auth.nav.password') }}</x-ui.button>
 </nav>
+{{-- Favourites and GDPR pages (Phase 4): kept as a separate block. --}}
+<nav aria-label="{{ __('account.nav.label') }}" class="-mt-4 flex flex-wrap gap-2">
+    @foreach (['account.favourites' => __('account.nav.favourites'), 'account.privacy' => __('account.nav.privacy')] as $navRoute => $navLabel)
+        <x-ui.button :href="route($navRoute)" size="sm" :variant="request()->routeIs($navRoute) ? 'secondary' : 'ghost'"
+                     :aria-current="request()->routeIs($navRoute) ? 'page' : null">{{ $navLabel }}</x-ui.button>
+    @endforeach
+</nav>
