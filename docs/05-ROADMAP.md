@@ -54,6 +54,7 @@
 - [ ] Notifications (mail, queued): confirmed, pending, rescheduled, cancelled, reminder 24h, staff invitation; branded Italian templates.
 - [ ] Scheduler: reminders, auto-complete, holiday suggestions.
 - [ ] Filament KPIs dashboard.
+- [ ] Filament users resource (list, view, block, GDPR delete, resend verification) — spec §4.9, missing from earlier phases.
 - [ ] Accessibility pass (AA), mobile pass, empty states, error pages (404/403/500/419) in Italian.
 - [ ] Demo seeder (2–3 realistic shops with staff, services, appointments).
 - [ ] Pilot checklist with a real shop.
