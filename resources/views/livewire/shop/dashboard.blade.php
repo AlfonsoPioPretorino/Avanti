@@ -1,4 +1,4 @@
-<div class="mx-auto flex max-w-3xl flex-col gap-6">
+<div class="mx-auto flex max-w-5xl flex-col gap-6">
     <div>
         <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-2xl font-bold text-ink">{{ $shop->name }}</h1>
@@ -6,6 +6,9 @@
                 <x-ui.badge variant="success">{{ __('onboarding.dashboard.published') }}</x-ui.badge>
             @else
                 <x-ui.badge variant="warning">{{ __('onboarding.dashboard.draft') }}</x-ui.badge>
+            @endif
+            @if (Route::has('shop.calendar.index'))
+                <x-ui.button class="ml-auto" :href="route('shop.calendar.index', ['shop' => $shop, 'nuovo' => 1])">{{ __('shop.dashboard.new_appointment') }}</x-ui.button>
             @endif
         </div>
         <p class="mt-2 text-stone-600">
@@ -18,6 +21,8 @@
             </p>
         @endif
     </div>
+
+    @include('livewire.shop.partials.dashboard-agenda', ['summary' => $summary, 'shop' => $shop])
 
     @if ($checklist)
         <x-ui.card>

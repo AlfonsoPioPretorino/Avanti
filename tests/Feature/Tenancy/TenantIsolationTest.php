@@ -46,6 +46,8 @@ function shopRouteParameterResolvers(): array
         'closure' => fn (Shop $shop): string => (string) App\Models\Closure::factory()->for($shop)->create()->getRouteKey(),
         'timeOff' => fn (Shop $shop): string => (string) TimeOff::factory()->for($shop)->create()->getRouteKey(),
         'format' => fn (Shop $shop): string => 'png',
+        // Phase 3.
+        'customer' => fn (Shop $shop): string => (string) Customer::factory()->for($shop)->create()->getRouteKey(),
     ];
 }
 

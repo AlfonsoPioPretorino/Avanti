@@ -32,13 +32,13 @@
 - [x] Filament: shops resource (suspend, assign owner, impersonate with audit).
 
 ## Phase 3 – Booking engine & calendar
-- [ ] `Domain/Booking`: availability resolver + slot finder (pure, unit-tested incl. DST cases from `04-BOOKING-ENGINE.md`).
-- [ ] `CreateAppointment`, `RescheduleAppointment`, `CancelAppointment`, `ChangeAppointmentStatus` actions with locking + tests (incl. concurrency).
+- [x] `Domain/Booking`: availability resolver + slot finder (pure, unit-tested incl. DST cases from `04-BOOKING-ENGINE.md`).
+- [x] `CreateAppointment`, `RescheduleAppointment`, `CancelAppointment`, `ChangeAppointmentStatus` actions with locking + tests (incl. concurrency).
 - [ ] Shop calendar (FullCalendar + Livewire): day/week, per-staff filter, drag & drop/resize, status colours.
 - [ ] Manual booking (existing or guest customer, override with warning).
 - [ ] Appointment detail panel: status actions, notes, history.
-- [ ] Customers (CRM-lite): list, detail, notes (health warning), no-show count.
-- [ ] Shop home dashboard (today, next, week counts).
+- [x] Customers (CRM-lite): list, detail, notes (health warning), no-show count.
+- [x] Shop home dashboard (today, next, week counts).
 
 ## Phase 4 – Customer experience
 - [ ] Home page (search box, categories, how it works) with brand look.

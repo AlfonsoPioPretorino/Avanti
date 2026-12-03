@@ -56,6 +56,19 @@ DB::transaction(function () {
   check** unless the user explicitly confirms a double booking (permission `manage_all_appointments` or owner).
 - Rescheduling = same algorithm, excluding the appointment being moved from the busy intervals.
 
+### 4.1 Implementation notes (Phase 3)
+- Code map: pure pieces in `App\Domain\Booking` (`Interval`/`IntervalSet`, `DayAvailability`, `SlotFinder`,
+  `ConflictChecker`), DB loading in `AvailabilityLoader` (≤ 5 queries), entry point `Availability`
+  (`slotsForDay`, `daysWithAvailability`, `conflictsFor`/`conflictsForBooking`); shared locking in
+  `App\Actions\Booking\BookingGuard`.
+- **Lock order** is always customer → staff member → appointment (prevents deadlocks); the customer lock also
+  serialises the max-future-bookings check.
+- "Anyone": each candidate is tried in **its own** transaction (never holding one member's lock while locking the next).
+- Manual bookings are checked against the member's working hours only (not opening hours) and skip lead time and
+  horizon; see the Decisions log (2026-12-05) for the full override rules.
+- Events `App\Events\Appointment*` implement `ShouldDispatchAfterCommit`.
+- Concurrency tests with two real MySQL connections live in `tests/Concurrency` (DatabaseTruncation).
+
 ## 5. Customer rules
 - Must be authenticated and email-verified.
 - Max `max_future_bookings_per_customer` active future appointments per shop.
