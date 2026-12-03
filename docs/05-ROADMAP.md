@@ -41,14 +41,14 @@
 - [x] Shop home dashboard (today, next, week counts).
 
 ## Phase 4 – Customer experience
-- [ ] Home page (search box, categories, how it works) with brand look.
-- [ ] Search `/cerca` (text, city, category) + results.
-- [ ] Public shop page `/s/{slug}` with branding, services, staff, hours, gallery, socials, favourite.
-- [ ] Booking wizard (service → staff/anyone → day/slot → review → confirm), slot kept through login/registration.
-- [ ] My appointments: list, detail, reschedule, cancel (policy), .ics download.
-- [ ] Favourites; notification preferences.
-- [ ] GDPR: data export (JSON), account deletion with anonymisation.
-- [ ] SEO basics: titles, meta, Open Graph image (shop cover), sitemap.
+- [x] Home page (search box, categories, how it works) with brand look.
+- [x] Search `/cerca` (text, city, category) + results.
+- [x] Public shop page `/s/{slug}` with branding, services, staff, hours, gallery, socials, favourite.
+- [x] Booking wizard (service → staff/anyone → day/slot → review → confirm), slot kept through login/registration.
+- [x] My appointments: list, detail, reschedule, cancel (policy), .ics download.
+- [x] Favourites; notification preferences.
+- [x] GDPR: data export (JSON), account deletion with anonymisation.
+- [x] SEO basics: titles, meta, Open Graph image (shop cover), sitemap.
 
 ## Phase 5 – Notifications & polish (end of MVP)
 - [ ] Notifications (mail, queued): confirmed, pending, rescheduled, cancelled, reminder 24h, staff invitation; branded Italian templates.

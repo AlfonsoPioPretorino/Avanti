@@ -35,7 +35,9 @@ php artisan avanti:make-super-admin <email> [--revoke]   # grant/revoke Super Ad
 ```
 Local-only component showcase: `/_ui`. Default Livewire page layout: `components.layouts.public`; shop pages use
 `#[Layout('components.layouts.shop')]`. Formatting helpers: `App\Support\{DateFormat, Money, Phone}`.
-Demo logins (after `--seed`, password `password`): `admin@avanti.test` (Super Admin, `/admin`), `cliente@avanti.test`.
+Demo logins (after `--seed`, password `password`): `admin@avanti.test` (Super Admin, `/admin`), `cliente@avanti.test`
+(use it to create a shop), `utente@avanti.test` (plain customer: search, book, my appointments).
+**Never** run `migrate:fresh`/`db:seed` with `--env=testing`: there is no `.env.testing`, so it hits the dev DB `avanti`.
 (Update this section when the real setup differs.)
 
 ## Non-negotiable rules
