@@ -40,6 +40,7 @@ Category ─< Shop
 ### consents
 `user_id`, `type` enum(`terms`,`privacy`,`marketing`), `granted` bool, `document_version` string, `ip` string,
 `user_agent` string, `created_at`. Append-only (a withdrawal is a new row with `granted=false`).
+`document_version` comes from `config/avanti.php` → `legal.terms_version` / `privacy_version` / `marketing_version`.
 
 ### categories
 `name`, `slug` unique, `icon` string null, `is_health` bool default false, `sort_order` int.

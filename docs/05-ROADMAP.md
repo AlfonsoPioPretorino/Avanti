@@ -13,13 +13,13 @@
 - [x] Formatting helpers (date, time, money cents → `€ 1.234,56`, phone) + tests.
 
 ## Phase 1 – Accounts & tenancy
-- [ ] Auth: register (with consents), login, logout, verify email, forgot/reset password, profile, change password. Italian copy.
-- [ ] `consents` table + recording.
-- [ ] Super Admin flag; Filament panel at `/admin` (gate `is_super_admin`).
-- [ ] Categories model + seeder + Filament resource.
-- [ ] Shop, ShopMember models; `CurrentShop`, `BelongsToShop` trait, `shop.member` middleware; Policies.
-- [ ] Tenant isolation test suite skeleton.
-- [ ] Audit log service + Filament resource.
+- [x] Auth: register (with consents), login, logout, verify email, forgot/reset password, profile, change password. Italian copy.
+- [x] `consents` table + recording.
+- [x] Super Admin flag; Filament panel at `/admin` (gate `is_super_admin`).
+- [x] Categories model + seeder + Filament resource.
+- [x] Shop, ShopMember models; `CurrentShop`, `BelongsToShop` trait, `shop.member` middleware; Policies.
+- [x] Tenant isolation test suite skeleton.
+- [x] Audit log service + Filament resource.
 
 ## Phase 2 – Shop setup
 - [ ] Onboarding wizard (basics → address/contacts → hours → services → staff → booking rules chosen by the shop → branding → publish).

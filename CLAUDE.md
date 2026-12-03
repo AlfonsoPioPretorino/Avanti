@@ -31,9 +31,11 @@ composer run dev                      # server + vite + queue (or: php artisan s
 composer test                         # Pest on MySQL `avanti_testing` (or: ./vendor/bin/pest --filter=Booking)
 composer lint / composer format       # Pint check / fix
 composer analyse                      # Larastan level 6
+php artisan avanti:make-super-admin <email> [--revoke]   # grant/revoke Super Admin (audited)
 ```
 Local-only component showcase: `/_ui`. Default Livewire page layout: `components.layouts.public`; shop pages use
 `#[Layout('components.layouts.shop')]`. Formatting helpers: `App\Support\{DateFormat, Money, Phone}`.
+Demo logins (after `--seed`, password `password`): `admin@avanti.test` (Super Admin, `/admin`), `cliente@avanti.test`.
 (Update this section when the real setup differs.)
 
 ## Non-negotiable rules
