@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Shop\Settings;
 
+use App\Actions\Shop\ShopProfileRules;
 use App\Actions\Shop\UpdateShopProfile;
 use App\Domain\Shop\PublicUrl;
 use App\Models\Category;
@@ -48,18 +49,7 @@ final class Profile extends SettingsPage
      */
     protected function rules(): array
     {
-        return [
-            'name' => ['required', 'string', 'max:120'],
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'address_line' => ['nullable', 'string', 'max:255'],
-            'postal_code' => ['nullable', 'regex:/^\d{5}$/'],
-            'city' => ['nullable', 'string', 'max:120'],
-            'province' => ['nullable', 'regex:/^[A-Z]{2}$/'],
-            'phone' => ['nullable', 'string', 'max:30', 'phone:INTERNATIONAL,IT'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'website' => ['nullable', 'url:http,https', 'max:255'],
-        ];
+        return ShopProfileRules::rules();
     }
 
     /**
@@ -67,10 +57,7 @@ final class Profile extends SettingsPage
      */
     protected function messages(): array
     {
-        return [
-            'postal_code.regex' => __('settings.validation.postal_code'),
-            'province.regex' => __('settings.validation.province'),
-        ];
+        return ShopProfileRules::messages();
     }
 
     public function save(): void

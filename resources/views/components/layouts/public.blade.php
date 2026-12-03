@@ -31,7 +31,16 @@
                                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                             </button>
                             <div id="account-menu" x-cloak x-show="open" x-transition.opacity
-                                 class="absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-stone-200">
+                                 class="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-stone-200">
+                                @php($myShops = auth()->user()->shops()->orderBy('name')->get(['shops.id', 'shops.name', 'shops.slug']))
+                                @if ($myShops->isNotEmpty())
+                                    <p class="px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-stone-600 uppercase">{{ __('onboarding.nav.my_shops') }}</p>
+                                    @foreach ($myShops as $myShop)
+                                        <a href="{{ route('shop.dashboard', ['shop' => $myShop->slug]) }}" class="block truncate px-4 py-2 text-sm text-ink hover:bg-stone-50">{{ $myShop->name }}</a>
+                                    @endforeach
+                                @endif
+                                <a href="{{ route('shops.create') }}" class="block px-4 py-2 text-sm font-medium text-brand-700 hover:bg-stone-50">+ {{ __('onboarding.nav.create_shop') }}</a>
+                                <div class="my-1 border-t border-stone-200" role="presentation"></div>
                                 <a href="{{ route('account.profile') }}" class="block px-4 py-2 text-sm text-ink hover:bg-stone-50">{{ __('auth.nav.profile') }}</a>
                                 <a href="{{ route('account.password') }}" class="block px-4 py-2 text-sm text-ink hover:bg-stone-50">{{ __('auth.nav.password') }}</a>
                                 <form method="POST" action="{{ route('logout') }}">

@@ -65,6 +65,19 @@ return [
         'remove_confirm' => 'Rimuovere :name dallo staff? Gli appuntamenti passati restano nello storico.',
     ],
 
+    'photo' => [
+        'title' => 'Foto',
+        'hint' => 'Una foto quadrata del viso, la vedono i clienti al momento della prenotazione. JPG, PNG o WebP, massimo 5 MB.',
+        'none' => 'Nessuna foto',
+        'alt' => 'Foto di :name',
+        'choose' => 'Scegli una foto',
+        'replace' => 'Sostituisci',
+        'remove' => 'Rimuovi foto',
+        'uploading' => 'Caricamento in corso…',
+        'saved' => 'Foto aggiornata.',
+        'removed' => 'Foto rimossa.',
+    ],
+
     'toast' => [
         'invited' => 'Invito inviato a :email.',
         'created_without_login' => ':name aggiunto allo staff.',

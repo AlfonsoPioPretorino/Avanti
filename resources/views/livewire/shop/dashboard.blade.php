@@ -1,6 +1,51 @@
-<div class="mx-auto max-w-3xl">
-    <h1 class="text-2xl font-bold text-ink">{{ $shop->name }}</h1>
-    <p class="mt-2 text-stone-600">
-        {{ __('shop.dashboard.welcome', ['name' => auth()->user()?->first_name]) }}
-    </p>
+<div class="mx-auto flex max-w-3xl flex-col gap-6">
+    <div>
+        <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-2xl font-bold text-ink">{{ $shop->name }}</h1>
+            @if ($published)
+                <x-ui.badge variant="success">{{ __('onboarding.dashboard.published') }}</x-ui.badge>
+            @else
+                <x-ui.badge variant="warning">{{ __('onboarding.dashboard.draft') }}</x-ui.badge>
+            @endif
+        </div>
+        <p class="mt-2 text-stone-600">
+            {{ __('shop.dashboard.welcome', ['name' => auth()->user()?->first_name]) }}
+        </p>
+        @if ($published)
+            <p class="mt-1 text-sm text-stone-600">
+                {{ __('onboarding.dashboard.public_page') }}:
+                <a href="{{ $publicUrl }}" class="font-medium break-all text-brand-700 hover:underline">{{ $publicUrl }}</a>
+            </p>
+        @endif
+    </div>
+
+    @if ($checklist)
+        <x-ui.card>
+            <x-slot:header class="flex items-center justify-between gap-3">
+                <span>{{ __('onboarding.checklist.title') }}</span>
+                <x-ui.badge>{{ __('onboarding.checklist.progress', ['done' => $checklist->completedCount(), 'total' => $checklist->totalCount()]) }}</x-ui.badge>
+            </x-slot:header>
+
+            <p class="mb-4 text-sm text-stone-600">
+                {{ $shop->is_published ? __('onboarding.dashboard.not_visible') : __('onboarding.checklist.intro') }}
+            </p>
+
+            @include('livewire.shop.onboarding.partials.checklist', ['checklist' => $checklist, 'linkSteps' => false])
+
+            <x-slot:footer class="flex justify-end">
+                @if ($checklist->canPublish())
+                    <x-ui.button :href="route('shop.onboarding', ['shop' => $shop, 'passo' => count(\App\Livewire\Shop\Onboarding\Wizard::STEPS)])">
+                        {{ __('onboarding.dashboard.publish_cta') }}
+                    </x-ui.button>
+                @else
+                    <x-ui.button :href="route('shop.onboarding', ['shop' => $shop])">{{ __('onboarding.checklist.continue') }}</x-ui.button>
+                @endif
+            </x-slot:footer>
+        </x-ui.card>
+    @elseif ($published && $isOwner)
+        <div>
+            <a href="{{ route('shop.onboarding', ['shop' => $shop, 'passo' => count(\App\Livewire\Shop\Onboarding\Wizard::STEPS)]) }}"
+               class="text-sm font-medium text-brand-700 hover:underline">{{ __('onboarding.dashboard.manage') }}</a>
+        </div>
+    @endif
 </div>

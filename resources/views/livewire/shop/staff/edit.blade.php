@@ -41,6 +41,33 @@
         </div>
     @endif
 
+    <x-ui.card>
+        <section aria-labelledby="staff-photo-heading" class="flex flex-wrap items-center gap-5">
+            <div class="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-stone-100 ring-1 ring-stone-200">
+                @if ($photoUrl)
+                    <img src="{{ $photoUrl }}" alt="{{ __('staff.photo.alt', ['name' => $member->display_name]) }}" class="size-full object-cover">
+                @else
+                    <span class="px-2 text-center text-xs text-stone-600">{{ __('staff.photo.none') }}</span>
+                @endif
+            </div>
+            <div class="flex flex-col gap-2">
+                <h2 id="staff-photo-heading" class="text-sm font-semibold text-ink">{{ __('staff.photo.title') }}</h2>
+                <p class="text-sm text-stone-600">{{ __('staff.photo.hint') }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <label class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-ink ring-1 ring-stone-300 ring-inset hover:bg-stone-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-700">
+                        {{ $photoUrl ? __('staff.photo.replace') : __('staff.photo.choose') }}
+                        <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="sr-only">
+                    </label>
+                    @if ($photoUrl)
+                        <x-ui.button variant="ghost" size="sm" wire:click="removePhoto">{{ __('staff.photo.remove') }}</x-ui.button>
+                    @endif
+                </div>
+                <p wire:loading wire:target="photo" class="text-sm text-stone-600">{{ __('staff.photo.uploading') }}</p>
+                @error('photo') <p class="text-sm font-medium text-red-700">{{ $message }}</p> @enderror
+            </div>
+        </section>
+    </x-ui.card>
+
     <form wire:submit="save" class="flex flex-col gap-6" novalidate>
         <x-ui.card>
             <div class="flex flex-col gap-4">

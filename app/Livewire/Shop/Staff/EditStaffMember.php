@@ -8,6 +8,8 @@ use App\Actions\Staff\DeactivateStaffMember;
 use App\Actions\Staff\ResendStaffInvitation;
 use App\Actions\Staff\StaffDefaults;
 use App\Actions\Staff\UpdateStaffMember;
+use App\Actions\Staff\UpdateStaffPhoto;
+use App\Domain\Media\ImageProcessor;
 use App\Enums\ShopRole;
 use App\Enums\StaffPermission;
 use App\Models\Service;
@@ -20,6 +22,8 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 /**
  * /gestione/{shop}/staff/{member}/modifica (owners only). The {member} binding is scoped to the
@@ -28,6 +32,8 @@ use Livewire\Component;
 #[Layout('components.layouts.shop')]
 class EditStaffMember extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public Shop $shop;
 
@@ -51,6 +57,9 @@ class EditStaffMember extends Component
 
     /** @var list<int|string> */
     public array $services = [];
+
+    /** Staff photo: processed and stored as soon as it is chosen (see updatedPhoto()). */
+    public ?TemporaryUploadedFile $photo = null;
 
     public function mount(Shop $shop, ShopMember $member): void
     {
@@ -105,6 +114,41 @@ class EditStaffMember extends Component
         $this->dispatch('toast', type: 'success', message: __('staff.toast.updated'));
     }
 
+    /**
+     * Stores the new photo (square avatar, WebP) under shops/{ulid}/staff and deletes the old file
+     * only after the new one is saved.
+     */
+    public function updatedPhoto(): void
+    {
+        $member = $this->loadMember();
+        $this->authorize('update', $member);
+
+        $this->validate(['photo' => ['required', ...ImageProcessor::uploadRules()]]);
+
+        /** @var TemporaryUploadedFile $file */
+        $file = $this->photo;
+
+        try {
+            app(UpdateStaffPhoto::class)->handle($member, $file);
+        } finally {
+            $this->photo = null;
+            unset($this->member);
+        }
+
+        $this->dispatch('toast', type: 'success', message: __('staff.photo.saved'));
+    }
+
+    public function removePhoto(UpdateStaffPhoto $action): void
+    {
+        $member = $this->loadMember();
+        $this->authorize('update', $member);
+
+        $action->handle($member, null);
+        unset($this->member);
+
+        $this->dispatch('toast', type: 'success', message: __('staff.photo.removed'));
+    }
+
     public function resendInvitation(ResendStaffInvitation $action): void
     {
         $member = $this->loadMember();
@@ -131,6 +175,7 @@ class EditStaffMember extends Component
     public function render(): View
     {
         return view('livewire.shop.staff.edit', [
+            'photoUrl' => app(ImageProcessor::class)->url($this->member()->getAttribute('photo_path')),
             'roles' => ShopRole::cases(),
             'allPermissions' => StaffPermission::cases(),
         ])->layoutData([
