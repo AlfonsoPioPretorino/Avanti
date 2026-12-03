@@ -37,7 +37,7 @@
          role="dialog"
          aria-modal="true"
          @if ($title) aria-labelledby="{{ $titleId }}" @endif
-         class="relative w-full {{ $width }} rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
+         class="relative max-h-[calc(100dvh-1rem)] w-full overflow-y-auto {{ $width }} rounded-t-2xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl">
         <div class="flex items-start justify-between gap-4 px-5 pt-5 sm:px-6">
             @if ($title)
                 <h2 id="{{ $titleId }}" class="text-lg font-semibold text-ink">{{ $title }}</h2>

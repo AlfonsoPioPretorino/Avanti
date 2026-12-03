@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Enums\AppointmentStatus;
+use App\Livewire\Shop\Calendar\AppointmentPanel;
+use App\Livewire\Shop\Calendar\CalendarPage;
+use App\Livewire\Shop\Calendar\ManualBooking;
+use App\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Service;
 use App\Models\ServiceCategory;
@@ -11,6 +16,7 @@ use App\Models\TimeOff;
 use App\Models\User;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
+use Livewire\Livewire;
 
 /*
 |--------------------------------------------------------------------------
@@ -153,3 +159,28 @@ it('denies outsiders on every shop route', function () {
 | e.g. Livewire::actingAs($this->ownerA)->test(Calendar::class, ['shop' => $this->shopA])
 |     ->call('cancel', $appointmentOfShopB->id)->assertForbidden();
 */
+
+it('denies calendar Livewire actions on another shop appointments', function (string $component, string $method, array $extra) {
+    $appointmentB = Appointment::factory()
+        ->forMember(ShopMember::factory()->for($this->shopB)->create())
+        ->create(['internal_note' => 'B']);
+
+    Livewire::actingAs($this->ownerA)
+        ->test($component, ['shop' => $this->shopA])
+        ->call($method, $appointmentB->ulid, ...$extra)
+        ->assertNotFound();
+
+    expect($appointmentB->fresh())->internal_note->toBe('B')->status->toBe(AppointmentStatus::Confirmed);
+})->with([
+    'open detail panel' => [AppointmentPanel::class, 'open', []],
+    'drag & drop' => [CalendarPage::class, 'move', ['2027-01-12T10:00', null, true, true]],
+]);
+
+it('denies picking another shop customer in the manual booking', function () {
+    $customerB = Customer::factory()->for($this->shopB)->create();
+
+    Livewire::actingAs($this->ownerA)
+        ->test(ManualBooking::class, ['shop' => $this->shopA])
+        ->call('selectCustomer', $customerB->ulid)
+        ->assertNotFound();
+});

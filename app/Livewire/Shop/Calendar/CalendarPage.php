@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire\Shop\Calendar;
+
+use App\Domain\Calendar\BookingOutcome;
+use App\Domain\Calendar\CalendarFeed;
+use App\Domain\Calendar\CalendarHours;
+use App\Domain\Calendar\ShopBooking;
+use App\Domain\Calendar\WallClock;
+use App\Domain\Hours\EffectiveSchedule;
+use App\Enums\AppointmentStatus;
+use App\Livewire\Shop\Calendar\Concerns\LoadsShopAppointments;
+use App\Models\Appointment;
+use App\Models\Shop;
+use App\Models\ShopMember;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
+use InvalidArgumentException;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
+use Livewire\Component;
+
+/**
+ * Shop calendar (/gestione/{shop}/calendario): FullCalendar day / week / month-list views fed per
+ * visible range by events(), drag & drop and resize through move(). Staff without
+ * `view_all_calendars` only ever see their own column. Detail panel and manual booking are child
+ * components (AppointmentPanel, ManualBooking); `?nuovo=1` opens the manual booking dialog.
+ *
+ * Times exchanged with the browser are shop-local wall-clock strings (App\Domain\Calendar\WallClock).
+ */
+#[Layout('components.layouts.shop')]
+class CalendarPage extends Component
+{
+    use LoadsShopAppointments;
+
+    #[Locked]
+    public Shop $shop;
+
+    /** Selected member id, '' = everyone (only for members who may see all calendars). */
+    public string $member = '';
+
+    public bool $showCancelled = false;
+
+    public function mount(Shop $shop): void
+    {
+        Gate::authorize('viewAny', [Appointment::class, $shop]);
+
+        $this->shop = $shop;
+
+        $viewer = $this->viewer();
+        if (! $this->canViewAllCalendars($viewer)) {
+            $this->member = (string) $viewer->getKey();
+        }
+
+        if (request()->boolean('nuovo')) {
+            $this->dispatch('open-manual-booking');
+        }
+    }
+
+    public function updatedMember(): void
+    {
+        $this->dispatch('calendar-hours', ...$this->hours($this->selectedMember($this->viewer())));
+    }
+
+    /**
+     * FullCalendar event source for local dates [$start, $end).
+     *
+     * @return list<array<string, mixed>>
+     */
+    #[Renderless]
+    public function events(string $start, string $end, CalendarFeed $feed): array
+    {
+        Gate::authorize('viewAny', [Appointment::class, $this->shop]);
+
+        try {
+            [$fromUtc, $toUtc] = WallClock::dayRange($start, $end, $this->shop->timezone);
+        } catch (InvalidArgumentException) {
+            abort(422);
+        }
+
+        $viewer = $this->viewer();
+
+        return $feed->events($this->shop, $viewer, $fromUtc, $toUtc, $this->selectedMember($viewer)?->id, $this->showCancelled);
+    }
+
+    /**
+     * Drag & drop ($end null: keep the duration) or resize. Conflicts come back for an explicit
+     * confirmation; the calendar reverts the event on anything but `ok`.
+     *
+     * @return array{status: string, message: string|null, conflicts: list<string>, overlap: bool, canDoubleBook: bool}
+     */
+    #[Renderless]
+    public function move(string $ulid, string $start, ?string $end, bool $confirmed, bool $doubleBook, ShopBooking $booking): array
+    {
+        $appointment = $this->findAppointment($ulid);
+        Gate::authorize('update', $appointment);
+
+        $canDoubleBook = Gate::allows('doubleBook', [Appointment::class, $this->shop]);
+
+        try {
+            $startsAt = WallClock::toUtc($start, $this->shop->timezone);
+            $duration = $end === null ? null : (int) $startsAt->diffInMinutes(WallClock::toUtc($end, $this->shop->timezone), false);
+        } catch (InvalidArgumentException) {
+            return BookingOutcome::error(__('calendar.errors.invalid_time'))->toArray($canDoubleBook);
+        }
+
+        if ($duration !== null && ($duration < 5 || $duration > 480 || $duration % 5 !== 0)) {
+            return BookingOutcome::error(__('booking.errors.invalid_duration'))->toArray($canDoubleBook);
+        }
+
+        $outcome = $booking->reschedule($appointment, $startsAt, null, $duration, $this->user(), $confirmed, $doubleBook && $canDoubleBook);
+
+        if ($outcome->isOk()) {
+            $this->dispatch('appointment-changed', ulid: $appointment->ulid);
+
+            return [...$outcome->toArray($canDoubleBook), 'message' => __('calendar.moved')];
+        }
+
+        return $outcome->toArray($canDoubleBook);
+    }
+
+    public function render(): View
+    {
+        $viewer = $this->viewer();
+        $canViewAll = $this->canViewAllCalendars($viewer);
+
+        return view('livewire.shop.calendar.calendar-page', [
+            'canViewAll' => $canViewAll,
+            'members' => $canViewAll
+                ? $this->shop->members()->where('is_active', true)->orderBy('sort_order')->orderBy('display_name')->get(['id', 'shop_id', 'display_name', 'calendar_color'])
+                : collect(),
+            'statuses' => [
+                AppointmentStatus::Pending,
+                AppointmentStatus::Confirmed,
+                AppointmentStatus::Completed,
+                AppointmentStatus::NoShow,
+                AppointmentStatus::CancelledByShop,
+            ],
+            'config' => [
+                'timezone' => $this->shop->timezone,
+                'labels' => [
+                    'day' => __('calendar.views.day'),
+                    'week' => __('calendar.views.week'),
+                    'month' => __('calendar.views.month'),
+                    'today' => __('calendar.views.today'),
+                    'empty' => __('calendar.views.empty'),
+                    'error' => __('booking.errors.slot_unavailable'),
+                ],
+                // `?data=2027-01-12` opens the calendar on that day (links from the dashboard).
+                'initialDate' => is_string($date = request()->query('data')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : null,
+                ...$this->hours($this->selectedMember($viewer)),
+            ],
+        ])->layoutData([
+            'title' => __('calendar.title'),
+            'shopName' => $this->shop->name,
+        ]);
+    }
+
+    /**
+     * The member whose calendar is shown, null = everyone. Staff who may not see colleagues are always
+     * pinned to themselves, whatever the client sends.
+     */
+    private function selectedMember(ShopMember $viewer): ?ShopMember
+    {
+        if (! $this->canViewAllCalendars($viewer)) {
+            abort_unless($viewer->exists, 404);
+
+            return $viewer;
+        }
+
+        return $this->member === '' ? null : $this->findMember($this->member);
+    }
+
+    /**
+     * @return array{businessHours: list<array{daysOfWeek: list<int>, startTime: string, endTime: string}>, slotMinTime: string, slotMaxTime: string}
+     */
+    private function hours(?ShopMember $member): array
+    {
+        return CalendarHours::from($member !== null
+            ? EffectiveSchedule::forMember($member, $this->shop)
+            : EffectiveSchedule::forShop($this->shop));
+    }
+}
