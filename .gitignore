@@ -25,3 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+.env.testing
+/.claude/settings.local.json
+/database/*.sqlite*
+/graphify-out

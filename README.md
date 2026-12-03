@@ -1,58 +1,72 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Avanti
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Avanti ("Avanti il prossimo!") is a multi-tenant web app for booking appointments with local businesses in
+Italy: barbers, hair & beauty salons, medical and dental practices, physiotherapists and anyone who works by
+appointment. Customers search for a shop and book online; shops manage their calendar, services, staff and
+customers; platform admins manage shops from a Filament panel. The UI is Italian-first, times are stored in UTC
+and shown in `Europe/Rome`, and the stack is kept small enough to run on a 1 vCPU / 1 GB VPS (Laravel, Livewire,
+Tailwind, MySQL; queue, cache and sessions on the database).
 
-## About Laravel
+## Requirements
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.4+ with `intl`, `pdo_mysql`, `gd`, `bcmath`
+- Composer 2
+- Node.js 22+ and npm (only to build assets; not needed at runtime)
+- MySQL 8
+- Optional: [Mailpit](https://mailpit.axllent.org/) to preview outgoing emails
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Local setup
 
 ```bash
-composer require laravel/boost --dev
+git clone <repo-url> avanti && cd avanti
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
 
-php artisan boost:install
+# Create the databases (dev + tests); adjust user/password to your MySQL setup
+mysql -h 127.0.0.1 -u root -e "CREATE DATABASE avanti CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+                               CREATE DATABASE avanti_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+php artisan migrate --seed   # schema + demo data
+composer run dev             # app server + Vite + queue worker + logs
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+The app is then available at http://localhost:8000.
 
-## Contributing
+### Email
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+By default `MAIL_MAILER=log`: emails are written to `storage/logs/laravel.log`. To see them in Mailpit, start
+Mailpit, set `MAIL_MAILER=smtp` in `.env` and uncomment `MAIL_HOST=127.0.0.1` / `MAIL_PORT=1025`; the inbox is
+at http://localhost:8025.
 
-## Code of Conduct
+## Quality
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+composer test        # Pest (runs on MySQL `avanti_testing`, see phpunit.xml)
+composer lint        # Pint, check only
+composer format      # Pint, fix
+composer analyse     # Larastan (phpstan.neon, level 6)
+```
 
-## Security Vulnerabilities
+The same checks run on GitHub Actions (`.github/workflows/ci.yml`) for every push and pull request.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Documentation
 
-## License
+| Doc | What |
+|---|---|
+| [`context.md`](context.md) | Vision, constraints, Decisions log (source of truth) |
+| [`docs/01-PRODUCT-SPEC.md`](docs/01-PRODUCT-SPEC.md) | MVP scope and features |
+| [`docs/02-ARCHITECTURE.md`](docs/02-ARCHITECTURE.md) | Stack, tenancy, time handling, security |
+| [`docs/03-DATA-MODEL.md`](docs/03-DATA-MODEL.md) | Tables, columns, enums |
+| [`docs/04-BOOKING-ENGINE.md`](docs/04-BOOKING-ENGINE.md) | Slot calculation, locking, DST rules |
+| [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) | Phases and task checklist |
+| [`docs/06-UI-GUIDELINES.md`](docs/06-UI-GUIDELINES.md) | Brand, layout, Italian copy rules |
+| [`CLAUDE.md`](CLAUDE.md) | Working rules for Claude Code |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Troubleshooting
+
+- **`composer install` fails with "Could not authenticate against github.com"**: an invalid or expired GitHub
+  token is stored in `~/.composer/auth.json` (or `~/.config/composer/auth.json`). Remove the `github-oauth` entry
+  or refresh it with `composer config --global --auth github-oauth.github.com <new-token>`.
+- **Tests fail with "Unknown database 'avanti_testing'"**: create the test database (see Local setup).
