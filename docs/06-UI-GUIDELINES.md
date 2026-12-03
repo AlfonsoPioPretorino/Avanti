@@ -12,10 +12,15 @@
 | `brand-500` | `#F47B45` | gradient start, highlights |
 | `brand-600` | `#D9433A` | gradient end |
 | `brand-700` | `#C2372E` | primary buttons, links (check AA on white) |
+| `brand-50` / `brand-100` | tints | confirmed badge, active nav background |
+| `brand-800` | `#A12D26` | hover on brand-700 (7.19:1 on white) |
 | `ink` | `#1E2340` | text, dark backgrounds |
 | `cream` | `#FBF5EE` | page background (customer pages) |
 | greys | Tailwind `stone` | borders, muted text |
 | success / warning / danger | Tailwind `emerald` / `amber` / `red` | statuses |
+
+Contrast (checked): `brand-700` on white 5.41:1, on cream 5.00:1 — OK for text/buttons. `brand-600` (4.36:1) and `brand-500` (2.70:1) **must not be used for text**; white text on the gradient fails at the orange end, so the gradient stays decorative. Muted text on cream uses `stone-600` (not `stone-500`, 4.43:1).
+Tailwind 4 is CSS-first: tokens live in `resources/css/app.css` under `@theme`. Components showcase: `/_ui` (local only).
 
 Brand gradient: `linear-gradient(135deg, #F47B45, #D9433A)` for hero areas and the logo tile only.
 Shop accent colour overrides `brand-700` on the shop public page only (CSS variable `--accent`), with contrast fallback.

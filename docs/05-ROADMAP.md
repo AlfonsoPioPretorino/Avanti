@@ -4,13 +4,13 @@
 > strings in `lang/it`, and the checkbox here is ticked. Ask Fonzi before starting the next phase.
 
 ## Phase 0 – Foundations
-- [ ] Create Laravel app at the repo root (create in a temp dir, then move in; keep `docs/`, `branding/`, `context.md`, `CLAUDE.md`).
-- [ ] Private GitHub repo, `.gitignore`, README with local setup.
-- [ ] Config: UTC app timezone, `it` locale, MySQL 8, database queue/cache/session, Mailpit/log mailer.
-- [ ] Install Livewire, Alpine, Tailwind (brand tokens from `06-UI-GUIDELINES.md`), Pest, Pint, Larastan.
-- [ ] GitHub Actions CI: tests (MySQL service), Pint, Larastan.
-- [ ] Base layouts (`public`, `shop`), Blade UI components (button, input, select, card, modal, badge, toast), logo + favicons from `branding/avanti-logo/`.
-- [ ] Formatting helpers (date, time, money cents → `€ 1.234,56`, phone) + tests.
+- [x] Create Laravel app at the repo root (create in a temp dir, then move in; keep `docs/`, `branding/`, `context.md`, `CLAUDE.md`).
+- [ ] Private GitHub repo, `.gitignore`, README with local setup. *(`.gitignore` + README done; Fonzi creates the GitHub repo.)*
+- [x] Config: UTC app timezone, `it` locale, MySQL 8, database queue/cache/session, Mailpit/log mailer.
+- [x] Install Livewire, Alpine, Tailwind (brand tokens from `06-UI-GUIDELINES.md`), Pest, Pint, Larastan.
+- [x] GitHub Actions CI: tests (MySQL service), Pint, Larastan.
+- [x] Base layouts (`public`, `shop`), Blade UI components (button, input, select, card, modal, badge, toast), logo + favicons from `branding/avanti-logo/`.
+- [x] Formatting helpers (date, time, money cents → `€ 1.234,56`, phone) + tests.
 
 ## Phase 1 – Accounts & tenancy
 - [ ] Auth: register (with consents), login, logout, verify email, forgot/reset password, profile, change password. Italian copy.

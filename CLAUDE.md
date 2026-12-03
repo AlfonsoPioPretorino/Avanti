@@ -25,12 +25,15 @@ no Redis, no Node at runtime, no heavy packages without asking.
 ```bash
 composer install && npm install
 cp .env.example .env && php artisan key:generate
+mysql -uroot -e "CREATE DATABASE avanti; CREATE DATABASE avanti_testing"   # local MySQL (Homebrew)
 php artisan migrate --seed            # demo data
 composer run dev                      # server + vite + queue (or: php artisan serve / npm run dev / php artisan queue:listen)
-php artisan test                      # Pest (or: ./vendor/bin/pest --filter=Booking)
-./vendor/bin/pint                     # format
-./vendor/bin/phpstan analyse          # Larastan
+composer test                         # Pest on MySQL `avanti_testing` (or: ./vendor/bin/pest --filter=Booking)
+composer lint / composer format       # Pint check / fix
+composer analyse                      # Larastan level 6
 ```
+Local-only component showcase: `/_ui`. Default Livewire page layout: `components.layouts.public`; shop pages use
+`#[Layout('components.layouts.shop')]`. Formatting helpers: `App\Support\{DateFormat, Money, Phone}`.
 (Update this section when the real setup differs.)
 
 ## Non-negotiable rules
