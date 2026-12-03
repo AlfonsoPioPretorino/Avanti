@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 /**
@@ -65,6 +67,37 @@ class ShopMember extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Weekly working ranges (local TIME). No rows = inherits the shop opening hours.
+     *
+     * @return HasMany<WorkingHour, $this>
+     */
+    public function workingHours(): HasMany
+    {
+        return $this->hasMany(WorkingHour::class)->withoutGlobalScope(ShopScope::class);
+    }
+
+    /**
+     * @return HasMany<TimeOff, $this>
+     */
+    public function timeOffs(): HasMany
+    {
+        return $this->hasMany(TimeOff::class)->withoutGlobalScope(ShopScope::class);
+    }
+
+    /**
+     * Services this member performs (pivot carries shop_id, see StaffService).
+     *
+     * @return BelongsToMany<Service, $this, StaffService>
+     */
+    public function services(): BelongsToMany
+    {
+        return $this->belongsToMany(Service::class, 'staff_service')
+            ->using(StaffService::class)
+            ->withPivot('shop_id')
+            ->withTimestamps();
     }
 
     public function isOwner(): bool
