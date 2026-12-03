@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Models\Service;
+use App\Models\ServiceCategory;
 use App\Models\Shop;
 use App\Models\ShopMember;
+use App\Models\TimeOff;
 use App\Models\User;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +33,12 @@ function shopRouteParameterResolvers(): array
     return [
         'shop' => fn (Shop $shop): string => $shop->slug,
         'member' => fn (Shop $shop): string => (string) ShopMember::factory()->for($shop)->create()->getRouteKey(),
+        // Phase 2 parameters (models are created by their features; closures only run when such a route exists).
+        'service' => fn (Shop $shop): string => (string) Service::factory()->for($shop)->create()->getRouteKey(),
+        'serviceCategory' => fn (Shop $shop): string => (string) ServiceCategory::factory()->for($shop)->create()->getRouteKey(),
+        'closure' => fn (Shop $shop): string => (string) App\Models\Closure::factory()->for($shop)->create()->getRouteKey(),
+        'timeOff' => fn (Shop $shop): string => (string) TimeOff::factory()->for($shop)->create()->getRouteKey(),
+        'format' => fn (Shop $shop): string => 'png',
     ];
 }
 

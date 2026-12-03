@@ -18,3 +18,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', Dashboard::class)->name('dashboard');
+
+// One file per area (routes/shop/*.php) so features can be added independently.
+foreach (glob(__DIR__.'/shop/*.php') ?: [] as $file) {
+    require $file;
+}

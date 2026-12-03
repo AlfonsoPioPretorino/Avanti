@@ -26,7 +26,7 @@
             </div>
             <nav aria-label="{{ __('ui.nav.shop') }}" class="flex-1 overflow-y-auto px-3">
                 <ul class="flex flex-col gap-1">
-                    @if ($navItems) {{ $navItems }} @else @include('partials.shop-nav-placeholder') @endif
+                    @if ($navItems) {{ $navItems }} @else @include('partials.shop-nav') @endif
                 </ul>
             </nav>
         </aside>
@@ -56,7 +56,7 @@
     <nav aria-label="{{ __('ui.nav.shop') }}"
          class="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         <ul class="flex justify-around">
-            @if ($navItems) {{ $navItems }} @else @include('partials.shop-nav-placeholder') @endif
+            @if ($navItems) {{ $navItems }} @else @include('partials.shop-nav') @endif
         </ul>
     </nav>
 

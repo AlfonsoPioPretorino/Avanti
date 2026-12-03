@@ -30,6 +30,8 @@ return [
         'calendar' => 'Calendario',
         'customers' => 'Clienti',
         'services' => 'Servizi',
+        'staff' => 'Staff',
+        'hours' => 'Orari e chiusure',
         'settings' => 'Impostazioni',
     ],
 

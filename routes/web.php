@@ -30,3 +30,8 @@ if (app()->environment('local', 'testing')) {
         return view('dev.ui');
     })->name('dev.ui');
 }
+
+// Public routes that live outside the shop dashboard (e.g. staff invitations), one file per area.
+foreach (glob(__DIR__.'/web/*.php') ?: [] as $file) {
+    require $file;
+}
