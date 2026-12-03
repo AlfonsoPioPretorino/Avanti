@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 return [
+    'closure_source' => [
+        'manual' => 'Chiusura',
+        'holiday' => 'Festività',
+    ],
     'consent_type' => [
         'terms' => 'Termini e condizioni',
         'privacy' => 'Informativa privacy',
