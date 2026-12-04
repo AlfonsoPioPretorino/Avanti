@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Domain\Shop\BookingSettings;
+use App\Enums\LocationSource;
 use App\Enums\ShopStatus;
 use App\Models\Category;
 use App\Models\Shop;
@@ -41,6 +42,16 @@ class ShopFactory extends Factory
             'booking_settings' => BookingSettings::defaults(),
             'plan_code' => 'free',
         ];
+    }
+
+    /** Pinned on the map (as if geocoded). */
+    public function located(float $latitude, float $longitude): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'location_source' => LocationSource::Geocoded,
+        ]);
     }
 
     public function active(): static
