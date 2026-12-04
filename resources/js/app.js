@@ -22,6 +22,7 @@ document.addEventListener('alpine:init', () => {
             this.instance = createCalendar(this.$refs.calendar, { ...config, full: this.full }, {
                 toggleFull: () => this.setFull(! this.full),
                 fetch: (start, end) => this.$wire.events(start, end),
+                fetchBlocks: (start, end) => this.$wire.blocks(start, end),
                 open: (ulid) => window.Livewire.dispatch('open-appointment', { ulid }),
                 create: (start) => window.Livewire.dispatch('open-manual-booking', { start, memberId: this.$wire.member || null }),
                 move: (info, resized) => this.move(info, resized),

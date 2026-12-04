@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Shop\Calendar;
 
 use App\Domain\Calendar\BookingOutcome;
+use App\Domain\Calendar\CalendarBlocks;
 use App\Domain\Calendar\CalendarFeed;
 use App\Domain\Calendar\CalendarHours;
 use App\Domain\Calendar\ShopBooking;
@@ -91,6 +92,25 @@ class CalendarPage extends Component
         $viewer = $this->viewer();
 
         return $feed->events($this->shop, $viewer, $fromUtc, $toUtc, $this->selectedMember($viewer)?->id, $this->showCancelled);
+    }
+
+    /**
+     * Background event source: closures, and time off when one member is shown (CalendarBlocks).
+     *
+     * @return list<array<string, mixed>>
+     */
+    #[Renderless]
+    public function blocks(string $start, string $end, CalendarBlocks $blocks): array
+    {
+        Gate::authorize('viewAny', [Appointment::class, $this->shop]);
+
+        try {
+            [$fromUtc, $toUtc] = WallClock::dayRange($start, $end, $this->shop->timezone);
+        } catch (InvalidArgumentException) {
+            abort(422);
+        }
+
+        return $blocks->events($this->shop, $this->selectedMember($this->viewer()), $start, $end, $fromUtc, $toUtc);
     }
 
     /**

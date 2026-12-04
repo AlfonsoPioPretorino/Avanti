@@ -11,6 +11,7 @@ use App\Actions\Consent\RecordConsent;
 use App\Actions\Customer\CreateGuestCustomer;
 use App\Actions\Customer\ResolveCustomerForUser;
 use App\Actions\Hours\CreateClosure;
+use App\Actions\Hours\CreateTimeOff;
 use App\Actions\Hours\SaveOpeningHours;
 use App\Actions\Onboarding\PublishShop;
 use App\Actions\Service\CreateService;
@@ -38,6 +39,7 @@ use App\Models\Customer;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
+use App\Models\TimeOff;
 use App\Models\User;
 use App\Support\ItalianHolidays;
 use Carbon\CarbonImmutable;
@@ -61,7 +63,7 @@ use Random\Randomizer;
  * - appointments from Monday of this week to Sunday of next week (shop-local): the past ones
  *   completed / no-show / cancelled, the future ones confirmed, pending or cancelled; customers are the
  *   two demo accounts plus two guests per shop (no account);
- * - the next national holiday as a closure.
+ * - the next national holiday as a closure, and next Wednesday afternoon off for each owner.
  *
  * All logins: `*@demo.avanti.test`, password `password`. All names are invented.
  *
@@ -159,6 +161,7 @@ class DemoSeeder extends Seeder
 
         app(CurrentShop::class)->runAs($shop, function () use ($shop, $spec, $customers): void {
             $this->ensureNextHolidayClosure($shop);
+            $this->ensureTimeOffNextWeek($shop);
             $this->rebuildAppointments($shop, $spec, $customers);
         });
 
@@ -255,6 +258,22 @@ class DemoSeeder extends Seeder
 
                 return;
             }
+        }
+    }
+
+    /** The owner takes next Wednesday afternoon off (14:00–17:00 local), so time off shows in the calendar. Idempotent. */
+    private function ensureTimeOffNextWeek(Shop $shop): void
+    {
+        $owner = $shop->owners()->firstOrFail();
+        $day = CarbonImmutable::now($shop->timezone)->startOfWeek()->addWeek()->addDays(2)->format('Y-m-d');
+        $from = LocalDateTime::toUtc($day, '14:00', $shop->timezone);
+        $to = LocalDateTime::toUtc($day, '17:00', $shop->timezone);
+
+        $exists = TimeOff::query()->where('shop_member_id', $owner->id)
+            ->where('starts_at', '<', $to)->where('ends_at', '>', $from)->exists();
+
+        if (! $exists) {
+            app(CreateTimeOff::class)->handle($owner, $day, '14:00', $day, '17:00', __('demo.time_off_reason'));
         }
     }
 

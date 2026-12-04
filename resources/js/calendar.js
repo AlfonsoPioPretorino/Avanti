@@ -133,6 +133,16 @@ function createTooltip(labels) {
 const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 function eventContent(arg) {
+    // Closures and time off (background events): just their label.
+    if (arg.event.display === 'background') {
+        if (!arg.event.title) return { domNodes: [] };
+        const label = document.createElement('span');
+        label.className = 'avanti-block-label';
+        label.textContent = arg.event.title;
+        label.title = arg.event.title;
+        return { domNodes: [label] };
+    }
+
     const props = arg.event.extendedProps;
     const body = document.createElement('div');
     body.className = 'avanti-event-body';
@@ -175,7 +185,7 @@ function eventContent(arg) {
 /**
  * @param {HTMLElement} el
  * @param {{timezone: string, initialDate: ?string, full: boolean, businessHours: Array, slotMinTime: string, slotMaxTime: string, labels: Object}} config
- * @param {{fetch: Function, open: Function, create: Function, move: Function, toggleFull: Function}} handlers
+ * @param {{fetch: Function, fetchBlocks: Function, open: Function, create: Function, move: Function, toggleFull: Function}} handlers
  */
 export function createCalendar(el, config, handlers) {
     const labels = config.labels;
@@ -231,6 +241,7 @@ export function createCalendar(el, config, handlers) {
         // Appointments that are over are faded, like the past days behind them.
         eventClassNames: (arg) => (arg.event.display !== 'background' && arg.event.end && toWallClock(arg.event.end) <= shopNow(config.timezone).slice(0, 16) ? ['avanti-event-past'] : []),
         eventDidMount: (arg) => {
+            if (arg.event.display === 'background') return;
             const p = arg.event.extendedProps;
             // dd/MM/yyyy HH:mm, as everywhere else in the UI.
             const time = arg.event.start ? toWallClock(arg.event.start).replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3/$2/$1 ') : '';
@@ -251,6 +262,13 @@ export function createCalendar(el, config, handlers) {
                 id: 'appointments',
                 events: (info, success, failure) => {
                     handlers.fetch(toLocalDate(info.start), toLocalDate(info.end)).then(success, failure);
+                },
+            },
+            {
+                // Closures and time off (CalendarBlocks), drawn behind the appointments.
+                id: 'blocks',
+                events: (info, success, failure) => {
+                    handlers.fetchBlocks(toLocalDate(info.start), toLocalDate(info.end)).then(success, failure);
                 },
             },
             { id: 'elapsed', events: elapsedToday(config.timezone) },

@@ -34,6 +34,11 @@ return [
         'full_view_region' => 'Calendario a schermo intero',
         'tooltip_hint' => 'Clicca per aprire e gestire l\'appuntamento',
     ],
+    'blocks' => [
+        'closed' => 'Chiuso',
+        'closed_reason' => 'Chiuso · :reason',
+        'time_off' => 'Assente',
+    ],
     'pending' => [
         'title' => '{1} :count richiesta da confermare|[2,*] :count richieste da confermare',
         'intro' => 'Le prenotazioni online aspettano la tua conferma: apri una richiesta per confermarla o rifiutarla.',
