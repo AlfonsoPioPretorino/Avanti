@@ -13,7 +13,9 @@ User ─┬─< ShopMember >─ Shop ─┬─< OpeningHour
       │                       ├─< ServiceCategory ─< Service >─< StaffService >─ ShopMember
       │                       ├─< ShopPhoto
       │                       ├─< Customer (per-shop profile, optional user_id)
-      │                       └─< Appointment ─< AppointmentStatusChange
+      │                       ├─< Appointment ─< AppointmentStatusChange
+      │                       ├─< Product ─< StockMovement
+      │                       └─< Sale ─< SaleItem (>─ Product; Sale >─ Customer?, Appointment?, ShopMember?)
       ├─< Consent
       ├─< Favourite >─ Shop
       └─< AuditLog (as actor)
@@ -150,6 +152,44 @@ Indexes: (`shop_member_id`,`blocked_starts_at`,`blocked_ends_at`), (`shop_id`,`s
 ### shop_photos 🏷
 `shop_id`, `path`, `caption` null, `sort_order`. Max 10 per shop (MVP).
 
+### products 🏷 (inventory, feature `inventory`)
+| column | type | notes |
+|---|---|---|
+| ulid | ulid unique | used in URLs (`/magazzino/{product}`) |
+| shop_id | FK | |
+| name | string(120) | |
+| category | string(80) null | free text, suggested from the shop's existing ones |
+| sku, barcode | string(64) null | unique per shop (`(shop_id, sku)`, `(shop_id, barcode)`); cleared when archived |
+| cost_cents | unsigned int null | purchase cost, **owners only** (never shown to staff) |
+| price_cents | unsigned int | selling price, VAT included (max € 10.000) |
+| vat_rate | decimal(4,2) default 22.00 | 22/10/5/4/0 |
+| stock_quantity | unsigned int default 0 | written **only** by `Domain\Inventory\StockLedger`; = SUM(stock_movements.quantity); never negative |
+| low_stock_threshold | unsigned int null | alert when `stock_quantity <= threshold`; null = no alert |
+| is_active | bool | "in vendita" |
+| deleted_at | | soft delete ("archivia"): sale lines and movements keep the reference |
+
+Index (`shop_id`,`is_active`,`name`).
+
+### stock_movements 🏷 (append-only ledger)
+`shop_id`, `product_id` (FK restrict), `type` enum(`load`,`sale`,`adjustment`,`return`), `quantity` signed int
+(delta), `stock_after` unsigned int (stock right after the movement), `unit_cost_cents` null (loads; owners only),
+`sale_item_id` null (FK, sale/return rows), `note` string(255) null (adjustment reason, delivery note…),
+`created_by_user_id` null, `created_at` (no `updated_at`). Rows are never updated or deleted (model guards);
+a mistake is fixed with a new adjustment. Written under `SELECT … FOR UPDATE` on the product row inside a
+transaction; several products are locked in id order. Indexes (`product_id`,`id`), (`shop_id`,`created_at`).
+
+### sales 🏷
+`ulid` unique (URLs), `shop_id`, `customer_id` null (FK, null on delete), `appointment_id` null (FK, null on
+delete), `shop_member_id` null (seller; null for an impersonating Super Admin), `created_by_user_id` null,
+`payment_method` enum(`cash`,`card`,`other`) null (label only, no payment processing), `total_cents` unsigned
+int (sum of the lines at sale time; returns do not change it), `note` string(255) null, `sold_at` datetime UTC.
+Customer and appointment must belong to the same shop (appointment also visible to the seller); with an
+appointment the sale takes its customer. Indexes (`shop_id`,`sold_at`), (`shop_member_id`,`sold_at`), (`customer_id`,`sold_at`).
+
+### sale_items 🏷
+`shop_id`, `sale_id` (FK cascade), `product_id` (FK restrict), snapshot `product_name`, `sku`, `unit_price_cents`,
+`vat_rate`; `quantity` (1–999), `returned_quantity` (≤ quantity, grows with returns), `line_total_cents`.
+
 ### favourites
 `user_id`, `shop_id`, `created_at`. Unique pair.
 
@@ -161,9 +201,10 @@ Indexes: (`shop_member_id`,`blocked_starts_at`,`blocked_ends_at`), (`shop_id`,`s
 `password_reset_tokens`, `sessions`, `cache`, `jobs`, `failed_jobs`, `notifications` (database channel for in-app list later).
 
 ## Enums (app/Enums)
-`AppointmentStatus`, `AppointmentSource`, `ShopRole`, `StaffPermission`, `ShopStatus`, `ConsentType`, `ClosureSource`.
+`AppointmentStatus`, `AppointmentSource`, `ShopRole`, `StaffPermission`, `ShopStatus`, `ConsentType`, `ClosureSource`,
+`StockMovementType`, `PaymentMethod` (labels for the last two in `lang/it/inventory.php`).
 Each enum has a `label()` returning a translated Italian string.
 
 ## Future tables (not in MVP)
-`plans`, `subscriptions`, `features`, `payments`, `products`, `stock_movements`, `sales`, `sale_items`,
+`plans`, `subscriptions`, `features`, `payments`,
 `waiting_list_entries`, `push_subscriptions`, `shop_locations`.
