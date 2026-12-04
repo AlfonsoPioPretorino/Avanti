@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Booking;
 
 use App\Domain\Hours\WeeklySchedule;
+use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
@@ -35,7 +36,8 @@ final class Availability
      * Bookable online slots for one shop-local day ("Y-m-d"), for a member or "anyone" (null).
      * Applies opening ∩ working hours, closures, time off, active appointments, lead time, horizon.
      * Empty for inactive/deleted services, members not eligible for the service and other shops' rows.
-     * `$ignoreAppointmentId` treats that appointment as free (a customer rescheduling their own booking).
+     * `$ignoreAppointmentId` treats that appointment as free (a customer rescheduling their own booking)
+     * and sizes the slots with its own duration and buffers, as RescheduleAppointment does.
      *
      * @return list<Slot>
      */
@@ -51,7 +53,7 @@ final class Availability
 
         $data = $this->loader->forService($shop, $service, $member, $date, $date, $ignoreAppointmentId);
 
-        return $this->finder->find($data->shop, $data->staff, ServiceTiming::fromService($service), $date, $now);
+        return $this->finder->find($data->shop, $data->staff, $this->timing($service, $ignoreAppointmentId), $date, $now);
     }
 
     /**
@@ -78,7 +80,7 @@ final class Availability
         }
 
         $data = $this->loader->forService($shop, $service, $member, $bookable[0], $bookable[count($bookable) - 1], $ignoreAppointmentId);
-        $timing = ServiceTiming::fromService($service);
+        $timing = $this->timing($service, $ignoreAppointmentId);
 
         foreach ($bookable as $date) {
             $result[$date] = $this->finder->find($data->shop, $data->staff, $timing, $date, $now) !== [];
@@ -145,5 +147,15 @@ final class Availability
     private function emptyStaff(ShopMember $member): StaffCalendar
     {
         return new StaffCalendar((int) $member->id, $member->sort_order, WeeklySchedule::empty());
+    }
+
+    /** A moved appointment keeps its own timing; a new booking uses the service's current one. */
+    private function timing(Service $service, ?int $movingAppointmentId): ServiceTiming
+    {
+        $moving = $movingAppointmentId === null
+            ? null
+            : Appointment::query()->withoutGlobalScopes()->where('shop_id', $service->shop_id)->find($movingAppointmentId);
+
+        return $moving !== null ? ServiceTiming::ofAppointment($moving) : ServiceTiming::fromService($service);
     }
 }

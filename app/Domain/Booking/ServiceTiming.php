@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Booking;
 
+use App\Models\Appointment;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
 
@@ -21,6 +22,16 @@ final readonly class ServiceTiming
     public static function fromService(Service $service): self
     {
         return new self($service->duration_minutes, $service->buffer_before_minutes, $service->buffer_after_minutes);
+    }
+
+    /** The timing an existing appointment was booked with (kept when it is moved: docs/04-BOOKING-ENGINE.md). */
+    public static function ofAppointment(Appointment $appointment): self
+    {
+        return new self(
+            $appointment->duration_minutes,
+            (int) $appointment->blocked_starts_at->diffInMinutes($appointment->starts_at, true),
+            (int) $appointment->ends_at->diffInMinutes($appointment->blocked_ends_at, true),
+        );
     }
 
     public function serviceEnd(CarbonImmutable $startsAt): CarbonImmutable

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Booking;
 
+use App\Actions\Scheduler\SendAppointmentReminders;
 use App\Domain\Booking\BookingRuleViolation;
 use App\Domain\Tenancy\CurrentShop;
 use App\Enums\AppointmentStatus;
@@ -53,13 +54,20 @@ final class ChangeAppointmentStatus
         $shop = Shop::query()->findOrFail($appointment->shop_id);
         $from = $appointment->status;
 
-        app(CurrentShop::class)->runAs($shop, fn () => DB::transaction(function () use ($appointment, $to, $actor, $reason, $check, &$from): void {
+        app(CurrentShop::class)->runAs($shop, fn () => DB::transaction(function () use ($appointment, $to, $actor, $reason, $check, $now, &$from): void {
             $this->guard->lockCustomer($appointment->customer_id);
             $this->guard->lockAppointment($appointment);
             $check();
 
             $from = $appointment->status;
-            $appointment->forceFill(['status' => $to])->save();
+            $appointment->forceFill(['status' => $to]);
+
+            // A late confirmation e-mail already carries the details: no 24 h reminder after it.
+            if ($from === AppointmentStatus::Pending && $to === AppointmentStatus::Confirmed) {
+                $appointment->forceFill(['reminder_sent_at' => SendAppointmentReminders::noLongerDue($appointment->starts_at, $now)]);
+            }
+
+            $appointment->save();
 
             if ($to === AppointmentStatus::NoShow) {
                 DB::table('customers')->where('id', $appointment->customer_id)->increment('no_show_count');

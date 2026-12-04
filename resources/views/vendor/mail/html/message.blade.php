@@ -30,7 +30,7 @@
 <x-slot:footer>
 <x-mail::footer>
 @if (filled($reason))
-{{ $reason }}
+{{ \App\Support\MailText::inline($reason) }}
 
 @endif
 @if (filled($preferencesUrl))

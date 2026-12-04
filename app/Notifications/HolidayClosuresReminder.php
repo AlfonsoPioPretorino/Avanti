@@ -57,7 +57,9 @@ class HolidayClosuresReminder extends Notification implements ShouldQueue
         $details = [];
         foreach ($this->holidays as $holiday) {
             // Holidays are calendar dates: format them as such, without any timezone shift.
-            $details[DateFormat::weekdayDate(CarbonImmutable::parse($holiday['date'], 'UTC'), 'UTC')] = $holiday['name'];
+            $day = DateFormat::weekdayDate(CarbonImmutable::parse($holiday['date'], 'UTC'), 'UTC');
+            // Two holidays can share a date (e.g. Easter and 25 April in 2038): list both names.
+            $details[$day] = isset($details[$day]) ? $details[$day].' · '.$holiday['name'] : $holiday['name'];
         }
 
         $mail = BrandedMail::make(

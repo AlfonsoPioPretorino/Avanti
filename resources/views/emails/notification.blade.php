@@ -5,17 +5,17 @@
 --}}
 <x-mail::message :accent="$accent ?? null" :reason="$reason ?? null" :preferences-url="$preferencesUrl ?? null">
 @if (! empty($greeting))
-# {{ $greeting }}
+# {{ \App\Support\MailText::inline($greeting) }}
 @endif
 
 @foreach ($introLines as $line)
-{{ $line }}
+{{ \App\Support\MailText::inline($line) }}
 
 @endforeach
 @if (! empty($details))
 <x-mail::panel>
 @foreach ($details as $label => $value)
-**{{ $label }}:** {{ $value }}<br>
+**{{ \App\Support\MailText::inline($label) }}:** {{ \App\Support\MailText::inline($value) }}<br>
 @endforeach
 </x-mail::panel>
 @endif
@@ -27,11 +27,11 @@
 @endisset
 
 @foreach ($outroLines as $line)
-{{ $line }}
+{{ \App\Support\MailText::inline($line) }}
 
 @endforeach
 @if (! empty($salutation))
-{{ $salutation }}
+{{ \App\Support\MailText::inline($salutation) }}
 @endif
 
 @isset($actionText)

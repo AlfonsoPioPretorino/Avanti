@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Booking;
 
+use App\Actions\Scheduler\SendAppointmentReminders;
 use App\Domain\Booking\AvailabilityLoader;
 use App\Domain\Booking\BookingRuleViolation;
 use App\Domain\Booking\ConflictChecker;
@@ -106,11 +107,8 @@ final class RescheduleAppointment
 
             [$previousStartsAt, $previousMemberId] = [$appointment->starts_at, $appointment->shop_member_id];
 
-            $timing = new ServiceTiming(
-                $durationMinutes ?? $appointment->duration_minutes,
-                (int) $appointment->blocked_starts_at->diffInMinutes($appointment->starts_at, true),
-                (int) $appointment->ends_at->diffInMinutes($appointment->blocked_ends_at, true),
-            );
+            $own = ServiceTiming::ofAppointment($appointment);
+            $timing = new ServiceTiming($durationMinutes ?? $own->durationMinutes, $own->bufferBeforeMinutes, $own->bufferAfterMinutes);
             $blocked = $timing->blockedFor($startsAt);
 
             $data = $this->loader->forMember($shop, $memberId, $blocked, ignoreAppointmentId: $appointment->id);
@@ -129,8 +127,10 @@ final class RescheduleAppointment
                 'blocked_starts_at' => $blocked->start,
                 'blocked_ends_at' => $blocked->end,
                 'duration_minutes' => $timing->durationMinutes,
-                // A new start time gets its own 24 h reminder (avanti:send-reminders).
-                'reminder_sent_at' => $startsAt->equalTo($previousStartsAt) ? $appointment->reminder_sent_at : null,
+                // A new start time gets its own 24 h reminder, unless it is already inside the window.
+                'reminder_sent_at' => $startsAt->equalTo($previousStartsAt)
+                    ? $appointment->reminder_sent_at
+                    : SendAppointmentReminders::noLongerDue($startsAt, $now),
             ])->save();
 
             $this->guard->recordHistory($appointment, $appointment->status, $appointment->status, $actor, null, $previousStartsAt, $startsAt);

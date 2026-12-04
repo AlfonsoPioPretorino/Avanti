@@ -64,6 +64,12 @@ DB::transaction(function () {
 - **Lock order** is always customer → staff member → appointment (prevents deadlocks); the customer lock also
   serialises the max-future-bookings check.
 - "Anyone": each candidate is tried in **its own** transaction (never holding one member's lock while locking the next).
+- **Never call the booking actions inside an outer transaction.** MySQL (REPEATABLE READ) fixes a transaction's
+  snapshot at its first plain read; if a caller's transaction has already read anything, the overlap re-check under
+  the member lock reads that old snapshot and misses appointments committed meanwhile (double booking). Inside the
+  actions the first statements are the locking reads. Regression test: `tests/Concurrency/BookingSnapshotTest.php`.
+- Rescheduling keeps the appointment's own duration and buffers (`ServiceTiming::ofAppointment`); the customer
+  reschedule picker sizes its slots the same way (`ignoreAppointmentId` on `Availability`).
 - Manual bookings are checked against the member's working hours only (not opening hours) and skip lead time and
   horizon; see the Decisions log (2026-12-05) for the full override rules.
 - Events `App\Events\Appointment*` implement `ShouldDispatchAfterCommit`.

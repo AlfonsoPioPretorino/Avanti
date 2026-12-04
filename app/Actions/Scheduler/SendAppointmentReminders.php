@@ -18,8 +18,9 @@ use Throwable;
  * 24 h reminders (`avanti:send-reminders`, every 15 minutes). An appointment gets one when:
  * - it is confirmed, its reminder_sent_at is null and it starts in (now, now + 24 h];
  * - it was booked (created_at) at least 24 h before its start: later bookings just received their
- *   confirmation e-mail, a reminder minutes later would be noise. A reschedule to a new start clears
- *   reminder_sent_at, so a moved appointment gets its reminder even inside the 24 h window;
+ *   confirmation e-mail, a reminder minutes later would be noise. The same holds for a pending request
+ *   confirmed, or an appointment moved to a new start, inside the 24 h window: those actions set
+ *   reminder_sent_at through noLongerDue() (meaning "no reminder due"), a move made earlier clears it;
  * - the customer is reachable: an account that is not deleted/blocked and has `notify_reminders` on,
  *   or a guest profile with an e-mail (guests have no preferences: the reminder is part of the
  *   appointment the shop booked for them);
@@ -27,7 +28,7 @@ use Throwable;
  *
  * Idempotent: each row is claimed with `UPDATE … WHERE reminder_sent_at IS NULL` before the mail is
  * queued, so overlapping or repeated runs never send twice (at most once: a mail that fails in the
- * queue is not re-sent by the next run). Rescheduling to a new start clears reminder_sent_at.
+ * queue is not re-sent by the next run).
  */
 final class SendAppointmentReminders
 {
@@ -84,6 +85,15 @@ final class SendAppointmentReminders
                         ->where('users.notify_reminders', true)
                         ->whereNull('users.deleted_at')
                         ->whereNull('users.blocked_at'))));
+    }
+
+    /**
+     * reminder_sent_at for an appointment whose details the customer has just been given (confirmed,
+     * or moved to $startsAt): inside the 24 h window no reminder follows, before it a fresh one is due.
+     */
+    public static function noLongerDue(CarbonImmutable $startsAt, CarbonImmutable $now): ?CarbonImmutable
+    {
+        return $now->utc()->addHours(self::HOURS_BEFORE)->greaterThan($startsAt) ? $now->utc() : null;
     }
 
     /** Atomically marks the reminder as sent; false when another run (or a status change) got there first. */

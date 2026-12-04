@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Booking\ChangeAppointmentStatus;
 use App\Actions\Booking\CreateAppointment;
 use App\Actions\Booking\RescheduleAppointment;
 use App\Actions\Scheduler\AutoCompleteAppointments;
@@ -80,16 +81,45 @@ describe('24 h reminders', function () {
         Notification::assertNothingSent();
     });
 
-    it('sends a fresh reminder after a reschedule to a new time, even inside the 24 h window', function () {
+    it('sends a fresh reminder after a move made before the 24 h window', function () {
         $appointment = schedBook($this->w, '10:00');
-        expect(runReminders('2027-01-10 09:00'))->toBe(1);
 
-        CarbonImmutable::setTestNow('2027-01-10 09:05:00');
+        CarbonImmutable::setTestNow('2027-01-08 09:00:00');
         app(RescheduleAppointment::class)->handle($appointment->fresh(), W::at('11:00'), null, null);
         Notification::fake();
 
         expect($appointment->fresh()->reminder_sent_at)->toBeNull()
+            ->and(runReminders('2027-01-10 09:59'))->toBe(0)
             ->and(runReminders('2027-01-10 10:00'))->toBe(1);
+    });
+
+    it('sends no reminder after a move into the 24 h window', function () {
+        $appointment = schedBook($this->w, '10:00');
+        expect(runReminders('2027-01-10 09:00'))->toBe(1);
+
+        CarbonImmutable::setTestNow('2027-01-10 09:05:00');
+        app(RescheduleAppointment::class)->handle($appointment->fresh(), W::at('09:00'), null, null); // 22h55m ahead
+        Notification::fake();
+
+        expect($appointment->fresh()->reminder_sent_at)->not->toBeNull()
+            ->and(runReminders('2027-01-10 09:15'))->toBe(0);
+    });
+
+    it('sends no reminder after a confirmation given inside the 24 h window, one after an earlier one', function () {
+        $w = W::create(['auto_confirm' => false]);
+        $late = schedBook($w, '10:00');
+        $early = schedBook($w, '15:00');
+
+        CarbonImmutable::setTestNow('2027-01-09 12:00:00');
+        app(ChangeAppointmentStatus::class)->handle($early->fresh(), AppointmentStatus::Confirmed, null);
+        CarbonImmutable::setTestNow('2027-01-10 18:00:00');
+        app(ChangeAppointmentStatus::class)->handle($late->fresh(), AppointmentStatus::Confirmed, null);
+        Notification::fake();
+
+        expect(runReminders('2027-01-10 18:15'))->toBe(1); // the 15:00 one only
+        Notification::assertSentToTimes($w->user, AppointmentReminder::class, 1);
+        expect($early->fresh()->reminder_sent_at)->not->toBeNull()
+            ->and(runReminders('2027-01-11 08:00'))->toBe(0);
     });
 
     it('runs through the artisan command', function () {
@@ -152,4 +182,16 @@ describe('holiday reminders', function () {
         expect(app(SendHolidayReminders::class)->handle(CarbonImmutable::parse('2026-12-01 08:00', 'UTC')))->toBe(0);
         Notification::assertNothingSent();
     });
+});
+
+it('lists both holidays when two fall on the same date', function () {
+    $shop = Shop::factory()->active()->create(['timezone' => 'Europe/Rome']);
+    $owner = ShopMember::factory()->for($shop)->owner()->create();
+
+    $mail = (new HolidayClosuresReminder($shop, 2038, [
+        ['date' => CarbonImmutable::parse('2038-04-25'), 'key' => 'easter', 'name' => 'Pasqua'],
+        ['date' => CarbonImmutable::parse('2038-04-25'), 'key' => 'liberation', 'name' => 'Festa della Liberazione'],
+    ]))->toMail($owner->user);
+
+    expect(array_values($mail->viewData['details']))->toBe(['Pasqua · Festa della Liberazione']);
 });

@@ -19,7 +19,7 @@ use App\Models\ShopMember;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Closure;
-use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Shop-side booking flow shared by the calendar (drag & drop, detail panel) and the manual booking
@@ -43,7 +43,11 @@ final class ShopBooking
 
     /**
      * @param  Closure(): Customer  $customer  resolved only once the booking really goes ahead (e.g. creates a
-     *                                         guest), inside the same transaction as the appointment
+     *                                         guest); a guest created here is deleted again if the booking fails
+     *
+     * Never wrap CreateAppointment in an outer transaction: a plain read before its locks would fix the
+     * InnoDB snapshot, and the overlap re-check under the member lock could miss a booking committed by
+     * a concurrent request (double booking). See tests/Concurrency/BookingSnapshotTest.php.
      */
     public function create(
         Service $service,
@@ -67,10 +71,12 @@ final class ShopBooking
             return BookingOutcome::conflicts($conflicts);
         }
 
+        $resolved = $customer();
+
         try {
-            $appointment = DB::transaction(fn (): Appointment => $this->createAppointment->handle(
+            $appointment = $this->createAppointment->handle(
                 $service,
-                $customer(),
+                $resolved,
                 $startsAt,
                 $member,
                 AppointmentSource::Manual,
@@ -79,11 +85,19 @@ final class ShopBooking
                 $internalNote,
                 overrideAvailability: $conflicts !== [],
                 allowDoubleBooking: in_array(AvailabilityConflict::Overlap, $conflicts, true),
-            ));
+            );
         } catch (SlotNoLongerAvailable $exception) {
+            $this->forgetUnusedGuest($resolved);
+
             return $this->afterRace($exception, $conflicts);
         } catch (BookingRuleViolation $exception) {
+            $this->forgetUnusedGuest($resolved);
+
             return BookingOutcome::fromException($exception);
+        } catch (Throwable $exception) {
+            $this->forgetUnusedGuest($resolved);
+
+            throw $exception;
         }
 
         return BookingOutcome::ok($appointment);
@@ -106,13 +120,12 @@ final class ShopBooking
     ): BookingOutcome {
         $target = $member ?? $appointment->member;
         $duration = $durationMinutes ?? $appointment->duration_minutes;
-        $bufferBefore = (int) $appointment->blocked_starts_at->diffInMinutes($appointment->starts_at, true);
-        $bufferAfter = (int) $appointment->ends_at->diffInMinutes($appointment->blocked_ends_at, true);
+        $own = ServiceTiming::ofAppointment($appointment);
 
         $conflicts = $this->availability->conflictsForBooking(
             $target,
             $startsAt,
-            (new ServiceTiming($duration, $bufferBefore, $bufferAfter))->blockedFor($startsAt),
+            (new ServiceTiming($duration, $own->bufferBeforeMinutes, $own->bufferAfterMinutes))->blockedFor($startsAt),
             online: false,
             ignoreAppointmentId: $appointment->id,
         );
@@ -168,5 +181,13 @@ final class ShopBooking
         return $new === []
             ? BookingOutcome::fromException($exception)
             : BookingOutcome::conflicts([...$checked, ...$new]);
+    }
+
+    /** Data minimisation: a guest created just for a booking that failed is not kept. */
+    private function forgetUnusedGuest(Customer $customer): void
+    {
+        if ($customer->wasRecentlyCreated && ! $customer->appointments()->withoutGlobalScopes()->exists()) {
+            $customer->forceDelete();
+        }
     }
 }
