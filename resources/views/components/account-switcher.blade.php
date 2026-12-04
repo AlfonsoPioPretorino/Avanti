@@ -10,7 +10,6 @@
     $current = app(\App\Domain\Tenancy\CurrentShop::class)->get();
     $shops = $user ? \App\Domain\Account\AccountArea::shopsFor($user) : collect();
     $menuId = 'account-switcher-'.$placement;
-    $initials = $user ? mb_strtoupper(mb_substr((string) $user->first_name, 0, 1).mb_substr((string) $user->last_name, 0, 1)) : '';
 @endphp
 
 @if ($user)
@@ -25,7 +24,7 @@
                     'w-full px-3 py-2 hover:bg-stone-100' => $placement === 'sidebar',
                     'px-1.5 py-1 hover:bg-stone-50' => $placement !== 'sidebar',
                 ])>
-            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white" aria-hidden="true">{{ $initials }}</span>
+            <x-ui.avatar :user="$user" decorative data-test="account-avatar" />
             <span @class(['min-w-0 flex-1', 'sr-only' => $placement !== 'sidebar'])>
                 <span class="sr-only">{{ __('auth.nav.account') }}:</span>
                 <span class="block truncate text-sm font-semibold text-ink">{{ $user->first_name }} {{ $user->last_name }}</span>

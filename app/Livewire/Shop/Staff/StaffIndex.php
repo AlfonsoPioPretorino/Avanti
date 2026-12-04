@@ -42,6 +42,7 @@ class StaffIndex extends Component
     public function members(): Collection
     {
         return $this->shop->members()
+            ->with('user:id,avatar_path')
             ->withCount('services')
             ->orderByDesc('is_active')
             ->orderBy('sort_order')

@@ -77,7 +77,7 @@ final class BookingCatalog
      */
     public function eligibleMembers(Shop $shop, Service $service): Collection
     {
-        return $this->eligibleMembersQuery($shop, $service)->get();
+        return $this->eligibleMembersQuery($shop, $service)->with('user:id,avatar_path')->get();
     }
 
     public function findMember(Shop $shop, Service $service, mixed $id): ?ShopMember

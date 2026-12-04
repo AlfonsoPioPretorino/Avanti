@@ -145,6 +145,7 @@ return [
             'audit' => 'Ultime voci del registro',
         ],
         'fields' => [
+            'avatar' => 'Foto',
             'name' => 'Nome',
             'first_name' => 'Nome',
             'last_name' => 'Cognome',

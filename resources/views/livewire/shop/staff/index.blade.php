@@ -26,7 +26,10 @@
                 @endphp
                 <li wire:key="member-{{ $member->id }}" class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div class="flex min-w-0 items-center gap-3">
-                        <span class="inline-block size-4 shrink-0 rounded-full" style="background-color: {{ $member->calendar_color }}" aria-hidden="true"></span>
+                        <span class="relative shrink-0">
+                            <x-ui.avatar :member="$member" tone="soft" decorative />
+                            <span class="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full ring-2 ring-white" style="background-color: {{ $member->calendar_color }}" aria-hidden="true"></span>
+                        </span>
                         <div class="min-w-0">
                             <p class="flex flex-wrap items-center gap-2 font-medium text-ink">
                                 <span class="truncate">{{ $member->display_name }}</span>

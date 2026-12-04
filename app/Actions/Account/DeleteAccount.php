@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Account;
 
 use App\Domain\Audit\AuditLogger;
+use App\Domain\Media\ImageProcessor;
 use App\Domain\Tenancy\ShopScope;
 use App\Enums\AppointmentStatus;
 use App\Enums\ShopRole;
@@ -34,6 +35,7 @@ use Illuminate\Validation\ValidationException;
  *   as "by customer" regardless of the notice period, with a history row and AppointmentCancelled.
  * - Memberships: deactivated and unlinked (staff row survives as "staff without login").
  * - Favourites, password reset tokens and database sessions deleted. Consents are kept as legal proof.
+ * - Profile picture: column cleared, file deleted once the (outermost) transaction commits.
  *
  * Lock order customer → member → appointment, as in App\Actions\Booking\BookingGuard.
  */
@@ -41,7 +43,10 @@ final class DeleteAccount
 {
     public const string EMAIL_DOMAIN = 'anonymised.invalid';
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly ImageProcessor $images,
+    ) {}
 
     /**
      * @return bool false when the account was already deleted (nothing to do)
@@ -95,18 +100,26 @@ final class DeleteAccount
             DB::table('password_reset_tokens')->where('email', $locked->email)->delete();
             DB::table('sessions')->where('user_id', $locked->id)->delete();
 
+            $avatar = $locked->avatar_path;
+
             $locked->forceFill([
                 'first_name' => __('account.delete.anonymised.user_first_name'),
                 'last_name' => __('account.delete.anonymised.user_last_name'),
                 'email' => 'deleted-'.$locked->id.'@'.self::EMAIL_DOMAIN,
                 'email_verified_at' => null,
                 'phone' => null,
+                'avatar_path' => null,
                 'password' => Str::random(64),
                 'remember_token' => null,
                 'notify_reminders' => false,
                 'is_super_admin' => false,
             ])->save();
             $locked->delete();
+
+            if (is_string($avatar) && $avatar !== '') {
+                // After the outermost commit (DeleteUser nests this transaction): a rollback keeps the file.
+                DB::afterCommit(fn () => $this->images->delete($avatar));
+            }
 
             // Counts only: no personal data in the audit trail.
             $this->audit->log('account.deleted', $locked, [

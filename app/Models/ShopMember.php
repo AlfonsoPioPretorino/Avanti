@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Media\ImageProcessor;
 use App\Domain\Tenancy\BelongsToShop;
 use App\Domain\Tenancy\ShopScope;
 use App\Enums\ShopRole;
@@ -98,6 +99,32 @@ class ShopMember extends Model
             ->using(StaffService::class)
             ->withPivot('shop_id')
             ->withTimestamps();
+    }
+
+    /**
+     * Photo shown for this member: the one set by the owner (`photo_path`) wins, else the linked user's
+     * own profile picture. Eager load `user:id,avatar_path` when listing members (no N+1).
+     */
+    public function photoPath(): ?string
+    {
+        $own = $this->getAttribute('photo_path');
+
+        if (is_string($own) && $own !== '') {
+            return $own;
+        }
+
+        if ($this->user_id === null) {
+            return null;
+        }
+
+        $avatar = $this->user?->avatar_path;
+
+        return is_string($avatar) && $avatar !== '' ? $avatar : null;
+    }
+
+    public function photoUrl(): ?string
+    {
+        return app(ImageProcessor::class)->url($this->photoPath());
     }
 
     public function isOwner(): bool
