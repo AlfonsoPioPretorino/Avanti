@@ -34,4 +34,13 @@ class ShopPolicy
     {
         return $this->isOwner($user, $shop);
     }
+
+    /**
+     * Customer analytics (/gestione/{shop}/statistiche): owners only. The page shows the whole shop's
+     * revenue and customer rankings, which staff permissions don't cover (decided 2026-12-04).
+     */
+    public function viewAnalytics(User $user, Shop $shop): bool
+    {
+        return $this->isOwner($user, $shop);
+    }
 }
