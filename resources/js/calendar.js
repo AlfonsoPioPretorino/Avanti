@@ -219,9 +219,16 @@ export function createCalendar(el, config, handlers) {
         // buttons would be announced in English.
         buttonHints: { prev: labels.previous, next: labels.next, today: labels.todayHint },
         viewHint: labels.viewHint,
+        closeHint: labels.close,
+        // Crowded time slots (e.g. many pending requests at once): cards sit side by side instead of
+        // covering each other, at most `eventMaxStack` per slot; the rest goes behind a "+N" link that
+        // opens a scrollable popover with the hidden appointments.
+        slotEventOverlap: false,
+        moreLinkClick: 'popover',
+        moreLinkHint: (count) => (count === 1 ? labels.moreHintOne : labels.moreHint.replace('$0', String(count))),
         views: {
-            timeGridDay: { buttonText: labels.day },
-            timeGridWeek: { buttonText: labels.week },
+            timeGridDay: { buttonText: labels.day, eventMaxStack: narrow ? 2 : 4 },
+            timeGridWeek: { buttonText: labels.week, eventMaxStack: 2 },
             listMonth: { buttonText: labels.month },
         },
         noEventsContent: labels.empty,
