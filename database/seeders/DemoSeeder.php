@@ -345,6 +345,11 @@ class DemoSeeder extends Seeder
         $closed = $shop->closures()->get()->flatMap(fn ($closure) => self::dateRange($closure->starts_on, $closure->ends_on))->all();
         $now = CarbonImmutable::now();
         $monday = $now->setTimezone($shop->timezone)->startOfWeek();
+        // Demo accounts keep room to book online themselves: at most (limit − 2) upcoming bookings each
+        // (desk bookings ignore the limit, so without this the seeder would push them over it).
+        $cap = max(0, $shop->booking_settings->maxFutureBookingsPerCustomer - 2);
+        $guests = array_values(array_filter($customers, fn (Customer $customer): bool => $customer->user_id === null));
+        $upcoming = [];
 
         for ($offset = 0; $offset < 14; $offset++) {
             $date = $monday->addDays($offset);
@@ -377,6 +382,15 @@ class DemoSeeder extends Seeder
 
                         if ($this->random->nextFloat() < self::BUSY) {
                             $customer = $customers[$this->random->getInt(0, count($customers) - 1)];
+
+                            if ($cursor->greaterThan($now) && $customer->user_id !== null && $guests !== []) {
+                                if (($upcoming[$customer->id] ?? 0) >= $cap) {
+                                    $customer = $guests[$this->random->getInt(0, count($guests) - 1)];
+                                } else {
+                                    $upcoming[$customer->id] = ($upcoming[$customer->id] ?? 0) + 1;
+                                }
+                            }
+
                             $this->book($shop, $service, $member, $customer, $cursor, $owner, $now);
                             $cursor = self::roundUpToQuarter($blockedEnd);
                         } else {

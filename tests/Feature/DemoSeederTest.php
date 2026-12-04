@@ -57,6 +57,17 @@ it('seeds 2 customers without a shop and 2 shops with an owner and a collaborato
         expect($appointments->where('shop_id', $shop->id)->count())->toBeGreaterThan(10);
     }
 
+    // Demo accounts can still book online: below the shop's max future bookings.
+    foreach ($shops as $shop) {
+        $limit = $shop->booking_settings->maxFutureBookingsPerCustomer;
+        $perCustomer = Appointment::query()->withoutGlobalScopes()->where('shop_id', $shop->id)
+            ->whereIn('status', [AppointmentStatus::Pending->value, AppointmentStatus::Confirmed->value])
+            ->where('starts_at', '>', now())
+            ->whereHas('customer', fn ($q) => $q->withoutGlobalScopes()->whereNotNull('user_id'))
+            ->selectRaw('customer_id, count(*) as n')->groupBy('customer_id')->pluck('n');
+        expect($perCustomer->max() ?? 0)->toBeLessThan($limit);
+    }
+
     // Re-runnable: same users and shops, appointments rebuilt.
     $this->seed(DemoSeeder::class);
 
