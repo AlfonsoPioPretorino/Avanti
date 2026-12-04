@@ -51,12 +51,12 @@
 - [x] SEO basics: titles, meta, Open Graph image (shop cover), sitemap.
 
 ## Phase 5 – Notifications & polish (end of MVP)
-- [ ] Notifications (mail, queued): confirmed, pending, rescheduled, cancelled, reminder 24h, staff invitation; branded Italian templates.
-- [ ] Scheduler: reminders, auto-complete, holiday suggestions.
-- [ ] Filament KPIs dashboard.
-- [ ] Filament users resource (list, view, block, GDPR delete, resend verification) — spec §4.9, missing from earlier phases.
-- [ ] Accessibility pass (AA), mobile pass, empty states, error pages (404/403/500/419) in Italian.
-- [ ] Demo seeder (2–3 realistic shops with staff, services, appointments).
+- [x] Notifications (mail, queued): confirmed, pending, rescheduled, cancelled, reminder 24h, staff invitation; branded Italian templates.
+- [x] Scheduler: reminders, auto-complete, holiday suggestions.
+- [x] Filament KPIs dashboard.
+- [x] Filament users resource (list, view, block, GDPR delete, resend verification) — spec §4.9, missing from earlier phases.
+- [x] Accessibility pass (AA), mobile pass, empty states, error pages (404/403/500/419) in Italian.
+- [x] Demo seeder (2–3 realistic shops with staff, services, appointments).
 - [ ] Pilot checklist with a real shop.
 
 ## Later (post-MVP, in rough priority)

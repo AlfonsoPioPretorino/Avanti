@@ -28,6 +28,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate
 mysql -uroot -e "CREATE DATABASE avanti; CREATE DATABASE avanti_testing"   # local MySQL (Homebrew)
 php artisan migrate --seed            # demo data
+php artisan db:seed --class=DemoSeeder  # 3 realistic demo shops (*@demo.avanti.test / password), re-runnable
 composer run dev                      # server + vite + queue (or: php artisan serve / npm run dev / php artisan queue:listen)
 composer test                         # Pest on MySQL `avanti_testing` (or: ./vendor/bin/pest --filter=Booking)
 composer lint / composer format       # Pint check / fix
