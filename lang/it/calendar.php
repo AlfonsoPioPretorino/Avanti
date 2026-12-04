@@ -32,6 +32,7 @@ return [
         'exit_full_view' => 'Esci',
         'exit_full_view_hint' => 'Esci dallo schermo intero (Esc)',
         'full_view_region' => 'Calendario a schermo intero',
+        'tooltip_hint' => 'Clicca per aprire e gestire l\'appuntamento',
     ],
     'pending' => [
         'title' => '{1} :count richiesta da confermare|[2,*] :count richieste da confermare',

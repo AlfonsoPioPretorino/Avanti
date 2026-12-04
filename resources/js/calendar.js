@@ -58,6 +58,80 @@ const elapsedToday = (timezone) => (info, success) => {
     success(visible ? [{ start: `${today}T00:00`, end: now, display: 'background', classNames: ['avanti-elapsed'] }] : []);
 };
 
+/** "2027-03-28T10:30" → "28/03/2027" / "10:30". */
+const wallDate = (wall) => wall.slice(0, 10).split('-').reverse().join('/');
+const wallTime = (wall) => wall.slice(11, 16);
+
+/**
+ * Hover card with every detail of an appointment, whatever the size of its card (cards show fewer lines
+ * when they are short). Mouse hover and keyboard focus; not on touch screens, where a tap opens the panel.
+ * Visual only (aria-hidden): each card's aria-label already reads out the same details.
+ */
+function createTooltip(labels) {
+    const el = document.createElement('div');
+    el.className = 'avanti-tooltip';
+    el.setAttribute('aria-hidden', 'true');
+    el.hidden = true;
+    document.body.append(el);
+
+    const line = (className, text) => {
+        const node = document.createElement('div');
+        node.className = className;
+        node.textContent = text;
+        return node;
+    };
+
+    const show = (event, anchor) => {
+        if (!event.start || event.display === 'background') return;
+        const p = event.extendedProps;
+        const start = toWallClock(event.start);
+        const end = event.end ? toWallClock(event.end) : null;
+
+        const status = document.createElement('div');
+        status.className = `avanti-tooltip-status avanti-status-${String(p.status ?? '').startsWith('cancelled') ? 'cancelled' : p.status}`;
+        const dot = document.createElement('span');
+        dot.className = 'avanti-event-dot';
+        status.append(dot, document.createTextNode(p.statusLabel ?? ''));
+
+        el.replaceChildren(
+            line('avanti-tooltip-when', `${wallDate(start)} · ${wallTime(start)}${end ? `–${wallTime(end)}` : ''}`),
+            line('avanti-tooltip-title', event.title),
+            ...(p.service || p.member ? [line('avanti-tooltip-meta', [p.service, p.member].filter(Boolean).join(' · '))] : []),
+            status,
+            line('avanti-tooltip-hint', labels.tooltipHint),
+        );
+        el.hidden = false;
+
+        // Beside the card (right, else left), top-aligned, kept inside the viewport.
+        const rect = anchor.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        const gap = 8;
+        const left = rect.right + gap + box.width <= window.innerWidth - gap
+            ? rect.right + gap
+            : Math.max(gap, rect.left - gap - box.width);
+        const top = Math.min(Math.max(gap, rect.top), window.innerHeight - box.height - gap);
+        el.style.left = `${Math.round(left)}px`;
+        el.style.top = `${Math.round(top)}px`;
+    };
+
+    const hide = () => {
+        el.hidden = true;
+    };
+
+    window.addEventListener('scroll', hide, { passive: true, capture: true });
+
+    return {
+        show,
+        hide,
+        destroy: () => {
+            window.removeEventListener('scroll', hide, { capture: true });
+            el.remove();
+        },
+    };
+}
+
+const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 function eventContent(arg) {
     const props = arg.event.extendedProps;
     const body = document.createElement('div');
@@ -108,6 +182,7 @@ export function createCalendar(el, config, handlers) {
     let hours = { slotMinTime: config.slotMinTime, slotMaxTime: config.slotMaxTime };
     const narrow = window.matchMedia('(max-width: 639px)').matches;
     let full = Boolean(config.full);
+    const tooltip = createTooltip(labels);
     const fullButton = () => ({
         fullView: {
             text: full ? labels.exitFullView : labels.fullView,
@@ -161,7 +236,16 @@ export function createCalendar(el, config, handlers) {
             const time = arg.event.start ? toWallClock(arg.event.start).replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3/$2/$1 ') : '';
             arg.el.setAttribute('aria-label', [time, arg.event.title, p.service, p.member, p.statusLabel].filter(Boolean).join(', '));
             arg.el.style.setProperty('--event-color', p.color);
+            // Keyboard users get the same hover card while a card has focus.
+            arg.el.addEventListener('focus', () => tooltip.show(arg.event, arg.el));
+            arg.el.addEventListener('blur', () => tooltip.hide());
         },
+        eventMouseEnter: (info) => {
+            if (canHover()) tooltip.show(info.event, info.el);
+        },
+        eventMouseLeave: () => tooltip.hide(),
+        eventDragStart: () => tooltip.hide(),
+        eventResizeStart: () => tooltip.hide(),
         eventSources: [
             {
                 id: 'appointments',
@@ -197,6 +281,7 @@ export function createCalendar(el, config, handlers) {
         },
         eventClick: (info) => {
             info.jsEvent.preventDefault();
+            tooltip.hide();
             handlers.open(info.event.id);
         },
         eventDrop: (info) => handlers.move(info, false),
@@ -225,6 +310,7 @@ export function createCalendar(el, config, handlers) {
         },
         destroy: () => {
             window.clearInterval(tick);
+            tooltip.destroy();
             calendar.destroy();
         },
     };

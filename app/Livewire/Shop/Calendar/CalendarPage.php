@@ -162,6 +162,7 @@ class CalendarPage extends Component
                     'fullViewHint' => __('calendar.views.full_view_hint'),
                     'exitFullView' => __('calendar.views.exit_full_view'),
                     'exitFullViewHint' => __('calendar.views.exit_full_view_hint'),
+                    'tooltipHint' => __('calendar.views.tooltip_hint'),
                     'error' => __('booking.errors.slot_unavailable'),
                 ],
                 // `?data=2027-01-12` opens the calendar on that day (links from the dashboard).

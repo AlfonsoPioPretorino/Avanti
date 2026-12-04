@@ -342,3 +342,61 @@
 .avanti-calendar--full .fc-timegrid-slot {
     height: 3.5rem;
 }
+
+/* Hover card with all the details of an appointment (calendar.js createTooltip). */
+.avanti-tooltip {
+    position: fixed;
+    z-index: 50;
+    max-width: 18rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.75rem;
+    background: #1e2340;
+    color: #ffffff;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    box-shadow: 0 10px 25px rgba(30, 35, 64, 0.25);
+    pointer-events: none;
+}
+
+.avanti-tooltip[hidden] {
+    display: none;
+}
+
+.avanti-tooltip-when {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.avanti-tooltip-title {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.avanti-tooltip-meta {
+    color: #d6d3d1;
+}
+
+.avanti-tooltip-status {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.375rem;
+}
+
+.avanti-tooltip-status .avanti-event-dot {
+    display: inline-block;
+}
+
+/* Status dots on the dark card: lighter shades for contrast. */
+.avanti-tooltip-status.avanti-status-pending .avanti-event-dot { color: #fbbf24; }
+.avanti-tooltip-status.avanti-status-confirmed .avanti-event-dot { color: #f87171; }
+.avanti-tooltip-status.avanti-status-completed .avanti-event-dot { color: #34d399; }
+.avanti-tooltip-status.avanti-status-no_show .avanti-event-dot { color: #fca5a5; }
+.avanti-tooltip-status.avanti-status-cancelled .avanti-event-dot { color: #a8a29e; }
+
+.avanti-tooltip-hint {
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    color: #a8a29e;
+}
