@@ -28,11 +28,25 @@ php artisan key:generate
 mysql -h 127.0.0.1 -u root -e "CREATE DATABASE avanti CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
                                CREATE DATABASE avanti_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
-php artisan migrate --seed   # schema + demo data
+php artisan migrate --seed   # schema + categories + base accounts
+php artisan db:seed --class=DemoSeeder   # optional: 3 realistic demo shops with appointments
 composer run dev             # app server + Vite + queue worker + logs
 ```
 
 The app is then available at http://localhost:8000.
+
+### Demo data
+
+`migrate --seed` creates the categories and three accounts (password `password`):
+`admin@avanti.test` (Super Admin, `/admin`), `cliente@avanti.test` (use it to create a shop) and
+`utente@avanti.test` (plain customer).
+
+`DemoSeeder` adds three invented shops: a barber in Milano, a beauty centre in Bologna (manual approval, so it has
+pending requests) and a physiotherapy studio in Roma. Each has an owner, staff, opening hours with breaks, a holiday
+closure, services, eight demo customers and about two weeks of past and two weeks of future appointments. Logins are
+`*@demo.avanti.test` with password `password`; the command prints the full list with links. It can be re-run at any
+time: it never duplicates users or shops, rebuilds the demo appointments around today, sends no e-mails and does not
+touch any other data.
 
 ### Email
 
