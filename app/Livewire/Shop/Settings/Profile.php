@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace App\Livewire\Shop\Settings;
 
 use App\Actions\Shop\ShopProfileRules;
+use App\Actions\Shop\UpdateShopLocation;
 use App\Actions\Shop\UpdateShopProfile;
+use App\Domain\Geo\Address;
+use App\Domain\Geo\Coordinates;
+use App\Domain\Geo\MapTiles;
+use App\Domain\Geo\ShopLocation;
 use App\Domain\Shop\PublicUrl;
 use App\Models\Category;
 use Illuminate\Contracts\View\View;
@@ -77,11 +82,53 @@ final class Profile extends SettingsPage
         $this->saved();
     }
 
+    /** Map pin placed or dragged by the owner (coordinates from the browser, validated here). */
+    public function saveLocation(mixed $latitude, mixed $longitude): void
+    {
+        $this->authorizeAction();
+
+        $coordinates = Coordinates::tryFrom($latitude, $longitude);
+
+        if ($coordinates === null) {
+            $this->dispatch('toast', type: 'error', message: __('maps.settings.invalid'));
+
+            return;
+        }
+
+        app(UpdateShopLocation::class)->place($this->shop, $coordinates);
+
+        $this->saved(__('maps.settings.saved'));
+    }
+
+    /** Drops a hand-placed pin and locates the shop from its address again (queued). */
+    public function useAddressLocation(): void
+    {
+        $this->authorizeAction();
+
+        app(UpdateShopLocation::class)->useAddress($this->shop);
+
+        $this->saved(__('maps.settings.recomputing'));
+    }
+
     public function render(): View
     {
+        $coordinates = ShopLocation::coordinates($this->shop);
+
         return $this->page('livewire.shop.settings.profile', __('settings.tabs.profile'), [
             'categories' => Category::query()->ordered()->pluck('name', 'id')->all(),
             'publicUrl' => PublicUrl::for($this->shop),
+            'location' => [
+                'coordinates' => $coordinates,
+                'source' => ShopLocation::source($this->shop),
+                'hasAddress' => Address::fromShop($this->shop)->isLocatable(),
+                'map' => [
+                    'tiles' => MapTiles::config(),
+                    'lat' => $coordinates?->latitude,
+                    'lng' => $coordinates?->longitude,
+                    'fallback' => MapTiles::ITALY,
+                    'label' => __('maps.settings.pin_label'),
+                ],
+            ],
         ]);
     }
 }

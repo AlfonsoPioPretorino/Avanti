@@ -24,6 +24,49 @@
         <x-ui.button type="submit" class="sm:mb-px">{{ __('search.submit') }}</x-ui.button>
     </form>
 
+    {{-- "Near" search (App\Domain\Discovery\SearchArea): visitor position (opt-in) or around the typed city --}}
+    <div class="flex flex-col gap-2" data-near-search
+         x-data="nearMe(@js(['denied' => __('maps.search.denied'), 'unavailable' => __('maps.search.unavailable'), 'unsupported' => __('maps.search.unsupported')]))">
+        <div class="flex flex-wrap items-center gap-3">
+            @if ($area?->isAroundPosition())
+                <span class="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-50 px-4 text-sm font-semibold text-brand-700 sm:min-h-9" data-near-active>
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round" /><circle cx="12" cy="12" r="7" /></svg>
+                    {{ __('maps.search.near_you') }}
+                </span>
+                <x-ui.button variant="ghost" size="sm" wire:click="forgetPosition">{{ __('maps.search.stop') }}</x-ui.button>
+            @else
+                <x-ui.button variant="secondary" size="sm" x-on:click="locate()" x-bind:disabled="busy" data-near-me>
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round" /><circle cx="12" cy="12" r="7" /></svg>
+                    <span x-show="! busy">{{ __('maps.search.near_me') }}</span>
+                    <span x-show="busy" x-cloak>{{ __('maps.search.locating') }}</span>
+                </x-ui.button>
+            @endif
+
+            @if ($area !== null || filled(trim($citta)))
+                <div class="flex items-center gap-2">
+                    <label for="field-raggio" class="text-sm font-medium text-ink">{{ __('maps.search.radius') }}</label>
+                    <select id="field-raggio" wire:model.live="raggio"
+                            class="min-h-11 rounded-xl border border-stone-500 bg-white px-3 py-1.5 text-sm text-ink focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:min-h-9">
+                        @unless ($area?->isAroundPosition())
+                            <option value="0">{{ __('maps.search.radius_city_only') }}</option>
+                        @endunless
+                        @foreach ($radiusOptions as $km)
+                            <option value="{{ $km }}" @selected($area?->radiusKm === $km)>{{ __('maps.search.radius_option', ['km' => $km]) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+        </div>
+
+        @unless ($area?->isAroundPosition())
+            <p class="text-sm text-stone-600">{{ __('maps.search.near_me_hint') }}</p>
+        @endunless
+        <p x-show="error" x-cloak x-text="error" class="text-sm font-medium text-red-700" role="alert"></p>
+        @if ($cityNotFound)
+            <p class="text-sm text-amber-800" role="status" data-city-not-found>{{ __('maps.search.city_not_found', ['city' => trim($citta)]) }}</p>
+        @endif
+    </div>
+
     <div class="flex flex-col gap-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             {{-- Only the count is live: announcing the whole result list on every keystroke would be noise. --}}
@@ -38,7 +81,7 @@
         @if ($shops->isEmpty())
             <x-ui.card>
                 <x-ui.empty-state icon="search" :title="__('search.empty.title')" compact class="py-4">
-                    {{ __('search.empty.text') }}
+                    {{ $area !== null ? __('maps.search.empty_near', ['km' => $area->radiusKm]) : __('search.empty.text') }}
                     @if ($hasFilters)
                         <x-slot:action>
                             <x-ui.button variant="secondary" wire:click="clearFilters">{{ __('search.empty.clear') }}</x-ui.button>
@@ -66,6 +109,9 @@
                                     <p class="text-sm text-stone-600">
                                         {{ $shop->category?->name }}@if ($shop->city) · {{ $shop->city }}@endif
                                     </p>
+                                    @if ($area !== null && $shop->getAttribute('distance_km') !== null)
+                                        <p class="text-sm font-semibold text-ink" data-distance>{{ \App\Domain\Geo\Distance::label((float) $shop->getAttribute('distance_km')) }}</p>
+                                    @endif
                                 </div>
                             </div>
 

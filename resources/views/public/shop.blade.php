@@ -220,6 +220,24 @@
                     </x-ui.card>
                 @endif
 
+                {{-- Map: Leaflet + OSM tiles, loaded only when scrolled into view --}}
+                @if ($map = $profile->mapConfig())
+                    <section aria-labelledby="map-title" data-shop-map>
+                        <x-ui.card :padding="false">
+                            <h2 id="map-title" class="px-5 pt-5 text-lg font-semibold text-accent sm:px-6">{{ __('maps.shop.title') }}</h2>
+                            <div x-data="shopMap(@js($map))" x-intersect.once="show()" class="mt-3">
+                                <div x-ref="map" class="relative z-0 h-60 w-full bg-stone-100" role="img" aria-label="{{ __('maps.shop.map_label', ['shop' => $shop->name]) }}">
+                                    <p x-show="! map" class="flex h-full items-center justify-center text-sm text-stone-600">{{ __('maps.shop.loading') }}</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-x-4 gap-y-2 px-5 py-4 text-sm sm:px-6">
+                                <a href="{{ $profile->directionsUrl() }}" target="_blank" rel="noopener noreferrer" class="font-medium text-accent underline-offset-2 hover:underline" data-directions>{{ __('maps.shop.directions') }}<span class="sr-only"> {{ __('public.shop.new_tab') }}</span></a>
+                                <a href="{{ $profile->openStreetMapUrl() }}" target="_blank" rel="noopener noreferrer" class="font-medium text-accent underline-offset-2 hover:underline">{{ __('maps.shop.open_osm') }}<span class="sr-only"> {{ __('public.shop.new_tab') }}</span></a>
+                            </div>
+                        </x-ui.card>
+                    </section>
+                @endif
+
                 {{-- Opening hours --}}
                 <section aria-labelledby="hours-title">
                     <x-ui.card>
