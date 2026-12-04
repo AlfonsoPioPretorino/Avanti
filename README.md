@@ -45,7 +45,8 @@ in production the seeder refuses to run without a password of 12+ characters).
 `php artisan db:seed --class=DemoSeeder` adds data for trying features locally: 2 customers without a shop and
 2 shops, each with an owner and a collaborator (own working hours, only some of the services), with bookings from
 Monday of this week to Sunday of next week (past ones completed, no-show or cancelled; future ones confirmed, pending or
-cancelled). The next national holiday is a closure and each owner has next Wednesday afternoon off. It can be re-run at
+cancelled), plus 16 weeks of past visits with 40 more guests (regulars, lapsed, new) for the statistics page
+`/gestione/{shop}/statistiche` (owners). The next national holiday is a closure and each owner has next Wednesday afternoon off. It can be re-run at
 any time: it never duplicates users or shops, rebuilds the demo bookings around today, sends no e-mails and does not
 touch any other data.
 

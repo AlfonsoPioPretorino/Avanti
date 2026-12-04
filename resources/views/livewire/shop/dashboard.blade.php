@@ -26,6 +26,14 @@
 
     @include('livewire.shop.partials.dashboard-agenda', ['summary' => $summary, 'shop' => $shop])
 
+    {{-- Statistics are owner-only and not in the phone bottom bar: reachable from here on every screen. --}}
+    @if ($isOwner && Route::has('shop.analytics.index'))
+        <div>
+            <a href="{{ route('shop.analytics.index', ['shop' => $shop]) }}" data-test="analytics-link"
+               class="text-sm font-medium text-brand-700 hover:underline">{{ __('analytics.dashboard_link') }}</a>
+        </div>
+    @endif
+
     @if ($checklist)
         <x-ui.card>
             <x-slot:header class="flex items-center justify-between gap-3">

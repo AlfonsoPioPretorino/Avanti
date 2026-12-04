@@ -148,6 +148,18 @@ Optional Italian business fields: Ragione sociale, Partita IVA, Codice Fiscale, 
   only a time range on each of those days, e.g. closed 14:00–16:00).
   Italian public holidays suggested each year (one-click accept/override).
 - **Customers:** list with search, detail with visit history, no-show count, private notes (with health warning).
+- **Statistiche** `/gestione/{shop}/statistiche` (owners only; sidebar on desktop, link on the home on every
+  screen): period last 30 / 90 days / 12 months or custom (local days, ≤ 366, not after today), optional member
+  filter. A **visit** = a completed appointment starting in the period; only visits count for value, customers,
+  frequency, busiest times and services. Tiles: visits; revenue (snapshotted prices, VAT incl.; "price on request"
+  visits add nothing); average ticket (revenue / priced visits); customers, split **new** (first visit ever at the
+  shop is in the period) / **returning**; frequency (visits per customer, and average days between visits for
+  customers with ≥ 2 visits: (last − first) / (visits − 1), averaged); **no-show rate** = no-shows / (completed +
+  no-shows) in the period (cancellations excluded). Lists: top 10 customers by visits and by value; visits per local
+  weekday and start hour (shop timezone, DST-correct) as CSS bars; top 10 services. **"Clienti da richiamare"**:
+  customers whose last visit is more than 30 / 60 (default) / 90 / 180 days ago with no upcoming pending/confirmed
+  appointment, most valuable first (first 20 + total), shop-wide (ignores period and member). Names link to the
+  customer page; no export. Empty states for a period without visits and for no lapsed customers. Cached 10 minutes.
 - **Settings:** booking settings (auto-confirm vs manual approval, cancellation notice, booking horizon days,
   minimum lead time minutes, slot granularity 5/10/15/30 min, max future bookings per customer), branding,
   social links, business data, QR code (PNG/SVG/PDF A5 poster led by the shop: its accent colour, logo or monogram, name, category and city, big QR,

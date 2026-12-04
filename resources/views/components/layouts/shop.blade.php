@@ -83,7 +83,7 @@
     <nav aria-label="{{ __('ui.nav.shop') }}"
          class="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         <ul class="flex justify-around">
-            @if ($navItems) {{ $navItems }} @else @include('partials.shop-nav') @endif
+            @if ($navItems) {{ $navItems }} @else @include('partials.shop-nav', ['placement' => 'bottom']) @endif
         </ul>
     </nav>
 

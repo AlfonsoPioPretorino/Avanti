@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domain\Analytics\AnalyticsPeriod;
+use App\Domain\Analytics\ShopAnalytics;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Service;
@@ -46,15 +48,29 @@ it('seeds 2 customers without a shop and 2 shops with an owner and a collaborato
     }
 
     $appointments = Appointment::query()->withoutGlobalScopes()->get();
+    // History: HISTORY_WEEKS (16) weeks before Monday of this week, for the statistics page.
+    $historyStart = CarbonImmutable::parse('2026-11-16', 'Europe/Rome')->utc();
     $monday = CarbonImmutable::parse('2027-03-08', 'Europe/Rome')->utc();
     $sundayEnd = CarbonImmutable::parse('2027-03-22', 'Europe/Rome')->utc();
-    expect($appointments->every(fn (Appointment $a): bool => $a->starts_at->greaterThanOrEqualTo($monday) && $a->starts_at->lessThan($sundayEnd)))->toBeTrue()
+    expect($appointments->every(fn (Appointment $a): bool => $a->starts_at->greaterThanOrEqualTo($historyStart) && $a->starts_at->lessThan($sundayEnd)))->toBeTrue()
+        ->and($appointments->filter(fn (Appointment $a): bool => $a->starts_at->lessThan($monday))->every(fn (Appointment $a): bool => ! $a->status->isActive()))->toBeTrue()
         ->and($appointments->filter(fn (Appointment $a): bool => $a->starts_at->isPast())->count())->toBeGreaterThan(0)
         ->and($appointments->filter(fn (Appointment $a): bool => $a->starts_at->isFuture())->count())->toBeGreaterThan(10)
         ->and($appointments->contains(fn (Appointment $a): bool => $a->status === AppointmentStatus::Pending))->toBeTrue();
 
     foreach ($shops as $shop) {
         expect($appointments->where('shop_id', $shop->id)->count())->toBeGreaterThan(10);
+
+        // The statistics page has something in every section: last 90 days and lapsed customers (60 days).
+        $report = (new ShopAnalytics($shop, AnalyticsPeriod::preset('90', 'Europe/Rome')))->compute();
+        expect($report['summary']['visits'])->toBeGreaterThan(50)
+            ->and($report['summary']['new_customers'])->toBeGreaterThan(0)
+            ->and($report['summary']['returning_customers'])->toBeGreaterThan(0)
+            ->and($report['summary']['no_shows'])->toBeGreaterThan(0)
+            ->and($report['summary']['average_interval_days'])->not->toBeNull()
+            ->and(count($report['top_by_value']))->toBeGreaterThan(5)
+            ->and($report['services'])->not->toBeEmpty()
+            ->and($report['lapsed']['total'])->toBeGreaterThan(0);
     }
 
     // Demo accounts can still book online: below the shop's max future bookings.
