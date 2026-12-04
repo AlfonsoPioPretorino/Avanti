@@ -35,7 +35,7 @@
         {{-- Sidebar (desktop) --}}
         <aside class="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-r md:border-stone-200 md:bg-stone-50">
             <div class="px-5 py-5">
-                <a href="{{ url('/') }}" class="inline-flex rounded-lg" aria-label="{{ __('ui.logo_home') }}">
+                <a href="{{ $currentShop->get() ? route('shop.dashboard', ['shop' => $currentShop->get()->slug]) : url('/') }}" class="inline-flex rounded-lg" aria-label="{{ $currentShop->get() ? __('shop.switcher.logo') : __('ui.logo_home') }}">
                     <img src="{{ asset('images/brand/avanti-logo.svg') }}" alt="" width="113" height="36" class="h-9 w-auto">
                 </a>
                 @if ($shopName)
@@ -47,17 +47,21 @@
                     @if ($navItems) {{ $navItems }} @else @include('partials.shop-nav') @endif
                 </ul>
             </nav>
+            <div class="border-t border-stone-200 p-3">
+                <x-account-switcher placement="sidebar" />
+            </div>
         </aside>
 
         <div class="flex min-h-dvh min-w-0 flex-1 flex-col">
             {{-- Top bar (mobile) --}}
             <header class="flex items-center justify-between gap-3 border-b border-stone-200 px-4 py-3 md:hidden">
-                <a href="{{ url('/') }}" class="inline-flex rounded-lg" aria-label="{{ __('ui.logo_home') }}">
+                <a href="{{ $currentShop->get() ? route('shop.dashboard', ['shop' => $currentShop->get()->slug]) : url('/') }}" class="inline-flex rounded-lg" aria-label="{{ $currentShop->get() ? __('shop.switcher.logo') : __('ui.logo_home') }}">
                     <img src="{{ asset('images/brand/avanti-icon.svg') }}" alt="" width="32" height="32" class="size-8">
                 </a>
                 @if ($shopName)
-                    <p class="truncate text-sm font-semibold text-stone-700">{{ $shopName }}</p>
+                    <p class="min-w-0 flex-1 truncate text-sm font-semibold text-stone-700">{{ $shopName }}</p>
                 @endif
+                <x-account-switcher placement="header" />
             </header>
 
             @isset($header)

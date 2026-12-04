@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Tenancy;
 
+use App\Domain\Account\AccountArea;
 use App\Models\Shop;
 use App\Models\User;
 use Closure;
@@ -69,6 +70,11 @@ final class EnsureShopMember
 
         // Lets views call route('shop.xxx') without repeating the shop parameter.
         URL::defaults(['shop' => $shop->slug]);
+
+        // Page views of a member's own shop: land here at the next login (AccountArea).
+        if (! $impersonated && $request->isMethod('GET') && ! $request->hasHeader('X-Livewire')) {
+            AccountArea::remember($shop->slug);
+        }
 
         return $next($request);
     }

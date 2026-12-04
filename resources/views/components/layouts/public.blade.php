@@ -62,7 +62,7 @@
                                  class="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-stone-200">
                                 @php($myShops = auth()->user()->shops()->orderBy('name')->get(['shops.id', 'shops.name', 'shops.slug']))
                                 @if ($myShops->isNotEmpty())
-                                    <p class="px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-stone-600 uppercase">{{ __('onboarding.nav.my_shops') }}</p>
+                                    <p class="px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-stone-600 uppercase">{{ __('onboarding.nav.manage_shops') }}</p>
                                     @foreach ($myShops as $myShop)
                                         <a href="{{ route('shop.dashboard', ['shop' => $myShop->slug]) }}" class="block truncate px-4 py-3 text-sm sm:py-2 text-ink hover:bg-stone-50">{{ $myShop->name }}</a>
                                     @endforeach

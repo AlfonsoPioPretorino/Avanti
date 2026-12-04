@@ -8,6 +8,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Domain\Account\AccountArea;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\VerifyEmailResponse;
 use Laravel\Fortify\Fortify;
 
@@ -37,6 +39,21 @@ class FortifyServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        // After login: the page the user was going to (e.g. a booking in progress) wins; otherwise the
+        // side of the app they used last on this device, or their only shop (AccountArea).
+        $this->app->singleton(LoginResponse::class, fn () => new class implements LoginResponse
+        {
+            public function toResponse($request): RedirectResponse
+            {
+                $user = $request->user();
+                $fallback = $user instanceof User
+                    ? AccountArea::landingUrl($user, is_string($area = $request->cookie(AccountArea::COOKIE)) ? $area : null)
+                    : Fortify::redirects('login');
+
+                return redirect()->intended($fallback);
+            }
+        });
+
         // After clicking the verification link: back to where the user was going, with a toast.
         $this->app->singleton(VerifyEmailResponse::class, fn () => new class implements VerifyEmailResponse
         {

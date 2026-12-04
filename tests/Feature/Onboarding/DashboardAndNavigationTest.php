@@ -45,7 +45,7 @@ it('lists the user shops and the create link in the account menu', function () {
 
     $this->actingAs($this->owner)->get(route('account.profile'))
         ->assertOk()
-        ->assertSee(__('onboarding.nav.my_shops'))
+        ->assertSee(__('onboarding.nav.manage_shops'))
         ->assertSee('Barberia Uno')
         ->assertSee(route('shop.dashboard', ['shop' => $this->shop]), false)
         ->assertDontSee('Negozio Altrui')
@@ -53,7 +53,7 @@ it('lists the user shops and the create link in the account menu', function () {
 
     $this->actingAs(User::factory()->create())->get(route('account.profile'))
         ->assertOk()
-        ->assertDontSee(__('onboarding.nav.my_shops'))
+        ->assertDontSee(__('onboarding.nav.manage_shops'))
         ->assertSee(__('onboarding.nav.create_shop'));
 });
 

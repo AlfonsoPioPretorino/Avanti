@@ -38,4 +38,14 @@ return [
         'banner' => 'Stai operando come amministratore su :shop',
         'stop' => 'Termina',
     ],
+
+    // Account menu of the shop area (x-account-switcher, App\Domain\Account\AccountArea).
+    'switcher' => [
+        'manage_or_book' => 'Cambia area',
+        'go_to' => 'Vai a',
+        'customer_area' => 'Area clienti',
+        'customer_area_hint' => 'Cerca, prenota e i tuoi appuntamenti',
+        'current' => 'Ora qui',
+        'logo' => 'Avanti, vai alla panoramica del negozio',
+    ],
 ];

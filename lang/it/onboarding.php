@@ -156,7 +156,7 @@ return [
     ],
 
     'nav' => [
-        'my_shops' => 'I miei negozi',
+        'manage_shops' => 'Vai alla gestione',
         'create_shop' => 'Crea il tuo negozio',
     ],
 
