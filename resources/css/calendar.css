@@ -78,7 +78,24 @@
 }
 
 .avanti-calendar .fc-timegrid-slot {
-    height: 2.25rem;
+    height: 2.5rem;
+}
+
+.avanti-calendar .fc-timegrid-slot-label-cushion {
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+    color: #57534e;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A small gap between back-to-back appointments, so cards never touch. */
+.avanti-calendar .fc-timegrid-event-harness > .fc-timegrid-event {
+    top: 1px;
+    bottom: 1px;
+}
+
+.avanti-calendar .fc-timegrid-event-harness-inset .fc-timegrid-event {
+    box-shadow: 0 0 0 1px #ffffff;
 }
 
 .avanti-calendar .fc-event.avanti-event {
@@ -104,8 +121,10 @@
  * clipped by the card, so it never spills over the next appointment:
  * - tall: time + status, customer, service · member;
  * - medium (< 3.75rem, e.g. 40 min): time + status, customer;
- * - short (< 2.5rem, e.g. 20-30 min): one line "time customer"; the status stays visible through the
+ * - short (< 2.75rem, e.g. 20-30 min): one line "start • customer"; the status stays visible through the
  *   card style (dashed = pending, faded, struck through) and the aria-label.
+ * Narrow cards (< 11rem wide, e.g. the week view) show the status as a coloured dot instead of a
+ * truncated label.
  */
 .avanti-calendar .fc-timegrid-event .fc-event-main {
     height: 100%;
@@ -117,11 +136,13 @@
 .avanti-event-body {
     display: flex;
     flex-direction: column;
+    gap: 0.125rem;
     height: 100%;
     min-width: 0;
     overflow: hidden;
-    padding: 0.125rem 0.25rem;
-    line-height: 1.25;
+    padding: 0.3125rem 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.2;
     color: #1e2340;
 }
 
@@ -138,23 +159,64 @@
     font-variant-numeric: tabular-nums;
 }
 
+.avanti-event-start {
+    display: none;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.avanti-event-dot {
+    display: none;
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: currentColor;
+}
+
+/* Narrow cards (week view): status as a dot, pushed to the right of the time. */
+@container (max-width: 11rem) {
+    .avanti-event-badge {
+        display: none;
+    }
+
+    .avanti-event-dot {
+        display: inline-block;
+        margin-left: auto;
+    }
+}
+
 @container (max-height: 3.75rem) {
     .avanti-event-meta {
         display: none;
     }
 }
 
-@container (max-height: 2.5rem) {
+@container (max-height: 2.75rem) {
     .avanti-event-body {
         flex-direction: row;
-        align-items: baseline;
-        gap: 0.25rem;
-        padding-block: 0;
+        align-items: center;
+        gap: 0.375rem;
+        padding-block: 0.125rem;
         font-size: 0.75rem;
     }
 
-    .avanti-event-badge {
+    .avanti-event-head {
+        flex-shrink: 0;
+    }
+
+    .avanti-event-badge,
+    .avanti-event-time {
         display: none;
+    }
+
+    .avanti-event-start {
+        display: inline;
+    }
+
+    .avanti-event-dot {
+        display: inline-block;
+        margin-left: 0;
     }
 
     .avanti-event-title {
@@ -192,6 +254,26 @@
 
 .avanti-status-pending.fc-timegrid-event {
     border-style: dashed;
+}
+
+.avanti-status-pending .avanti-event-dot {
+    color: #d97706;
+}
+
+.avanti-status-confirmed .avanti-event-dot {
+    color: #c2372e;
+}
+
+.avanti-status-completed .avanti-event-dot {
+    color: #059669;
+}
+
+.avanti-status-no_show .avanti-event-dot {
+    color: #b91c1c;
+}
+
+.avanti-status-cancelled .avanti-event-dot {
+    color: #78716c;
 }
 
 .avanti-status-pending .avanti-event-badge {

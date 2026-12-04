@@ -69,12 +69,21 @@ function eventContent(arg) {
         const time = document.createElement('span');
         time.className = 'avanti-event-time';
         time.textContent = arg.timeText;
-        head.append(time);
+        // One-line cards show only the start: the card's height on the grid already says how long it is.
+        const start = document.createElement('span');
+        start.className = 'avanti-event-start';
+        start.textContent = arg.timeText.split(' - ')[0];
+        head.append(time, start);
     }
     const badge = document.createElement('span');
     badge.className = 'avanti-event-badge';
     badge.textContent = props.statusLabel;
-    head.append(badge);
+    // Narrow cards show a coloured dot instead of a truncated label (the full status is in the aria-label).
+    const dot = document.createElement('span');
+    dot.className = 'avanti-event-dot';
+    dot.title = props.statusLabel;
+    dot.setAttribute('aria-hidden', 'true');
+    head.append(badge, dot);
 
     const title = document.createElement('div');
     title.className = 'avanti-event-title';
