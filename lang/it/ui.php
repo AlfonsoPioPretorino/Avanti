@@ -38,6 +38,7 @@ return [
         'services' => 'Servizi',
         'staff' => 'Staff',
         'hours' => 'Orari e chiusure',
+        'analytics' => 'Statistiche',
         'settings' => 'Impostazioni',
     ],
 
