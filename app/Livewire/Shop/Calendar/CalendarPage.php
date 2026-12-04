@@ -147,6 +147,10 @@ class CalendarPage extends Component
                     'month' => __('calendar.views.month'),
                     'today' => __('calendar.views.today'),
                     'empty' => __('calendar.views.empty'),
+                    'previous' => __('calendar.views.previous'),
+                    'next' => __('calendar.views.next'),
+                    'todayHint' => __('calendar.views.today_hint'),
+                    'viewHint' => __('calendar.views.view_hint', ['view' => '$0']),
                     'error' => __('booking.errors.slot_unavailable'),
                 ],
                 // `?data=2027-01-12` opens the calendar on that day (links from the dashboard).

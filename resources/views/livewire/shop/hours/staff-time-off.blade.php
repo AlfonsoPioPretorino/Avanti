@@ -11,7 +11,14 @@
         <x-ui.card :padding="false">
             <x-slot:header>{{ __('hours.time_off.upcoming') }}</x-slot:header>
             @if ($timeOffs->isEmpty())
-                <p class="px-5 py-5 text-sm text-stone-600 sm:px-6">{{ __('hours.time_off.empty') }}</p>
+                <x-ui.empty-state icon="calendar" :title="__('hours.time_off.empty')">
+                    @if ($canEdit)
+                        {{ __('hours.time_off.empty_hint') }}
+                        <x-slot:action>
+                            <x-ui.button variant="secondary" href="#time-off-add">{{ __('hours.time_off.add') }}</x-ui.button>
+                        </x-slot:action>
+                    @endif
+                </x-ui.empty-state>
             @else
                 <ul class="divide-y divide-stone-200">
                     @foreach ($timeOffs as $timeOff)
@@ -41,11 +48,11 @@
         </x-ui.card>
 
         @if ($canEdit)
-            <x-ui.card>
+            <x-ui.card id="time-off-add" class="scroll-mt-4">
                 <x-slot:header>{{ __('hours.time_off.add_title') }}</x-slot:header>
                 <form wire:submit="add" class="grid gap-4 sm:grid-cols-2">
                     <label class="flex items-center gap-2 text-sm font-medium text-ink sm:col-span-2">
-                        <input type="checkbox" wire:model.live="allDay" class="size-4 rounded border-stone-300 text-brand-700 focus:ring-brand-700">
+                        <input type="checkbox" wire:model.live="allDay" class="size-4 rounded border-stone-500 text-brand-700 focus:ring-brand-700">
                         {{ __('hours.time_off.all_day') }}
                     </label>
                     <x-ui.input type="date" wire:model="startDate" :label="__('hours.time_off.fields.start_date')" required />

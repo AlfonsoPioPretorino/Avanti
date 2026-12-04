@@ -32,6 +32,10 @@ return [
         'search_placeholder' => 'Nome, telefono o email',
         'empty' => 'Non ci sono ancora clienti.',
         'no_results' => 'Nessun cliente corrisponde alla ricerca.',
+        'empty_hint' => 'I clienti vengono aggiunti automaticamente quando prenotano online.',
+        'no_results_hint' => 'Controlla il nome, il telefono o l\'email.',
+        'clear_search' => 'Cancella la ricerca',
+        'caption' => 'Elenco clienti',
         'count' => '{1} :count cliente|[2,*] :count clienti',
         'page' => 'Pagina :current di :last',
         'columns' => [

@@ -29,7 +29,14 @@
 
     @if ($groups->isEmpty() && $this->categories->isEmpty())
         <x-ui.card>
-            <p class="text-center text-stone-600">{{ __('services.index.empty') }}</p>
+            <x-ui.empty-state icon="list" :title="__('services.index.empty_title')" compact>
+                {{ __('services.index.empty') }}
+                @if ($canManage)
+                    <x-slot:action>
+                        <x-ui.button :href="route('shop.services.create', ['shop' => $shop])">{{ __('services.index.add') }}</x-ui.button>
+                    </x-slot:action>
+                @endif
+            </x-ui.empty-state>
         </x-ui.card>
     @endif
 
@@ -52,8 +59,8 @@
                         <h2 id="category-{{ $category->id }}-title">{{ $category->name }}</h2>
                         @if ($canManage)
                             <div class="flex flex-wrap items-center gap-1">
-                                <x-ui.button wire:click="moveCategory({{ $category->id }}, -1)" variant="ghost" size="sm" :disabled="$loop->first" :aria-label="__('services.actions.move_up_named', ['name' => $category->name])">↑</x-ui.button>
-                                <x-ui.button wire:click="moveCategory({{ $category->id }}, 1)" variant="ghost" size="sm" :disabled="$loop->last" :aria-label="__('services.actions.move_down_named', ['name' => $category->name])">↓</x-ui.button>
+                                <x-ui.button wire:click="moveCategory({{ $category->id }}, -1)" variant="ghost" size="sm" class="min-w-11 sm:min-w-9" :disabled="$loop->first" :aria-label="__('services.actions.move_up_named', ['name' => $category->name])">↑</x-ui.button>
+                                <x-ui.button wire:click="moveCategory({{ $category->id }}, 1)" variant="ghost" size="sm" class="min-w-11 sm:min-w-9" :disabled="$loop->last" :aria-label="__('services.actions.move_down_named', ['name' => $category->name])">↓</x-ui.button>
                                 <x-ui.button wire:click="editCategory({{ $category->id }})" variant="ghost" size="sm">{{ __('services.categories.rename') }}</x-ui.button>
                                 <x-ui.button wire:click="deleteCategory({{ $category->id }})"
                                              wire:confirm="{{ __('services.categories.delete_confirm', ['name' => $category->name]) }}"

@@ -11,14 +11,14 @@
             <p class="mt-2 font-medium text-red-700">{{ __('calendar.conflicts.not_overridable') }}</p>
         @else
         <label class="mt-3 flex items-start gap-2 font-medium">
-            <input type="checkbox" wire:model="confirmOverride" class="mt-0.5 size-4 rounded border-stone-300 text-brand-700">
+            <input type="checkbox" wire:model="confirmOverride" class="mt-0.5 size-4 rounded border-stone-500 text-brand-700">
             <span>{{ __('calendar.conflicts.override') }}</span>
         </label>
         @endif
         @if ($conflictOverridable && $conflictOverlap)
             @if ($canDoubleBook)
                 <label class="mt-2 flex items-start gap-2 font-medium">
-                    <input type="checkbox" wire:model="confirmDoubleBook" class="mt-0.5 size-4 rounded border-stone-300 text-brand-700">
+                    <input type="checkbox" wire:model="confirmDoubleBook" class="mt-0.5 size-4 rounded border-stone-500 text-brand-700">
                     <span>{{ __('calendar.conflicts.double_book') }}</span>
                 </label>
             @else

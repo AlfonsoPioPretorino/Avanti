@@ -29,11 +29,11 @@
         <fieldset class="flex flex-col gap-2 sm:flex-row sm:gap-6">
             <legend class="mb-2 text-sm font-medium text-ink">{{ __('staff.create.mode_label') }}</legend>
             <label class="flex items-center gap-2 text-sm text-ink">
-                <input type="radio" wire:model.live="staffMode" value="invite" class="size-4 border-stone-300 text-accent focus:ring-brand-700/30">
+                <input type="radio" wire:model.live="staffMode" value="invite" class="size-4 border-stone-500 text-accent focus:ring-brand-700/30">
                 {{ __('staff.create.mode_invite') }}
             </label>
             <label class="flex items-center gap-2 text-sm text-ink">
-                <input type="radio" wire:model.live="staffMode" value="without_login" class="size-4 border-stone-300 text-accent focus:ring-brand-700/30">
+                <input type="radio" wire:model.live="staffMode" value="without_login" class="size-4 border-stone-500 text-accent focus:ring-brand-700/30">
                 {{ __('onboarding.staff.mode_without_login') }}
             </label>
         </fieldset>

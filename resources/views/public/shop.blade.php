@@ -146,7 +146,7 @@
                                     <li>
                                         <button type="button" x-on:click="show({{ $i }})" class="block w-full overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                                                 aria-label="{{ __('public.shop.open_photo', ['position' => $i + 1, 'total' => $photoUrls->count()]) }}">
-                                            <img src="{{ $photo['src'] }}" alt="{{ $photo['alt'] }}" loading="lazy" class="aspect-[4/3] w-full object-cover transition hover:scale-105">
+                                            <img src="{{ $photo['src'] }}" alt="{{ $photo['alt'] }}" loading="lazy" class="aspect-[4/3] w-full object-cover transition hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100">
                                         </button>
                                     </li>
                                 @endforeach
@@ -157,7 +157,7 @@
                              x-on:keydown.arrow-right="next()" x-on:keydown.arrow-left="prev()"
                              class="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 p-4">
                             <img :src="photos[index]?.src" :alt="photos[index]?.alt" class="max-h-[85dvh] max-w-full rounded-xl object-contain">
-                            <p class="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-sm text-ink" x-text="(index + 1) + ' / ' + photos.length"></p>
+                            <p class="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-sm text-ink" aria-live="polite" x-text="(index + 1) + ' / ' + photos.length"></p>
                             <button type="button" x-on:click="open = false" class="absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-full bg-white text-ink" aria-label="{{ __('ui.close') }}">
                                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
                             </button>
@@ -213,7 +213,7 @@
                                 @foreach ($profile->socialLinks as $network => $link)
                                     <li>
                                         <a href="{{ $link }}" target="_blank" rel="noopener noreferrer nofollow"
-                                           class="inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-stone-300 hover:bg-stone-50">
+                                           class="inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-stone-300 hover:bg-stone-50 sm:min-h-9">
                                             {{ __('public.social.'.$network) }}<span class="sr-only"> {{ __('public.shop.new_tab') }}</span>
                                         </a>
                                     </li>

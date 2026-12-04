@@ -9,7 +9,16 @@
     <section aria-labelledby="upcoming-title" class="flex flex-col gap-3">
         <h2 id="upcoming-title" class="text-lg font-semibold">{{ __('appointments.index.upcoming') }}</h2>
         @if ($upcoming->isEmpty())
-            <p class="text-stone-600">{{ __('appointments.index.no_upcoming') }}</p>
+            <x-ui.card>
+                <x-ui.empty-state icon="calendar" :title="__('appointments.index.no_upcoming')" compact>
+                    {{ __('appointments.index.no_upcoming_hint') }}
+                    @if (Route::has('search'))
+                        <x-slot:action>
+                            <x-ui.button :href="route('search')">{{ __('appointments.index.no_upcoming_action') }}</x-ui.button>
+                        </x-slot:action>
+                    @endif
+                </x-ui.empty-state>
+            </x-ui.card>
         @else
             <ul class="flex flex-col gap-2" role="list">
                 @foreach ($upcoming as $appointment)
@@ -22,7 +31,11 @@
     <section aria-labelledby="history-title" class="flex flex-col gap-3">
         <h2 id="history-title" class="text-lg font-semibold">{{ __('appointments.index.history') }}</h2>
         @if ($history->isEmpty())
-            <p class="text-stone-600">{{ __('appointments.index.no_history') }}</p>
+            <x-ui.card>
+                <x-ui.empty-state icon="clock" :title="__('appointments.index.no_history')" compact>
+                    {{ __('appointments.index.no_history_hint') }}
+                </x-ui.empty-state>
+            </x-ui.card>
         @else
             <ul class="flex flex-col gap-2" role="list">
                 @foreach ($history as $appointment)

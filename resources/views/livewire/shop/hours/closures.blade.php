@@ -9,7 +9,14 @@
         <x-ui.card :padding="false">
             <x-slot:header>{{ __('hours.closures.upcoming') }}</x-slot:header>
             @if ($closures->isEmpty())
-                <p class="px-5 py-5 text-sm text-stone-600 sm:px-6">{{ __('hours.closures.empty') }}</p>
+                <x-ui.empty-state icon="calendar" :title="__('hours.closures.empty')">
+                    @if ($canEdit)
+                        {{ __('hours.closures.empty_hint') }}
+                        <x-slot:action>
+                            <x-ui.button variant="secondary" href="#closure-add">{{ __('hours.closures.add') }}</x-ui.button>
+                        </x-slot:action>
+                    @endif
+                </x-ui.empty-state>
             @else
                 <ul class="divide-y divide-stone-200">
                     @foreach ($closures as $closure)
@@ -41,7 +48,7 @@
         </x-ui.card>
 
         @if ($canEdit)
-            <x-ui.card>
+            <x-ui.card id="closure-add" class="scroll-mt-4">
                 <x-slot:header>{{ __('hours.closures.add_title') }}</x-slot:header>
                 <form wire:submit="add" class="grid gap-4 sm:grid-cols-2">
                     <x-ui.input type="date" wire:model="startsOn" :label="__('hours.closures.fields.starts_on')" required />
@@ -64,7 +71,7 @@
                 </x-slot:header>
                 <p class="px-5 pt-4 text-sm text-stone-600 sm:px-6">{{ __('hours.holidays.intro') }}</p>
                 @if ($suggestions === [])
-                    <p class="px-5 py-5 text-sm text-stone-600 sm:px-6">{{ __('hours.holidays.empty') }}</p>
+                    <x-ui.empty-state :title="__('hours.holidays.empty')" compact class="px-5 py-5 sm:px-6" />
                 @else
                     <ul class="divide-y divide-stone-200">
                         @foreach ($suggestions as $holiday)

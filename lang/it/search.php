@@ -25,6 +25,7 @@ return [
     'empty' => [
         'title' => 'Nessuna attività trovata',
         'text' => 'Prova a cambiare parole, città o categoria. Nuove attività arrivano ogni settimana!',
+        'clear' => 'Mostra tutte le attività',
     ],
 
     'next_slot' => [

@@ -12,7 +12,7 @@
                 <div class="flex flex-col gap-1.5">
                     <label for="field-description" class="text-sm font-medium text-ink">{{ __('services.fields.description') }}</label>
                     <textarea id="field-description" wire:model="description" rows="3" maxlength="2000"
-                              class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
+                              class="block w-full rounded-xl border border-stone-500 bg-white px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
                     @error('description') <p class="text-sm font-medium text-red-700">{{ $message }}</p> @enderror
                 </div>
 
@@ -51,7 +51,7 @@
                         @foreach ($this->staffOptions as $member)
                             <label wire:key="staff-{{ $member->id }}" class="flex items-center gap-3 text-sm text-ink">
                                 <input type="checkbox" wire:model="staff" value="{{ $member->id }}"
-                                       class="size-5 rounded border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+                                       class="size-5 rounded border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
                                 <span class="inline-block size-3 rounded-full" style="background-color: {{ $member->calendar_color }}" aria-hidden="true"></span>
                                 {{ $member->display_name }}
                             </label>
@@ -65,7 +65,7 @@
 
         <x-ui.card>
             <label class="flex items-start gap-3 text-sm text-ink">
-                <input type="checkbox" wire:model="is_active" class="mt-0.5 size-5 rounded border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+                <input type="checkbox" wire:model="is_active" class="mt-0.5 size-5 rounded border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
                 <span>
                     <span class="font-medium">{{ __('services.fields.is_active') }}</span>
                     <span class="block text-stone-600">{{ __('services.form.active_help') }}</span>

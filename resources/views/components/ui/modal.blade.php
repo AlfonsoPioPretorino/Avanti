@@ -44,7 +44,7 @@
             @endif
             <button type="button"
                     x-on:click="open = false"
-                    class="-m-1.5 ml-auto rounded-lg p-1.5 text-stone-600 hover:bg-stone-100 hover:text-ink"
+                    class="-my-2.5 -mr-2.5 ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-stone-600 hover:bg-stone-100 hover:text-ink"
                     aria-label="{{ __('ui.close') }}">
                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />

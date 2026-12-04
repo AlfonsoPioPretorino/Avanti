@@ -26,7 +26,7 @@
 
         <label class="inline-flex items-center gap-2 py-2.5 text-sm font-medium text-ink">
             <input type="checkbox" wire:model.live="showCancelled"
-                   class="size-4 rounded border-stone-300 text-brand-700 focus:ring-brand-700/30">
+                   class="size-4 rounded border-stone-500 text-brand-700 focus:ring-brand-700/30">
             {{ __('calendar.filters.show_cancelled') }}
         </label>
 
@@ -66,7 +66,7 @@
                     {{ __('calendar.conflicts.overlap_forbidden') }}
                 </p>
                 <label x-show="pending?.result.overridable && pending?.result.overlap && pending?.result.canDoubleBook" class="mt-3 flex items-start gap-2 text-sm font-medium text-ink">
-                    <input type="checkbox" x-model="doubleBook" class="mt-0.5 size-4 rounded border-stone-300 text-brand-700">
+                    <input type="checkbox" x-model="doubleBook" class="mt-0.5 size-4 rounded border-stone-500 text-brand-700">
                     <span>{{ __('calendar.conflicts.double_book') }}</span>
                 </label>
                 <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

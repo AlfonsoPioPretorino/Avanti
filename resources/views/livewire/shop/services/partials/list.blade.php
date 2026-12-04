@@ -23,8 +23,8 @@
 
                 @if ($canManage)
                     <div class="flex flex-wrap items-center gap-1">
-                        <x-ui.button wire:click="moveService({{ $service->id }}, -1)" variant="ghost" size="sm" :disabled="$loop->first" :aria-label="__('services.actions.move_up_named', ['name' => $service->name])">↑</x-ui.button>
-                        <x-ui.button wire:click="moveService({{ $service->id }}, 1)" variant="ghost" size="sm" :disabled="$loop->last" :aria-label="__('services.actions.move_down_named', ['name' => $service->name])">↓</x-ui.button>
+                        <x-ui.button wire:click="moveService({{ $service->id }}, -1)" variant="ghost" size="sm" class="min-w-11 sm:min-w-9" :disabled="$loop->first" :aria-label="__('services.actions.move_up_named', ['name' => $service->name])">↑</x-ui.button>
+                        <x-ui.button wire:click="moveService({{ $service->id }}, 1)" variant="ghost" size="sm" class="min-w-11 sm:min-w-9" :disabled="$loop->last" :aria-label="__('services.actions.move_down_named', ['name' => $service->name])">↓</x-ui.button>
                         <x-ui.button wire:click="toggleActive({{ $service->id }})" variant="ghost" size="sm">
                             {{ $service->is_active ? __('services.actions.deactivate') : __('services.actions.activate') }}
                         </x-ui.button>

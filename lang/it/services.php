@@ -25,6 +25,7 @@ return [
         'intro' => 'I servizi che i clienti possono prenotare, raggruppati per categoria.',
         'add' => 'Aggiungi un servizio',
         'empty' => 'Non ci sono ancora servizi. Aggiungi il primo per iniziare a ricevere prenotazioni.',
+        'empty_title' => 'Nessun servizio',
         'category_empty' => 'Nessun servizio in questa categoria.',
         'inactive' => 'Non attivo',
         'duration' => ':minutes min',

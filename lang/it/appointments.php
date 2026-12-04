@@ -16,6 +16,9 @@ return [
         'history' => 'Passati e annullati',
         'no_upcoming' => 'Non hai appuntamenti in programma.',
         'no_history' => 'Ancora nessun appuntamento passato.',
+        'no_upcoming_hint' => 'Trova il tuo prossimo appuntamento: bastano pochi tocchi.',
+        'no_upcoming_action' => 'Cerca un\'attività',
+        'no_history_hint' => 'Qui troverai gli appuntamenti passati e quelli annullati.',
     ],
 
     'show' => [

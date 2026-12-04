@@ -24,9 +24,10 @@
         <x-ui.button type="submit" class="sm:mb-px">{{ __('search.submit') }}</x-ui.button>
     </form>
 
-    <div aria-live="polite" class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-sm text-stone-600" data-results-count>
+            {{-- Only the count is live: announcing the whole result list on every keystroke would be noise. --}}
+            <p class="text-sm text-stone-600" role="status" aria-live="polite" data-results-count>
                 {{ trans_choice('search.results_count', $shops->total(), ['count' => $shops->total()]) }}
             </p>
             @if ($hasFilters)
@@ -35,12 +36,15 @@
         </div>
 
         @if ($shops->isEmpty())
-            <x-ui.card class="text-center">
-                <div class="flex flex-col items-center gap-2 py-6">
-                    <svg class="size-10 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" stroke-linecap="round" /></svg>
-                    <h2 class="text-lg font-semibold">{{ __('search.empty.title') }}</h2>
-                    <p class="max-w-md text-sm text-stone-600">{{ __('search.empty.text') }}</p>
-                </div>
+            <x-ui.card>
+                <x-ui.empty-state icon="search" :title="__('search.empty.title')" compact class="py-4">
+                    {{ __('search.empty.text') }}
+                    @if ($hasFilters)
+                        <x-slot:action>
+                            <x-ui.button variant="secondary" wire:click="clearFilters">{{ __('search.empty.clear') }}</x-ui.button>
+                        </x-slot:action>
+                    @endif
+                </x-ui.empty-state>
             </x-ui.card>
         @else
             <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" wire:loading.class="opacity-60">

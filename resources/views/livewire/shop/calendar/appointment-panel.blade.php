@@ -72,7 +72,7 @@
                         <label for="panel-internal-note" class="text-sm font-medium text-ink">{{ __('calendar.panel.internal_note') }}</label>
                         <textarea id="panel-internal-note" wire:model="internalNote" rows="3" maxlength="{{ \App\Actions\Booking\UpdateInternalNote::MAX_LENGTH }}"
                                   aria-describedby="panel-internal-note-hint"
-                                  class="block w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
+                                  class="block w-full rounded-xl border border-stone-500 px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
                         <p id="panel-internal-note-hint" class="text-sm text-stone-600">
                             {{ __('calendar.fields.internal_note_hint') }}
                             @if ($isHealth) <strong class="font-semibold text-red-700">{{ __('calendar.health_warning') }}</strong> @endif

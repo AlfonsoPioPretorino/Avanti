@@ -80,7 +80,7 @@
                                       'block w-full rounded-xl border bg-white px-3.5 py-2.5 text-base text-ink shadow-sm sm:text-sm',
                                       'focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none',
                                       'border-red-600' => $errors->has('notes'),
-                                      'border-stone-300' => ! $errors->has('notes'),
+                                      'border-stone-500' => ! $errors->has('notes'),
                                   ])></textarea>
                         <p id="customer-notes-hint" class="text-sm text-stone-600">{{ __('customers.notes.hint') }}</p>
                         @error('notes') <p class="text-sm font-medium text-red-700">{{ $message }}</p> @enderror
@@ -103,7 +103,7 @@
     <x-ui.card :padding="false">
         <x-slot:header>{{ __('customers.history.upcoming') }}</x-slot:header>
         @if ($history['upcoming']->isEmpty())
-            <p class="px-5 py-4 text-sm text-stone-600 sm:px-6">{{ __('customers.history.no_upcoming') }}</p>
+            <x-ui.empty-state icon="calendar" :title="__('customers.history.no_upcoming')" compact class="px-5 py-5 sm:px-6" />
         @else
             <ul class="divide-y divide-stone-200">
                 @foreach ($history['upcoming'] as $appointment)
@@ -116,7 +116,7 @@
     <x-ui.card :padding="false">
         <x-slot:header>{{ __('customers.history.past') }}</x-slot:header>
         @if ($history['past']->isEmpty())
-            <p class="px-5 py-4 text-sm text-stone-600 sm:px-6">{{ __('customers.history.no_past') }}</p>
+            <x-ui.empty-state icon="clock" :title="__('customers.history.no_past')" compact class="px-5 py-5 sm:px-6" />
         @else
             <ul class="divide-y divide-stone-200">
                 @foreach ($history['past'] as $appointment)

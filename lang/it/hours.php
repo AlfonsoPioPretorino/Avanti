@@ -57,6 +57,7 @@ return [
         'intro' => 'Nei giorni di chiusura non è possibile prenotare online.',
         'upcoming' => 'Prossime chiusure',
         'empty' => 'Nessuna chiusura in programma.',
+        'empty_hint' => 'Aggiungi ferie e giorni di chiusura: in quei giorni non si potrà prenotare.',
         'add_title' => 'Aggiungi una chiusura',
         'fields' => [
             'starts_on' => 'Dal',
@@ -89,6 +90,7 @@ return [
         'intro' => 'Ferie, permessi e altre assenze. In questi periodi non è possibile prenotare con :name.',
         'upcoming' => 'Assenze in corso e future',
         'empty' => 'Nessuna assenza in programma.',
+        'empty_hint' => 'Aggiungi ferie o permessi: in quegli orari non si potrà prenotare.',
         'add_title' => 'Aggiungi un\'assenza',
         'all_day' => 'Giornate intere',
         'fields' => [

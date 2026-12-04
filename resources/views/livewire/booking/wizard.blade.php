@@ -8,7 +8,12 @@
     $price = fn ($cents) => $cents === null ? __('booking_flow.price_on_request') : Money::format($cents);
 @endphp
 
-<div class="mx-auto flex max-w-3xl flex-col gap-6">
+{{-- booking-step-changed (BookingWizard::rendered): focus the new step heading and announce the step. --}}
+<div class="mx-auto flex max-w-3xl flex-col gap-6"
+     x-data="{ announcement: '' }"
+     x-on:booking-step-changed.window="announcement = $event.detail.announcement ?? ''; $nextTick(() => requestAnimationFrame(() => document.getElementById('step-title')?.focus()))">
+    <p class="sr-only" aria-live="polite" aria-atomic="true" wire:ignore x-text="announcement"></p>
+
     <header class="flex flex-col gap-1">
         <p class="text-sm font-medium text-stone-600">
             @if (\Illuminate\Support\Facades\Route::has('shops.show'))
@@ -31,7 +36,7 @@
                     ])>
                     <span class="sr-only">{{ __('booking_flow.steps.position', ['n' => $i + 1, 'total' => count($steps)]) }}</span>
                     @if ($i < $currentIndex)
-                        <button type="button" wire:click="goTo('{{ $name }}')" class="text-left hover:underline focus-visible:outline-2 focus-visible:outline-brand-700">{{ __('booking_flow.steps.'.$name) }}</button>
+                        <button type="button" wire:click="goTo('{{ $name }}')" class="-my-2 min-h-11 py-2 text-left hover:underline focus-visible:outline-2 focus-visible:outline-brand-700">{{ __('booking_flow.steps.'.$name) }}</button>
                     @else
                         <span>{{ __('booking_flow.steps.'.$name) }}</span>
                     @endif
@@ -54,14 +59,14 @@
                     <span class="text-stone-600">· {{ $member?->display_name ?? __('booking_flow.staff.anyone') }}</span>
                 @endif
             </p>
-            <button type="button" wire:click="goTo('{{ $step === 'slot' ? 'staff' : 'service' }}')" class="font-semibold text-brand-700 hover:underline">{{ __('booking_flow.change') }}</button>
+            <button type="button" wire:click="goTo('{{ $step === 'slot' ? 'staff' : 'service' }}')" class="-my-2 -mr-2 inline-flex min-h-11 items-center px-2 font-semibold text-brand-700 hover:underline">{{ __('booking_flow.change') }}</button>
         </div>
     @endif
 
     @switch ($step)
         @case('service')
             <section aria-labelledby="step-title" class="flex flex-col gap-4">
-                <h2 id="step-title" class="text-lg font-semibold">{{ __('booking_flow.service.title') }}</h2>
+                <h2 id="step-title" tabindex="-1" class="text-lg font-semibold outline-none">{{ __('booking_flow.service.title') }}</h2>
                 @forelse ($groups as $group)
                     <div class="flex flex-col gap-2">
                         @if (count($groups) > 1)
@@ -86,16 +91,32 @@
                         </ul>
                     </div>
                 @empty
-                    <p class="text-stone-600">{{ __('booking_flow.service.none') }}</p>
+                    <x-ui.card>
+                        <x-ui.empty-state icon="list" :title="__('booking_flow.service.none_title')" compact>
+                            {{ __('booking_flow.service.none') }}
+                            @if (\Illuminate\Support\Facades\Route::has('shops.show'))
+                                <x-slot:action>
+                                    <x-ui.button variant="secondary" :href="route('shops.show', ['shop' => $shop])">{{ __('booking_flow.service.none_action') }}</x-ui.button>
+                                </x-slot:action>
+                            @endif
+                        </x-ui.empty-state>
+                    </x-ui.card>
                 @endforelse
             </section>
             @break
 
         @case('staff')
             <section aria-labelledby="step-title" class="flex flex-col gap-4">
-                <h2 id="step-title" class="text-lg font-semibold">{{ __('booking_flow.staff.title') }}</h2>
+                <h2 id="step-title" tabindex="-1" class="text-lg font-semibold outline-none">{{ __('booking_flow.staff.title') }}</h2>
                 @if ($members->isEmpty())
-                    <p class="text-stone-600">{{ __('booking_flow.staff.none') }}</p>
+                    <x-ui.card>
+                        <x-ui.empty-state icon="users" :title="__('booking_flow.staff.none_title')" compact>
+                            {{ __('booking_flow.staff.none') }}
+                            <x-slot:action>
+                                <x-ui.button variant="secondary" wire:click="goTo('service')">{{ __('booking_flow.staff.none_action') }}</x-ui.button>
+                            </x-slot:action>
+                        </x-ui.empty-state>
+                    </x-ui.card>
                 @else
                     <ul class="grid gap-2 sm:grid-cols-2" role="list">
                         <li>
@@ -125,7 +146,7 @@
 
         @case('slot')
             <section aria-labelledby="step-title" class="flex flex-col gap-4">
-                <h2 id="step-title" class="text-lg font-semibold">{{ __('booking_flow.slot.title') }}</h2>
+                <h2 id="step-title" tabindex="-1" class="text-lg font-semibold outline-none">{{ __('booking_flow.slot.title') }}</h2>
                 @include('livewire.booking.partials.day-slot-picker', [
                     'picker' => $picker,
                     'selectedDate' => $date,
@@ -138,7 +159,7 @@
 
         @case('review')
             <section aria-labelledby="step-title" class="flex flex-col gap-4">
-                <h2 id="step-title" class="text-lg font-semibold">{{ __('booking_flow.review.title') }}</h2>
+                <h2 id="step-title" tabindex="-1" class="text-lg font-semibold outline-none">{{ __('booking_flow.review.title') }}</h2>
 
                 @if ($chosenSlot && $service)
                     <x-ui.card>
@@ -168,11 +189,12 @@
                             @endif
                             <textarea id="booking-note" wire:model="note" rows="3" maxlength="{{ \App\Livewire\Booking\BookingWizard::NOTE_MAX }}"
                                       x-on:input="length = $event.target.value.length"
-                                      aria-describedby="booking-note-count{{ $isHealth ? ' booking-health-warning' : '' }}"
+                                      aria-describedby="booking-note-count{{ $isHealth ? ' booking-health-warning' : '' }}{{ $errors->has('note') ? ' booking-note-error' : '' }}"
+                                      @error('note') aria-invalid="true" @enderror
                                       placeholder="{{ __('booking_flow.review.note_placeholder') }}"
-                                      class="block w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
+                                      class="block w-full rounded-xl border border-stone-500 px-3.5 py-2.5 text-base text-ink shadow-sm focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:text-sm"></textarea>
                             <p id="booking-note-count" class="text-right text-xs text-stone-600"><span x-text="length">{{ mb_strlen($note) }}</span>/{{ \App\Livewire\Booking\BookingWizard::NOTE_MAX }}</p>
-                            @error('note') <p class="text-sm font-medium text-red-700">{{ $message }}</p> @enderror
+                            @error('note') <p id="booking-note-error" class="text-sm font-medium text-red-700">{{ $message }}</p> @enderror
                         </div>
 
                         @error('confirm')
@@ -183,7 +205,8 @@
                             <p class="text-sm text-stone-600">{{ __('booking_flow.review.guest_hint') }}</p>
                         @endif
 
-                        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                        {{-- Sticky on phones so "Conferma" is always within thumb reach (safe-area aware). --}}
+                        <div class="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t border-stone-200 bg-cream/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:flex-row sm:justify-between sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
                             <x-ui.button variant="ghost" wire:click="goTo('slot')">{{ __('booking_flow.review.back') }}</x-ui.button>
                             <x-ui.button type="submit" size="lg" wire:loading.attr="disabled" wire:target="confirm">{{ __('booking_flow.review.confirm') }}</x-ui.button>
                         </div>

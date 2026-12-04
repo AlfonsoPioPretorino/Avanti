@@ -22,7 +22,7 @@
                                   'block w-full rounded-xl border bg-white px-3.5 py-2.5 text-base text-ink shadow-sm sm:text-sm',
                                   'focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none',
                                   'border-red-600' => $errors->has('description'),
-                                  'border-stone-300' => ! $errors->has('description'),
+                                  'border-stone-500' => ! $errors->has('description'),
                               ])></textarea>
                     <p id="field-description-hint" class="text-sm text-stone-600">{{ __('settings.profile.description_hint') }}</p>
                     @error('description') <p class="text-sm font-medium text-red-700">{{ $message }}</p> @enderror

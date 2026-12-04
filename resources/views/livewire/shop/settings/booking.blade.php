@@ -10,7 +10,7 @@
             <div class="grid gap-6">
                 <label class="flex items-start gap-3">
                     <input type="checkbox" wire:model="auto_confirm" aria-describedby="auto-confirm-hint"
-                           class="mt-0.5 size-5 shrink-0 rounded border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+                           class="mt-0.5 size-5 shrink-0 rounded border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
                     <span>
                         <span class="block text-sm font-medium text-ink">{{ __('settings.booking.auto_confirm') }}</span>
                         <span id="auto-confirm-hint" class="block text-sm text-stone-600">{{ __('settings.booking.auto_confirm_hint') }}</span>

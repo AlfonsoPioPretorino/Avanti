@@ -18,7 +18,7 @@
                         @if (str_starts_with($this->{$network}, 'https://') && ! $errors->has($network))
                             <a href="{{ $this->{$network} }}" target="_blank" rel="noopener noreferrer"
                                class="mt-1 inline-block text-sm font-medium text-brand-700 underline-offset-2 hover:underline">
-                                {{ __('settings.social.open') }} <span class="sr-only">{{ __('settings.social.'.$network) }}</span>
+                                {{ __('settings.social.open') }} <span class="sr-only">{{ __('settings.social.'.$network) }} {{ __('ui.new_tab') }}</span>
                             </a>
                         @endif
                     </div>

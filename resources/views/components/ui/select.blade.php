@@ -42,7 +42,7 @@
                 'focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none',
                 'disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500',
                 'border-red-600' => $error,
-                'border-stone-300' => ! $error,
+                'border-stone-500' => ! $error,
             ]) }}>
         @if ($placeholder !== null)
             <option value="">{{ $placeholder === true ? __('ui.select_placeholder') : $placeholder }}</option>

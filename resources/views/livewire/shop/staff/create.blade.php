@@ -9,12 +9,12 @@
             <fieldset class="flex flex-col gap-3">
                 <legend class="mb-2 text-sm font-medium text-ink">{{ __('staff.create.mode_label') }}</legend>
                 <label class="flex items-start gap-3 text-sm text-ink">
-                    <input type="radio" wire:model.live="mode" value="invite" class="mt-0.5 size-5 border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+                    <input type="radio" wire:model.live="mode" value="invite" class="mt-0.5 size-5 border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
                     <span><span class="font-medium">{{ __('staff.create.mode_invite') }}</span>
                         <span class="block text-stone-600">{{ __('staff.create.mode_invite_help') }}</span></span>
                 </label>
                 <label class="flex items-start gap-3 text-sm text-ink">
-                    <input type="radio" wire:model.live="mode" value="without_login" class="mt-0.5 size-5 border-stone-300 text-accent focus:ring-2 focus:ring-brand-700/30">
+                    <input type="radio" wire:model.live="mode" value="without_login" class="mt-0.5 size-5 border-stone-500 text-accent focus:ring-2 focus:ring-brand-700/30">
                     <span><span class="font-medium">{{ __('staff.create.mode_without_login') }}</span>
                         <span class="block text-stone-600">{{ __('staff.create.mode_without_login_help') }}</span></span>
                 </label>

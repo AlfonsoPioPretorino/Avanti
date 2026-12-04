@@ -18,12 +18,15 @@ return [
         'staff' => 'Con chi',
         'slot' => 'Giorno e ora',
         'review' => 'Conferma',
+        'announce' => 'Passaggio :n di :total: :step',
     ],
 
     'service' => [
         'title' => 'Scegli il servizio',
         'other' => 'Altri servizi',
         'none' => 'Al momento non ci sono servizi prenotabili online.',
+        'none_title' => 'Nessun servizio prenotabile',
+        'none_action' => 'Torna alla pagina del negozio',
     ],
 
     'staff' => [
@@ -31,6 +34,8 @@ return [
         'anyone' => 'Chiunque',
         'anyone_hint' => 'Il primo disponibile all’orario che scegli',
         'none' => 'Al momento nessuno è disponibile online per questo servizio. Prova un altro servizio o contatta il negozio.',
+        'none_title' => 'Nessuno disponibile',
+        'none_action' => 'Scegli un altro servizio',
     ],
 
     'slot' => [
@@ -45,6 +50,9 @@ return [
         'day_full_short' => 'pieno',
         'no_days' => 'Nessun orario libero in questi giorni: prova i giorni successivi.',
         'no_slots' => 'Nessun orario libero in questo giorno. Scegli un altro giorno.',
+        'no_slots_title' => 'Nessun orario disponibile',
+        'try_day' => 'Prova :day',
+        'try_next_days' => 'Vedi i giorni successivi',
     ],
 
     'slots' => [

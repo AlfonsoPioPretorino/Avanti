@@ -24,7 +24,7 @@
                         'required' => true,
                         'checked' => (bool) old('accept_terms'),
                         'label' => new \Illuminate\Support\HtmlString(__('auth.register.accept_terms', [
-                            'link' => '<a href="'.e(route('legal.terms')).'" target="_blank" class="font-semibold text-brand-700 underline">'.e(__('auth.register.terms_link')).'</a>',
+                            'link' => '<a href="'.e(route('legal.terms')).'" target="_blank" rel="noopener" class="font-semibold text-brand-700 underline">'.e(__('auth.register.terms_link')).'<span class="sr-only"> '.e(__('ui.new_tab')).'</span></a>',
                         ])),
                     ])
                     @include('auth.partials.checkbox', [
@@ -32,7 +32,7 @@
                         'required' => true,
                         'checked' => (bool) old('accept_privacy'),
                         'label' => new \Illuminate\Support\HtmlString(__('auth.register.accept_privacy', [
-                            'link' => '<a href="'.e(route('legal.privacy')).'" target="_blank" class="font-semibold text-brand-700 underline">'.e(__('auth.register.privacy_link')).'</a>',
+                            'link' => '<a href="'.e(route('legal.privacy')).'" target="_blank" rel="noopener" class="font-semibold text-brand-700 underline">'.e(__('auth.register.privacy_link')).'<span class="sr-only"> '.e(__('ui.new_tab')).'</span></a>',
                         ])),
                     ])
                     @include('auth.partials.checkbox', [

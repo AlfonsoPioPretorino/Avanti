@@ -5,13 +5,13 @@
         <legend class="mb-1 text-sm font-medium text-ink">{{ __('onboarding.booking.confirm_label') }}</legend>
         <label class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-stone-200">
             <input type="radio" name="auto_confirm" value="1" @checked($auto_confirm) x-on:change="$wire.auto_confirm = true"
-                   class="mt-0.5 size-4 border-stone-300 text-accent focus:ring-brand-700/30">
+                   class="mt-0.5 size-4 border-stone-500 text-accent focus:ring-brand-700/30">
             <span><span class="block text-sm font-medium text-ink">{{ __('onboarding.booking.auto') }}</span>
                 <span class="block text-sm text-stone-600">{{ __('onboarding.booking.auto_hint') }}</span></span>
         </label>
         <label class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-stone-200">
             <input type="radio" name="auto_confirm" value="0" @checked(! $auto_confirm) x-on:change="$wire.auto_confirm = false"
-                   class="mt-0.5 size-4 border-stone-300 text-accent focus:ring-brand-700/30">
+                   class="mt-0.5 size-4 border-stone-500 text-accent focus:ring-brand-700/30">
             <span><span class="block text-sm font-medium text-ink">{{ __('onboarding.booking.manual') }}</span>
                 <span class="block text-sm text-stone-600">{{ __('onboarding.booking.manual_hint') }}</span></span>
         </label>
