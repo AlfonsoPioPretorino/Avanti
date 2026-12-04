@@ -45,8 +45,10 @@ use App\Models\TimeOff;
 use App\Models\User;
 use App\Support\ItalianHolidays;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -66,6 +68,8 @@ use Random\Randomizer;
  * - appointments from Monday of this week to Sunday of next week (shop-local): the past ones
  *   completed / no-show / cancelled, the future ones confirmed, pending or cancelled; customers are the
  *   two demo accounts plus two guests per shop (no account);
+ * - HISTORY_WEEKS weeks of past visits before that (completed / no-show / cancelled), with extra guests who
+ *   are regulars, lapsed or new, so the statistics page (/gestione/{shop}/statistiche) has something to show;
  * - the next national holiday as a closure, and next Wednesday afternoon off for each owner.
  *
  * All logins: `*@demo.avanti.test`, password `password`. All names are invented.
@@ -100,6 +104,36 @@ class DemoSeeder extends Seeder
 
     /** Share of free time that gets booked. */
     private const float BUSY = 0.45;
+
+    /** Weeks of past visits before this week, for the statistics page (60+ days, so lapsed customers exist). */
+    public const int HISTORY_WEEKS = 16;
+
+    /** Share of free time booked in the past weeks (lighter, keeps the seeder fast). */
+    private const float HISTORY_BUSY = 0.25;
+
+    /** Extra guests (no account) who only appear in the past weeks: HISTORY_GUEST_COUNT names from these lists. */
+    private const array HISTORY_FIRST_NAMES = [
+        'Paolo', 'Francesca', 'Stefano', 'Elisa', 'Roberto', 'Valentina', 'Andrea', 'Silvia',
+        'Matteo', 'Federica', 'Simone', 'Alessia', 'Lorenzo', 'Serena', 'Riccardo', 'Giorgia',
+    ];
+
+    private const array HISTORY_LAST_NAMES = [
+        'Ricci', 'Marino', 'Greco', 'Conti', 'Costa', 'Fontana', 'Moretti', 'Barbieri', 'Lombardi', 'Rinaldi', 'Caruso', 'Ferri',
+        'Mancini', 'Leone', 'Longo', 'Gatti', 'Testa', 'Serra', 'Fabbri', 'Villa', 'Cattaneo', 'Mariani', 'Coppola', 'Farina',
+    ];
+
+    private const int HISTORY_GUEST_COUNT = 40;
+
+    /**
+     * Visit profiles of the history guests, cycled: [weight, from week, to week) with weeks counted from the start
+     * of the history (0) to this week (HISTORY_WEEKS = 16). Regulars come often over the whole period, occasional
+     * ones now and then, lapsed ones stop 8+ weeks ago (60+ days), "paused" ones about a month ago, new ones start
+     * in the last 3 weeks.
+     */
+    private const array HISTORY_PROFILES = [
+        [3, 0, 16], [1, 0, 16], [1, 0, 16], [2, 0, 7], [1, 3, 16],
+        [3, 0, 16], [1, 0, 16], [2, 1, 8], [2, 13, 16], [1, 4, 12],
+    ];
 
     private Randomizer $random;
 
@@ -322,8 +356,8 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * Deletes the shop's appointments (and their history), then books Monday of this week → Sunday of
-     * next week (shop-local).
+     * Deletes the shop's appointments (and their history), then books HISTORY_WEEKS weeks of past visits
+     * (for the statistics page) and Monday of this week → Sunday of next week (shop-local).
      *
      * @param  ShopSpec  $spec
      * @param  list<User>  $customerUsers
@@ -337,65 +371,135 @@ class DemoSeeder extends Seeder
         });
 
         $customers = $this->customersFor($shop, $spec, $customerUsers);
-        $ownerMember = $shop->owners()->with('user')->firstOrFail();
-        $owner = $ownerMember->user;
-        $collaboratorEmail = $spec['collaborator']['user'][2].'@'.self::EMAIL_DOMAIN;
+        $owner = $shop->owners()->with('user')->firstOrFail()->user;
         $members = $shop->members()->with('user')->where('is_active', true)->where('is_bookable', true)->orderBy('sort_order')->get();
         $services = $shop->services()->where('is_active', true)->with('staff')->get();
         $closed = $shop->closures()->get()->flatMap(fn ($closure) => self::dateRange($closure->starts_on, $closure->ends_on))->all();
         $now = CarbonImmutable::now();
         $monday = $now->setTimezone($shop->timezone)->startOfWeek();
+        $day = fn (CarbonImmutable $date, float $busy, Closure $pick) => $this->fillDay($shop, $spec, $date, $members, $services, $busy, $pick, $owner, $now);
+
+        $this->bookHistory($shop, $spec, $monday, $customers, $day);
+
         // Demo accounts keep room to book online themselves: at most (limit − 2) upcoming bookings each
         // (desk bookings ignore the limit, so without this the seeder would push them over it).
         $cap = max(0, $shop->booking_settings->maxFutureBookingsPerCustomer - 2);
         $guests = array_values(array_filter($customers, fn (Customer $customer): bool => $customer->user_id === null));
         $upcoming = [];
+        $pick = function (CarbonImmutable $startsAt) use ($customers, $guests, $cap, $now, &$upcoming): Customer {
+            $customer = $customers[$this->random->getInt(0, count($customers) - 1)];
+
+            if ($startsAt->greaterThan($now) && $customer->user_id !== null && $guests !== []) {
+                if (($upcoming[$customer->id] ?? 0) >= $cap) {
+                    return $guests[$this->random->getInt(0, count($guests) - 1)];
+                }
+
+                $upcoming[$customer->id] = ($upcoming[$customer->id] ?? 0) + 1;
+            }
+
+            return $customer;
+        };
 
         for ($offset = 0; $offset < 14; $offset++) {
             $date = $monday->addDays($offset);
 
-            if (in_array($date->format('Y-m-d'), $closed, true)) {
+            if (! in_array($date->format('Y-m-d'), $closed, true)) {
+                $day($date, self::BUSY, $pick);
+            }
+        }
+    }
+
+    /**
+     * Past visits for the statistics page: HISTORY_WEEKS weeks before this week (national holidays skipped),
+     * less busy than the current weeks. Customers follow a profile (HISTORY_PROFILES) so the page has regulars,
+     * lapsed customers (not seen for 60+ days) and new ones; the demo accounts and the shop's two guests
+     * come now and then over the whole period.
+     *
+     * @param  ShopSpec  $spec
+     * @param  list<Customer>  $customers
+     * @param  Closure(CarbonImmutable, float, Closure(CarbonImmutable): Customer): void  $day
+     */
+    private function bookHistory(Shop $shop, array $spec, CarbonImmutable $monday, array $customers, Closure $day): void
+    {
+        $start = $monday->subWeeks(self::HISTORY_WEEKS);
+        $holidays = [];
+        foreach (array_unique([$start->year, $monday->year]) as $year) {
+            foreach (ItalianHolidays::forYear($year) as $holiday) {
+                $holidays[] = $holiday['date']->format('Y-m-d');
+            }
+        }
+
+        $pool = array_map(fn (Customer $customer): array => ['customer' => $customer, 'weight' => 2, 'from' => 0, 'to' => self::HISTORY_WEEKS], $customers);
+
+        foreach ($this->historyGuestsFor($shop) as [$customer, [$weight, $from, $to]]) {
+            $pool[] = ['customer' => $customer, 'weight' => $weight, 'from' => $from, 'to' => $to];
+        }
+
+        for ($date = $start; $date->lessThan($monday); $date = $date->addDay()) {
+            if (in_array($date->format('Y-m-d'), $holidays, true)) {
                 continue;
             }
 
-            foreach ($members as $member) {
-                $isCollaborator = $member->user?->email === $collaboratorEmail;
-                $ranges = ($isCollaborator ? $spec['collaborator']['hours'] : $spec['opening_hours'])[$date->dayOfWeekIso] ?? [];
-                $memberServices = $services->filter(fn (Service $service): bool => $service->staff->contains('id', $member->id))->values();
+            $week = intdiv((int) $start->diffInDays($date), 7);
+            $active = array_values(array_filter($pool, fn (array $entry): bool => $week >= $entry['from'] && $week < $entry['to']));
+            $total = array_sum(array_column($active, 'weight'));
 
-                if ($memberServices->isEmpty()) {
-                    continue;
+            $day($date, self::HISTORY_BUSY, function () use ($active, $total): Customer {
+                $roll = $this->random->getInt(1, $total);
+
+                foreach ($active as $entry) {
+                    $roll -= $entry['weight'];
+
+                    if ($roll <= 0) {
+                        return $entry['customer'];
+                    }
                 }
 
-                foreach ($ranges as [$from, $to]) {
-                    $cursor = LocalDateTime::toUtc($date->format('Y-m-d'), $from, $shop->timezone);
-                    $end = LocalDateTime::toUtc($date->format('Y-m-d'), $to, $shop->timezone);
+                return $active[0]['customer'];
+            });
+        }
+    }
 
-                    while ($cursor->lessThan($end)) {
-                        /** @var Service $service */
-                        $service = $memberServices[$this->random->getInt(0, $memberServices->count() - 1)];
-                        $blockedEnd = $cursor->addMinutes($service->duration_minutes + $service->buffer_after_minutes);
+    /**
+     * Books one local day for every member: walks their working ranges and, with probability $busy, books a
+     * random service they perform for the customer chosen by $pick (given the start), else skips 15–30 min.
+     *
+     * @param  ShopSpec  $spec
+     * @param  Collection<int, ShopMember>  $members
+     * @param  Collection<int, Service>  $services
+     * @param  Closure(CarbonImmutable): Customer  $pick
+     */
+    private function fillDay(Shop $shop, array $spec, CarbonImmutable $date, Collection $members, Collection $services, float $busy, Closure $pick, User $owner, CarbonImmutable $now): void
+    {
+        $collaboratorEmail = $spec['collaborator']['user'][2].'@'.self::EMAIL_DOMAIN;
 
-                        if ($blockedEnd->greaterThan($end)) {
-                            break;
-                        }
+        foreach ($members as $member) {
+            $isCollaborator = $member->user?->email === $collaboratorEmail;
+            $ranges = ($isCollaborator ? $spec['collaborator']['hours'] : $spec['opening_hours'])[$date->dayOfWeekIso] ?? [];
+            $memberServices = $services->filter(fn (Service $service): bool => $service->staff->contains('id', $member->id))->values();
 
-                        if ($this->random->nextFloat() < self::BUSY) {
-                            $customer = $customers[$this->random->getInt(0, count($customers) - 1)];
+            if ($memberServices->isEmpty()) {
+                continue;
+            }
 
-                            if ($cursor->greaterThan($now) && $customer->user_id !== null && $guests !== []) {
-                                if (($upcoming[$customer->id] ?? 0) >= $cap) {
-                                    $customer = $guests[$this->random->getInt(0, count($guests) - 1)];
-                                } else {
-                                    $upcoming[$customer->id] = ($upcoming[$customer->id] ?? 0) + 1;
-                                }
-                            }
+            foreach ($ranges as [$from, $to]) {
+                $cursor = LocalDateTime::toUtc($date->format('Y-m-d'), $from, $shop->timezone);
+                $end = LocalDateTime::toUtc($date->format('Y-m-d'), $to, $shop->timezone);
 
-                            $this->book($shop, $service, $member, $customer, $cursor, $owner, $now);
-                            $cursor = self::roundUpToQuarter($blockedEnd);
-                        } else {
-                            $cursor = $cursor->addMinutes($this->random->getInt(1, 2) * 15);
-                        }
+                while ($cursor->lessThan($end)) {
+                    /** @var Service $service */
+                    $service = $memberServices[$this->random->getInt(0, $memberServices->count() - 1)];
+                    $blockedEnd = $cursor->addMinutes($service->duration_minutes + $service->buffer_after_minutes);
+
+                    if ($blockedEnd->greaterThan($end)) {
+                        break;
+                    }
+
+                    if ($this->random->nextFloat() < $busy) {
+                        $this->book($shop, $service, $member, $pick($cursor), $cursor, $owner, $now);
+                        $cursor = self::roundUpToQuarter($blockedEnd);
+                    } else {
+                        $cursor = $cursor->addMinutes($this->random->getInt(1, 2) * 15);
                     }
                 }
             }
@@ -510,6 +614,32 @@ class DemoSeeder extends Seeder
         }
 
         return $customers;
+    }
+
+    /**
+     * The history-only guests in this shop with their visit profile (created on demand, found by name afterwards).
+     * Guest i = HISTORY_FIRST_NAMES[i mod 16] + HISTORY_LAST_NAMES[5i mod 24]: unique pairs for up to 48 guests.
+     *
+     * @return list<array{0: Customer, 1: array{0: int, 1: int, 2: int}}>
+     */
+    private function historyGuestsFor(Shop $shop): array
+    {
+        $existing = Customer::query()->where('shop_id', $shop->id)->whereNull('user_id')->get()
+            ->keyBy(fn (Customer $customer): string => $customer->first_name.'|'.$customer->last_name);
+        $guests = [];
+
+        for ($i = 0; $i < self::HISTORY_GUEST_COUNT; $i++) {
+            $firstName = self::HISTORY_FIRST_NAMES[$i % count(self::HISTORY_FIRST_NAMES)];
+            $lastName = self::HISTORY_LAST_NAMES[($i * 5) % count(self::HISTORY_LAST_NAMES)];
+
+            $guests[] = [$existing->get($firstName.'|'.$lastName) ?? app(CreateGuestCustomer::class)->handle($shop, [
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'phone' => '333 100 '.(2101 + $i),
+            ]), self::HISTORY_PROFILES[$i % count(self::HISTORY_PROFILES)]];
+        }
+
+        return $guests;
     }
 
     /** A verified demo account (created once, never modified afterwards), with the registration consents. */
