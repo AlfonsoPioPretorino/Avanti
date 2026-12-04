@@ -33,6 +33,7 @@ return [
         'shop' => 'Menu gestione',
         'dashboard' => 'Panoramica',
         'calendar' => 'Calendario',
+        'requests' => 'Richieste',
         'customers' => 'Clienti',
         'services' => 'Servizi',
         'staff' => 'Staff',

@@ -225,6 +225,41 @@ describe('page', function () {
         expect($count())->toBe($withFive);
     });
 
+    it('caps today\'s list and links to the calendar for the rest', function () {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-01-12 06:00', 'UTC'));
+
+        foreach (range(0, ShopDashboardSummary::TODAY_LIMIT + 3) as $i) {
+            dashboardAppointment($this->staff, sprintf('2027-01-12 %02d:00', 7 + $i), service: sprintf('Servizio %02d', $i + 1));
+        }
+
+        $total = ShopDashboardSummary::TODAY_LIMIT + 4;
+        $summary = ShopDashboardSummary::for($this->shop, $this->owner);
+
+        expect($summary->today)->toHaveCount(ShopDashboardSummary::TODAY_LIMIT)
+            ->and($summary->todayCount)->toBe($total)
+            ->and(todayServices($summary)[0])->toBe('Servizio 01');
+
+        $this->actingAs($this->owner->user)->get(route('shop.dashboard', ['shop' => $this->shop]))
+            ->assertOk()
+            ->assertSee('Servizio 08')
+            ->assertDontSee('Servizio 09')
+            ->assertSee(trans_choice('shop.dashboard.today.more', 4, ['count' => 4]))
+            ->assertSee(__('shop.dashboard.today.see_all', ['count' => $total]))
+            ->assertSee(route('shop.calendar.index', ['shop' => $this->shop, 'data' => '2027-01-12']), false);
+    });
+
+    it('does not show the link when every appointment of today fits', function () {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-01-12 06:00', 'UTC'));
+        dashboardAppointment($this->staff, '2027-01-12 09:00');
+
+        $summary = ShopDashboardSummary::for($this->shop, $this->owner);
+
+        expect($summary->todayCount)->toBe(1);
+        $this->actingAs($this->owner->user)->get(route('shop.dashboard', ['shop' => $this->shop]))
+            ->assertOk()
+            ->assertDontSee('data-test="today-more"', false);
+    });
+
     it('links "Nuovo appuntamento" to the calendar when the calendar route exists', function () {
         if (! Route::has('shop.calendar.index')) {
             Route::middleware(['web'])->get('/gestione/{shop}/calendario-test', fn () => 'ok')->name('shop.calendar.index');

@@ -6,6 +6,8 @@ use App\Enums\AppointmentStatus;
 use App\Livewire\Shop\Calendar\AppointmentPanel;
 use App\Livewire\Shop\Calendar\CalendarPage;
 use App\Livewire\Shop\Calendar\ManualBooking;
+use App\Livewire\Shop\Calendar\PendingRequestsList;
+use App\Livewire\Shop\Requests\RequestIndex;
 use App\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Service;
@@ -174,7 +176,25 @@ it('denies calendar Livewire actions on another shop appointments', function (st
 })->with([
     'open detail panel' => [AppointmentPanel::class, 'open', []],
     'drag & drop' => [CalendarPage::class, 'move', ['2027-01-12T10:00', null, true, true]],
+    'banner quick confirm' => [PendingRequestsList::class, 'confirm', []],
+    'requests page confirm' => [RequestIndex::class, 'confirm', []],
+    'requests page reject' => [RequestIndex::class, 'askReject', []],
 ]);
+
+it('never confirms another shop request in the bulk confirmation', function () {
+    $appointmentB = Appointment::factory()
+        ->forMember(ShopMember::factory()->for($this->shopB)->create())
+        ->pending()
+        ->create();
+
+    Livewire::actingAs($this->ownerA)
+        ->test(RequestIndex::class, ['shop' => $this->shopA])
+        ->set('selected', [$appointmentB->ulid])
+        ->call('confirmSelected')
+        ->assertDispatched('toast', type: 'error');
+
+    expect($appointmentB->fresh()->status)->toBe(AppointmentStatus::Pending);
+});
 
 it('denies picking another shop customer in the manual booking', function () {
     $customerB = Customer::factory()->for($this->shopB)->create();

@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -33,6 +34,13 @@ class Dashboard extends Component
         $this->authorize('view', $shop);
 
         $this->shop = $shop;
+    }
+
+    /** A request answered from the banner (PendingRequestsList) changes today's list and the week counts. */
+    #[On('calendar-refresh')]
+    public function refresh(): void
+    {
+        // Re-render only.
     }
 
     public function render(): View

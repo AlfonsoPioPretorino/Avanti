@@ -13,6 +13,8 @@ return [
             'empty_hint' => 'Le prenotazioni online e quelle inserite a mano compariranno qui.',
             'open_calendar' => 'Apri il calendario',
             'with' => 'con :name',
+            'more' => '{1} E un altro appuntamento oggi.|[2,*] E altri :count appuntamenti oggi.',
+            'see_all' => 'Vedi tutti nel calendario (:count)',
         ],
         'next' => [
             'title' => 'Prossimo appuntamento',

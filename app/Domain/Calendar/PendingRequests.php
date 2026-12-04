@@ -11,15 +11,24 @@ use App\Models\Shop;
 use App\Models\ShopMember;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Online booking requests waiting for the shop's answer (shops with manual approval): pending and not
  * started yet, limited to what the member may see (Appointment::visibleTo), soonest first. Shown as the
- * badge on "Calendario" in the shop navigation and as the list on the calendar and the dashboard.
+ * badge on "Richieste" in the shop navigation, as the compact banner on the calendar and the dashboard
+ * and as the paginated page /gestione/{shop}/richieste (App\Livewire\Shop\Requests\RequestIndex).
  */
 final class PendingRequests
 {
+    /** Period filter of the requests page: every future request, today's, or this week's (Monday–Sunday). */
+    public const string PERIOD_ALL = '';
+
+    public const string PERIOD_TODAY = 'oggi';
+
+    public const string PERIOD_WEEK = 'settimana';
+
     private function __construct() {}
 
     /**
@@ -34,6 +43,35 @@ final class PendingRequests
             ->where('appointments.starts_at', '>', ($now ?? CarbonImmutable::now())->utc())
             ->orderBy('appointments.starts_at')
             ->orderBy('appointments.id');
+    }
+
+    /**
+     * query() narrowed to one member and / or a period in the shop timezone (days converted to UTC here).
+     * The member must already be checked against what the viewer may see; visibleTo() still applies.
+     *
+     * @return Builder<Appointment>
+     */
+    public static function filtered(ShopMember $viewer, Shop $shop, ?int $memberId = null, string $period = self::PERIOD_ALL, ?CarbonImmutable $now = null): Builder
+    {
+        $now = ($now ?? CarbonImmutable::now())->utc();
+        $query = self::query($viewer, $now);
+
+        if ($memberId !== null) {
+            $query->where('appointments.shop_member_id', $memberId);
+        }
+
+        $local = $now->setTimezone($shop->timezone);
+        $until = match ($period) {
+            self::PERIOD_TODAY => $local->startOfDay()->addDay(),
+            self::PERIOD_WEEK => $local->startOfWeek(CarbonInterface::MONDAY)->startOfDay()->addWeek(),
+            default => null,
+        };
+
+        if ($until !== null) {
+            $query->where('appointments.starts_at', '<', $until->utc());
+        }
+
+        return $query;
     }
 
     /** Badge count for the signed-in user in $shop; 0 without a usable membership. */
