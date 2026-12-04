@@ -7,9 +7,14 @@ use App\Livewire\Shop\Calendar\AppointmentPanel;
 use App\Livewire\Shop\Calendar\CalendarPage;
 use App\Livewire\Shop\Calendar\ManualBooking;
 use App\Livewire\Shop\Calendar\PendingRequestsList;
+use App\Livewire\Shop\Inventory\NewSale;
+use App\Livewire\Shop\Inventory\ShowSale;
 use App\Livewire\Shop\Requests\RequestIndex;
 use App\Models\Appointment;
 use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\Shop;
@@ -50,6 +55,9 @@ function shopRouteParameterResolvers(): array
         'format' => fn (Shop $shop): string => 'png',
         // Phase 3.
         'customer' => fn (Shop $shop): string => (string) Customer::factory()->for($shop)->create()->getRouteKey(),
+        // Inventory (roadmap "Later" 2).
+        'product' => fn (Shop $shop): string => (string) Product::factory()->for($shop)->create()->getRouteKey(),
+        'sale' => fn (Shop $shop): string => (string) Sale::factory()->for($shop)->create()->getRouteKey(),
     ];
 }
 
@@ -203,4 +211,47 @@ it('denies picking another shop customer in the manual booking', function () {
         ->test(ManualBooking::class, ['shop' => $this->shopA])
         ->call('selectCustomer', $customerB->ulid)
         ->assertNotFound();
+});
+
+describe('inventory Livewire actions', function () {
+    it('denies picking another shop customer in a new sale', function () {
+        $customerB = Customer::factory()->for($this->shopB)->create();
+
+        Livewire::actingAs($this->ownerA)
+            ->test(NewSale::class, ['shop' => $this->shopA])
+            ->call('selectCustomer', $customerB->ulid)
+            ->assertNotFound();
+    });
+
+    it('never sells another shop product, customer or appointment', function () {
+        $productB = Product::factory()->for($this->shopB)->withStock(5)->create();
+        $productA = Product::factory()->for($this->shopA)->withStock(5)->create();
+        $appointmentB = Appointment::factory()->forMember(ShopMember::factory()->for($this->shopB)->create())->create();
+
+        Livewire::actingAs($this->ownerA)
+            ->test(NewSale::class, ['shop' => $this->shopA])
+            ->set('lines', [['product' => $productB->ulid, 'quantity' => 1]])
+            ->call('save')
+            ->assertHasErrors('lines.0.product')
+            ->set('lines', [['product' => $productA->ulid, 'quantity' => 1]])
+            ->set('appointment', $appointmentB->ulid)
+            ->call('save')
+            ->assertHasErrors('appointment');
+
+        expect($productB->fresh()->stock_quantity)->toBe(5)
+            ->and($productA->fresh()->stock_quantity)->toBe(5)
+            ->and(Sale::query()->withoutGlobalScopes()->count())->toBe(0);
+    });
+
+    it('denies returning a line of another shop sale', function () {
+        $saleA = Sale::factory()->for($this->shopA)->create();
+        $itemB = SaleItem::factory()->for(Sale::factory()->for($this->shopB))->create(['quantity' => 2]);
+
+        Livewire::actingAs($this->ownerA)
+            ->test(ShowSale::class, ['shop' => $this->shopA, 'sale' => $saleA])
+            ->call('startReturn', $itemB->id)
+            ->assertNotFound();
+
+        expect($itemB->fresh()->returned_quantity)->toBe(0);
+    });
 });

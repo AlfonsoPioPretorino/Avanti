@@ -26,6 +26,8 @@
 
     @include('livewire.shop.partials.dashboard-agenda', ['summary' => $summary, 'shop' => $shop])
 
+    @include('livewire.shop.inventory.partials.low-stock-alert', ['lowStock' => $lowStock, 'shop' => $shop, 'linkProducts' => $linkProducts])
+
     @if ($checklist)
         <x-ui.card>
             <x-slot:header class="flex items-center justify-between gap-3">

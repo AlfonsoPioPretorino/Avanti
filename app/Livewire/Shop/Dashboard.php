@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Livewire\Shop;
 
 use App\Domain\Dashboard\ShopDashboardSummary;
+use App\Domain\Inventory\LowStock;
 use App\Domain\Onboarding\OnboardingChecklist;
 use App\Domain\Shop\PublicUrl;
 use App\Livewire\Shop\Concerns\ResolvesCurrentMembership;
+use App\Models\Product;
 use App\Models\Shop;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -54,6 +56,9 @@ class Dashboard extends Component
             'checklist' => $isOwner && ! $published ? OnboardingChecklist::for($this->shop) : null,
             'publicUrl' => PublicUrl::for($this->shop),
             'summary' => ShopDashboardSummary::for($this->shop, $this->currentMembership()),
+            // Inventory alert (empty when the shop has no inventory feature or nothing is low).
+            'lowStock' => LowStock::for($this->shop),
+            'linkProducts' => Gate::allows('create', [Product::class, $this->shop]),
         ])->layoutData([
             'title' => __('shop.dashboard.title'),
             'shopName' => $this->shop->name,

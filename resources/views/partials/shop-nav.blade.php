@@ -9,6 +9,10 @@
         ['route' => 'shop.requests.index', 'match' => 'shop.requests.*', 'icon' => 'inbox', 'label' => __('ui.nav.requests'), 'count' => $pendingCount ?? 0, 'countLabel' => 'calendar.pending.nav_badge', 'countEvent' => 'pending-requests-count'],
         ['route' => 'shop.customers.index', 'match' => 'shop.customers.*', 'icon' => 'users', 'label' => __('ui.nav.customers')],
         ['route' => 'shop.services.index', 'match' => 'shop.services.*', 'icon' => 'list', 'label' => __('ui.nav.services')],
+        // Inventory & sales: only for shops whose plan includes it (per-shop feature switch, see Features).
+        ...($currentShop !== null && \App\Domain\Features\Features::for($currentShop)->enabled(\App\Domain\Features\Features::INVENTORY)
+            ? [['route' => 'shop.inventory.index', 'match' => ['shop.inventory.*', 'shop.sales.*'], 'icon' => 'box', 'label' => __('inventory.nav')]]
+            : []),
         ['route' => 'shop.staff.index', 'match' => 'shop.staff.*', 'icon' => 'badge', 'label' => __('ui.nav.staff')],
         ['route' => 'shop.hours.index', 'match' => ['shop.hours.*', 'shop.closures.*'], 'icon' => 'clock', 'label' => __('ui.nav.hours')],
         // Settings pages are owner-only; other members land on the QR code page (any member may use it).
