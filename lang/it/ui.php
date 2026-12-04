@@ -14,6 +14,9 @@ return [
     'logo_home' => 'Avanti, vai alla home',
     'new_tab' => '(si apre in una nuova scheda)',
     'scrollable_table' => 'Tabella scorrevole: :label',
+    'avatar' => [
+        'alt' => 'Foto di :name',
+    ],
 
     'home_page' => [
         'tagline' => 'Prenota il tuo appuntamento dal barbiere, dal parrucchiere e non solo. In pochi secondi.',
@@ -30,6 +33,7 @@ return [
         'shop' => 'Menu gestione',
         'dashboard' => 'Panoramica',
         'calendar' => 'Calendario',
+        'requests' => 'Richieste',
         'customers' => 'Clienti',
         'services' => 'Servizi',
         'staff' => 'Staff',

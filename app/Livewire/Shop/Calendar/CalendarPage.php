@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Shop\Calendar;
 
 use App\Domain\Calendar\BookingOutcome;
+use App\Domain\Calendar\CalendarBlocks;
 use App\Domain\Calendar\CalendarFeed;
 use App\Domain\Calendar\CalendarHours;
 use App\Domain\Calendar\ShopBooking;
@@ -17,6 +18,7 @@ use App\Models\Shop;
 use App\Models\ShopMember;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -58,6 +60,12 @@ class CalendarPage extends Component
         if (request()->boolean('nuovo')) {
             $this->dispatch('open-manual-booking');
         }
+
+        // `?appuntamento={ulid}` opens that appointment (links from the pending requests on the dashboard);
+        // the panel authorises it like any other open.
+        if (is_string($ulid = request()->query('appuntamento')) && Str::isUlid($ulid)) {
+            $this->dispatch('open-appointment', ulid: Str::lower($ulid));
+        }
     }
 
     public function updatedMember(): void
@@ -84,6 +92,25 @@ class CalendarPage extends Component
         $viewer = $this->viewer();
 
         return $feed->events($this->shop, $viewer, $fromUtc, $toUtc, $this->selectedMember($viewer)?->id, $this->showCancelled);
+    }
+
+    /**
+     * Background event source: closures, and time off when one member is shown (CalendarBlocks).
+     *
+     * @return list<array<string, mixed>>
+     */
+    #[Renderless]
+    public function blocks(string $start, string $end, CalendarBlocks $blocks): array
+    {
+        Gate::authorize('viewAny', [Appointment::class, $this->shop]);
+
+        try {
+            [$fromUtc, $toUtc] = WallClock::dayRange($start, $end, $this->shop->timezone);
+        } catch (InvalidArgumentException) {
+            abort(422);
+        }
+
+        return $blocks->events($this->shop, $this->selectedMember($this->viewer()), $start, $end, $fromUtc, $toUtc);
     }
 
     /**
@@ -151,6 +178,14 @@ class CalendarPage extends Component
                     'next' => __('calendar.views.next'),
                     'todayHint' => __('calendar.views.today_hint'),
                     'viewHint' => __('calendar.views.view_hint', ['view' => '$0']),
+                    'fullView' => __('calendar.views.full_view'),
+                    'fullViewHint' => __('calendar.views.full_view_hint'),
+                    'exitFullView' => __('calendar.views.exit_full_view'),
+                    'exitFullViewHint' => __('calendar.views.exit_full_view_hint'),
+                    'tooltipHint' => __('calendar.views.tooltip_hint'),
+                    'moreHint' => trans_choice('calendar.views.more_hint', 2, ['count' => '$0']),
+                    'moreHintOne' => trans_choice('calendar.views.more_hint', 1),
+                    'close' => __('calendar.views.close'),
                     'error' => __('booking.errors.slot_unavailable'),
                 ],
                 // `?data=2027-01-12` opens the calendar on that day (links from the dashboard).

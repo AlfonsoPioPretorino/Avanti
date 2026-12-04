@@ -49,7 +49,100 @@ const toMinutes = (time) => {
     return h * 60 + m;
 };
 
+/** Background event greying the part of today that has already passed (past days are styled by CSS). */
+const elapsedToday = (timezone) => (info, success) => {
+    const now = shopNow(timezone).slice(0, 16);
+    const today = now.slice(0, 10);
+    const visible = today >= toLocalDate(info.start) && today < toLocalDate(info.end);
+
+    success(visible ? [{ start: `${today}T00:00`, end: now, display: 'background', classNames: ['avanti-elapsed'] }] : []);
+};
+
+/** "2027-03-28T10:30" → "28/03/2027" / "10:30". */
+const wallDate = (wall) => wall.slice(0, 10).split('-').reverse().join('/');
+const wallTime = (wall) => wall.slice(11, 16);
+
+/**
+ * Hover card with every detail of an appointment, whatever the size of its card (cards show fewer lines
+ * when they are short). Mouse hover and keyboard focus; not on touch screens, where a tap opens the panel.
+ * Visual only (aria-hidden): each card's aria-label already reads out the same details.
+ */
+function createTooltip(labels) {
+    const el = document.createElement('div');
+    el.className = 'avanti-tooltip';
+    el.setAttribute('aria-hidden', 'true');
+    el.hidden = true;
+    document.body.append(el);
+
+    const line = (className, text) => {
+        const node = document.createElement('div');
+        node.className = className;
+        node.textContent = text;
+        return node;
+    };
+
+    const show = (event, anchor) => {
+        if (!event.start || event.display === 'background') return;
+        const p = event.extendedProps;
+        const start = toWallClock(event.start);
+        const end = event.end ? toWallClock(event.end) : null;
+
+        const status = document.createElement('div');
+        status.className = `avanti-tooltip-status avanti-status-${String(p.status ?? '').startsWith('cancelled') ? 'cancelled' : p.status}`;
+        const dot = document.createElement('span');
+        dot.className = 'avanti-event-dot';
+        status.append(dot, document.createTextNode(p.statusLabel ?? ''));
+
+        el.replaceChildren(
+            line('avanti-tooltip-when', `${wallDate(start)} · ${wallTime(start)}${end ? `–${wallTime(end)}` : ''}`),
+            line('avanti-tooltip-title', event.title),
+            ...(p.service || p.member ? [line('avanti-tooltip-meta', [p.service, p.member].filter(Boolean).join(' · '))] : []),
+            status,
+            line('avanti-tooltip-hint', labels.tooltipHint),
+        );
+        el.hidden = false;
+
+        // Beside the card (right, else left), top-aligned, kept inside the viewport.
+        const rect = anchor.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        const gap = 8;
+        const left = rect.right + gap + box.width <= window.innerWidth - gap
+            ? rect.right + gap
+            : Math.max(gap, rect.left - gap - box.width);
+        const top = Math.min(Math.max(gap, rect.top), window.innerHeight - box.height - gap);
+        el.style.left = `${Math.round(left)}px`;
+        el.style.top = `${Math.round(top)}px`;
+    };
+
+    const hide = () => {
+        el.hidden = true;
+    };
+
+    window.addEventListener('scroll', hide, { passive: true, capture: true });
+
+    return {
+        show,
+        hide,
+        destroy: () => {
+            window.removeEventListener('scroll', hide, { capture: true });
+            el.remove();
+        },
+    };
+}
+
+const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 function eventContent(arg) {
+    // Closures and time off (background events): just their label.
+    if (arg.event.display === 'background') {
+        if (!arg.event.title) return { domNodes: [] };
+        const label = document.createElement('span');
+        label.className = 'avanti-block-label';
+        label.textContent = arg.event.title;
+        label.title = arg.event.title;
+        return { domNodes: [label] };
+    }
+
     const props = arg.event.extendedProps;
     const body = document.createElement('div');
     body.className = 'avanti-event-body';
@@ -60,12 +153,21 @@ function eventContent(arg) {
         const time = document.createElement('span');
         time.className = 'avanti-event-time';
         time.textContent = arg.timeText;
-        head.append(time);
+        // One-line cards show only the start: the card's height on the grid already says how long it is.
+        const start = document.createElement('span');
+        start.className = 'avanti-event-start';
+        start.textContent = arg.timeText.split(' - ')[0];
+        head.append(time, start);
     }
     const badge = document.createElement('span');
     badge.className = 'avanti-event-badge';
     badge.textContent = props.statusLabel;
-    head.append(badge);
+    // Narrow cards show a coloured dot instead of a truncated label (the full status is in the aria-label).
+    const dot = document.createElement('span');
+    dot.className = 'avanti-event-dot';
+    dot.title = props.statusLabel;
+    dot.setAttribute('aria-hidden', 'true');
+    head.append(badge, dot);
 
     const title = document.createElement('div');
     title.className = 'avanti-event-title';
@@ -82,13 +184,22 @@ function eventContent(arg) {
 
 /**
  * @param {HTMLElement} el
- * @param {{timezone: string, initialDate: ?string, businessHours: Array, slotMinTime: string, slotMaxTime: string, labels: Object}} config
- * @param {{fetch: Function, open: Function, create: Function, move: Function}} handlers
+ * @param {{timezone: string, initialDate: ?string, full: boolean, businessHours: Array, slotMinTime: string, slotMaxTime: string, labels: Object}} config
+ * @param {{fetch: Function, fetchBlocks: Function, open: Function, create: Function, move: Function, toggleFull: Function}} handlers
  */
 export function createCalendar(el, config, handlers) {
     const labels = config.labels;
     let hours = { slotMinTime: config.slotMinTime, slotMaxTime: config.slotMaxTime };
     const narrow = window.matchMedia('(max-width: 639px)').matches;
+    let full = Boolean(config.full);
+    const tooltip = createTooltip(labels);
+    const fullButton = () => ({
+        fullView: {
+            text: full ? labels.exitFullView : labels.fullView,
+            hint: full ? labels.exitFullViewHint : labels.fullViewHint,
+            click: () => handlers.toggleFull(),
+        },
+    });
 
     const calendar = new Calendar(el, {
         plugins: [timeGridPlugin, listPlugin, interactionPlugin],
@@ -99,17 +210,25 @@ export function createCalendar(el, config, handlers) {
         initialView: narrow ? 'timeGridDay' : 'timeGridWeek',
         initialDate: config.initialDate ?? undefined,
         headerToolbar: narrow
-            ? { left: 'prev,next', center: 'title', right: 'today' }
-            : { left: 'prev,next today', center: 'title', right: 'timeGridDay,timeGridWeek,listMonth' },
+            ? { left: 'prev,next', center: 'title', right: 'today fullView' }
+            : { left: 'prev,next today', center: 'title', right: 'fullView timeGridDay,timeGridWeek,listMonth' },
+        customButtons: fullButton(),
         footerToolbar: narrow ? { center: 'timeGridDay,timeGridWeek,listMonth' } : false,
         buttonText: { today: labels.today },
         // FullCalendar's Italian locale has no button hints: without these the icon-only prev/next
         // buttons would be announced in English.
         buttonHints: { prev: labels.previous, next: labels.next, today: labels.todayHint },
         viewHint: labels.viewHint,
+        closeHint: labels.close,
+        // Crowded time slots (e.g. many pending requests at once): cards sit side by side instead of
+        // covering each other, at most `eventMaxStack` per slot; the rest goes behind a "+N" link that
+        // opens a scrollable popover with the hidden appointments.
+        slotEventOverlap: false,
+        moreLinkClick: 'popover',
+        moreLinkHint: (count) => (count === 1 ? labels.moreHintOne : labels.moreHint.replace('$0', String(count))),
         views: {
-            timeGridDay: { buttonText: labels.day },
-            timeGridWeek: { buttonText: labels.week },
+            timeGridDay: { buttonText: labels.day, eventMaxStack: narrow ? 2 : 4 },
+            timeGridWeek: { buttonText: labels.week, eventMaxStack: 2 },
             listMonth: { buttonText: labels.month },
         },
         noEventsContent: labels.empty,
@@ -126,16 +245,41 @@ export function createCalendar(el, config, handlers) {
         editable: true,
         eventInteractive: true,
         eventContent,
+        // Appointments that are over are faded, like the past days behind them.
+        eventClassNames: (arg) => (arg.event.display !== 'background' && arg.event.end && toWallClock(arg.event.end) <= shopNow(config.timezone).slice(0, 16) ? ['avanti-event-past'] : []),
         eventDidMount: (arg) => {
+            if (arg.event.display === 'background') return;
             const p = arg.event.extendedProps;
             // dd/MM/yyyy HH:mm, as everywhere else in the UI.
             const time = arg.event.start ? toWallClock(arg.event.start).replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3/$2/$1 ') : '';
             arg.el.setAttribute('aria-label', [time, arg.event.title, p.service, p.member, p.statusLabel].filter(Boolean).join(', '));
             arg.el.style.setProperty('--event-color', p.color);
+            // Keyboard users get the same hover card while a card has focus.
+            arg.el.addEventListener('focus', () => tooltip.show(arg.event, arg.el));
+            arg.el.addEventListener('blur', () => tooltip.hide());
         },
-        events: (info, success, failure) => {
-            handlers.fetch(toLocalDate(info.start), toLocalDate(info.end)).then(success, failure);
+        eventMouseEnter: (info) => {
+            if (canHover()) tooltip.show(info.event, info.el);
         },
+        eventMouseLeave: () => tooltip.hide(),
+        eventDragStart: () => tooltip.hide(),
+        eventResizeStart: () => tooltip.hide(),
+        eventSources: [
+            {
+                id: 'appointments',
+                events: (info, success, failure) => {
+                    handlers.fetch(toLocalDate(info.start), toLocalDate(info.end)).then(success, failure);
+                },
+            },
+            {
+                // Closures and time off (CalendarBlocks), drawn behind the appointments.
+                id: 'blocks',
+                events: (info, success, failure) => {
+                    handlers.fetchBlocks(toLocalDate(info.start), toLocalDate(info.end)).then(success, failure);
+                },
+            },
+            { id: 'elapsed', events: elapsedToday(config.timezone) },
+        ],
         // Appointments booked outside the usual hours (manual override) must stay visible.
         eventsSet: (events) => {
             if (!calendar.view.type.startsWith('timeGrid')) {
@@ -144,7 +288,7 @@ export function createCalendar(el, config, handlers) {
             let min = toMinutes(hours.slotMinTime);
             let max = toMinutes(hours.slotMaxTime);
             for (const event of events) {
-                if (!event.start || !event.end) continue;
+                if (!event.start || !event.end || event.display === 'background') continue;
                 min = Math.min(min, Math.floor(timeOfDay(event.start) / 60) * 60);
                 const end = toLocalDate(event.end) !== toLocalDate(event.start) ? 24 * 60 : timeOfDay(event.end);
                 max = Math.max(max, Math.ceil(end / 60) * 60);
@@ -162,6 +306,7 @@ export function createCalendar(el, config, handlers) {
         },
         eventClick: (info) => {
             info.jsEvent.preventDefault();
+            tooltip.hide();
             handlers.open(info.event.id);
         },
         eventDrop: (info) => handlers.move(info, false),
@@ -170,9 +315,17 @@ export function createCalendar(el, config, handlers) {
 
     calendar.render();
 
+    // Keep the greyed-out part of today in step with the clock.
+    const tick = window.setInterval(() => calendar.getEventSourceById('elapsed')?.refetch(), 5 * 60 * 1000);
+
     return {
         calendar,
-        refetch: () => calendar.refetchEvents(),
+        refetch: () => calendar.getEventSourceById('appointments')?.refetch(),
+        setFull: (value) => {
+            full = value;
+            calendar.setOption('customButtons', fullButton());
+            calendar.updateSize();
+        },
         setHours: (detail) => {
             hours = { slotMinTime: detail.slotMinTime, slotMaxTime: detail.slotMaxTime };
             calendar.setOption('businessHours', detail.businessHours);
@@ -180,6 +333,10 @@ export function createCalendar(el, config, handlers) {
             calendar.setOption('slotMaxTime', detail.slotMaxTime);
             calendar.refetchEvents();
         },
-        destroy: () => calendar.destroy(),
+        destroy: () => {
+            window.clearInterval(tick);
+            tooltip.destroy();
+            calendar.destroy();
+        },
     };
 }

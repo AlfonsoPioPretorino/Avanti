@@ -203,6 +203,8 @@ it('returns 404 for another shop appointment in every action', function (string 
     'status' => ['changeStatus', ['completed']],
     'cancel' => ['cancel', []],
     'reschedule' => ['reschedule', []],
+    'edit' => ['startEdit', []],
+    'cancel step' => ['startCancel', []],
 ]);
 
 it('rejects a reschedule target member from another shop', function () {
@@ -231,4 +233,41 @@ it('rejects unknown status actions', function () {
         ->call('open', $this->appointment->ulid)
         ->call('changeStatus', 'cancelled_by_shop')
         ->assertStatus(422);
+});
+
+it('shows one action bar with edit and cancel instead of inline forms', function () {
+    Livewire::actingAs($this->owner)->test(AppointmentPanel::class, ['shop' => $this->shop])
+        ->call('open', $this->appointment->ulid)
+        ->assertSet('mode', AppointmentPanel::MODE_VIEW)
+        ->assertSeeHtml(['wire:click="startEdit"', 'wire:click="startCancel"'])
+        ->assertDontSee([__('calendar.panel.reschedule_submit'), __('calendar.panel.cancel_keep')])
+        ->assertDontSeeHtml('wire:confirm');
+});
+
+it('forbids the edit and cancel steps to members who cannot update the appointment', function (string $method) {
+    Livewire::actingAs($this->viewer)->test(AppointmentPanel::class, ['shop' => $this->shop])
+        ->call('open', $this->appointment->ulid)
+        ->assertDontSeeHtml(['wire:click="startEdit"', 'wire:click="startCancel"'])
+        ->call($method)
+        ->assertForbidden();
+})->with(['startEdit', 'startCancel']);
+
+it('refuses the edit and cancel steps on finished appointments', function (string $method) {
+    $done = Appointment::factory()->forMember($this->ownerMember)->status(AppointmentStatus::Completed)->at('2027-01-09 08:00:00')->create();
+
+    Livewire::actingAs($this->owner)->test(AppointmentPanel::class, ['shop' => $this->shop])
+        ->call('open', $done->ulid)
+        ->assertDontSeeHtml(['wire:click="startEdit"', 'wire:click="startCancel"'])
+        ->call($method)
+        ->assertStatus(422);
+})->with(['startEdit', 'startCancel']);
+
+it('lists only members the user may reassign to in the edit form', function () {
+    $own = Appointment::factory()->forMember($this->staffMember)->at('2027-01-12 14:00:00')->create();
+
+    Livewire::actingAs($this->staff)->test(AppointmentPanel::class, ['shop' => $this->shop])
+        ->call('open', $own->ulid)
+        ->call('startEdit')
+        ->assertSee('Marco')
+        ->assertDontSee('Titolare');
 });

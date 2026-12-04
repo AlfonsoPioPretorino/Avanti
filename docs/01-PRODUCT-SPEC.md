@@ -110,7 +110,14 @@ Steps: business basics (name, category, description) → address & contacts → 
 Optional Italian business fields: Ragione sociale, Partita IVA, Codice Fiscale, PEC, Codice SDI (validated format).
 
 ### 4.7 Shop dashboard
-- **Home:** today's appointments, next appointment, counts for the week, quick "Nuovo appuntamento".
+- **Home:** today's appointments (first 8, then "Vedi tutti nel calendario"), next appointment, counts for the
+  week, quick "Nuovo appuntamento".
+- **Requests to confirm** (shops with manual approval): compact banner on the home and the calendar (first 3
+  requests with a quick "Conferma", "Vedi tutte (N)", collapsible when longer, state remembered on the device) and
+  a page "Richieste da confermare" `/gestione/{shop}/richieste` in the navigation with the count as badge:
+  20 per page, soonest first, filters member / period (all, today, this week), per row "Conferma" and "Rifiuta"
+  (= cancelled by the shop, optional reason sent to the customer), "Conferma selezionate" for the ticked rows
+  of the page (each checked and confirmed on its own, one summary message). Lists never load unbounded rows.
 - **Calendar:** day and week views (month = list view), per staff column or combined; drag & drop to move,
   resize to change duration; click empty slot → manual booking; colour by status.
   Library: FullCalendar (free/standard plugins only; resource view needs premium → implement per-staff via filter

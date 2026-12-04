@@ -19,6 +19,18 @@ return [
         'saved' => 'Profilo aggiornato.',
     ],
 
+    'avatar' => [
+        'title' => 'Foto profilo',
+        'hint' => 'Una foto quadrata in cui si vede bene il viso. JPG, PNG o WebP, massimo 5 MB.',
+        'choose' => 'Scegli una foto',
+        'replace' => 'Cambia foto',
+        'remove' => 'Rimuovi foto',
+        'uploading' => 'Caricamento della foto…',
+        'saved' => 'Foto profilo aggiornata.',
+        'removed' => 'Foto profilo rimossa.',
+        'staff_hint' => 'Se lavori in un negozio su Avanti, i clienti vedono questa foto quando prenotano con te, a meno che il titolare non ne abbia caricata un\'altra.',
+    ],
+
     'password' => [
         'title' => 'Cambia password',
         'intro' => 'Per sicurezza, inserisci prima la password attuale.',

@@ -130,11 +130,7 @@
                             <li wire:key="member-{{ $option->id }}">
                                 <button type="button" wire:click="chooseMember({{ $option->id }})"
                                         class="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm ring-1 ring-stone-200 transition hover:ring-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
-                                    @if ($option->photo_path)
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($option->photo_path) }}" alt="" class="size-10 rounded-full object-cover">
-                                    @else
-                                        <span class="grid size-10 place-items-center rounded-full bg-brand-50 font-semibold text-brand-700" aria-hidden="true">{{ mb_substr($option->display_name, 0, 1) }}</span>
-                                    @endif
+                                    <x-ui.avatar :member="$option" tone="brand" decorative />
                                     <span class="font-semibold">{{ $option->display_name }}</span>
                                 </button>
                             </li>

@@ -30,6 +30,7 @@ Category ─< Shop
 | email | string unique | |
 | email_verified_at | datetime null | |
 | phone | string(20) null | E.164 |
+| avatar_path | string null | profile picture on the `public` disk (`avatars/{random}.webp`, 512×512); not fillable, set by `UpdateAvatar`; cleared + file deleted on GDPR deletion |
 | password | string | |
 | is_super_admin | bool default false | |
 | locale | string(5) default `it` | |
@@ -74,7 +75,7 @@ Seed: Barbiere, Parrucchiere, Centro estetico, Unghie, Medico, Dentista, Fisiote
 
 ### shop_members 🏷
 `shop_id`, `user_id` null (null = staff without login), `display_name`, `role` enum(`owner`,`staff`),
-`permissions` json (list of StaffPermission), `photo_path` null, `calendar_color` char(7),
+`permissions` json (list of StaffPermission), `photo_path` null (set by the owner; when null the linked user's `avatar_path` is shown), `calendar_color` char(7),
 `is_bookable` bool default true, `is_active` bool, `sort_order`, `invited_email` null, `invitation_token` null,
 `invitation_accepted_at` null. Unique (`shop_id`,`user_id`).
 
@@ -142,7 +143,8 @@ Indexes: (`shop_member_id`,`blocked_starts_at`,`blocked_ends_at`), (`shop_id`,`s
 
 ### appointment_status_changes 🏷
 `shop_id`, `appointment_id`, `from_status` null, `to_status`, `changed_by_user_id` null, `reason` null,
-`old_starts_at`/`new_starts_at` null (reschedules), `created_at`.
+`old_starts_at`/`new_starts_at` null (reschedules), `old_shop_member_id`/`new_shop_member_id` null (FK
+`shop_members`, null on delete; set only when a reschedule changed the member), `created_at`.
 
 ### shop_photos 🏷
 `shop_id`, `path`, `caption` null, `sort_order`. Max 10 per shop (MVP).

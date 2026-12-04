@@ -11,6 +11,7 @@ use Carbon\CarbonInterface;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -25,6 +26,11 @@ class UsersTable
             ->modifyQueryUsing(fn (Builder $query) => $query->withCount(['memberships' => fn (Builder $members) => $members->where('is_active', true)]))
             ->defaultSort('created_at', 'desc')
             ->columns([
+                ImageColumn::make('avatar_path')
+                    ->label(__('admin.users.fields.avatar'))
+                    ->disk('public')
+                    ->circular()
+                    ->imageSize(32),
                 TextColumn::make('full_name')
                     ->label(__('admin.users.fields.name'))
                     ->description(fn (User $record): string => $record->email)

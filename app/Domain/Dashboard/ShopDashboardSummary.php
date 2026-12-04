@@ -19,12 +19,17 @@ use Illuminate\Support\Collection;
  * "Today" and "this week" (Monday–Sunday) are days in the shop timezone; they are converted to UTC
  * ranges [start, end) once, here, and compared with `starts_at` (UTC). An appointment at 23:30 local
  * belongs to that local day even though it is already the next day in UTC (or vice versa).
- * Three queries in total, relations eager-loaded.
+ * Today's list is capped at TODAY_LIMIT rows with a separate count ($todayCount), so a busy day never
+ * loads an unbounded collection. Three or four queries in total (the count only when the list is full), relations eager-loaded.
  */
 final readonly class ShopDashboardSummary
 {
+    /** Rows of today's list on the dashboard; the rest is in the calendar. */
+    public const int TODAY_LIMIT = 8;
+
     /**
-     * @param  Collection<int, Appointment>  $today  active, completed and no-show, by start time
+     * @param  Collection<int, Appointment>  $today  active, completed and no-show, by start time (at most TODAY_LIMIT)
+     * @param  int  $todayCount  all of today's appointments of those statuses
      * @param  array{booked: int, pending: int, cancelled: int, no_show: int}  $week
      */
     private function __construct(
@@ -32,6 +37,7 @@ final readonly class ShopDashboardSummary
         public CarbonImmutable $weekStart,
         public CarbonImmutable $weekEnd,
         public Collection $today,
+        public int $todayCount,
         public ?Appointment $next,
         public array $week,
     ) {}
@@ -47,15 +53,20 @@ final readonly class ShopDashboardSummary
         $weekStart = $local->startOfWeek(CarbonInterface::MONDAY)->startOfDay();
         $weekEnd = $weekStart->addWeek();
 
-        $today = Appointment::query()
+        $todayQuery = Appointment::query()
             ->visibleTo($membership)
             ->where('starts_at', '>=', $dayStart->utc())
             ->where('starts_at', '<', $dayEnd->utc())
-            ->whereIn('status', [...AppointmentStatus::activeValues(), AppointmentStatus::Completed->value, AppointmentStatus::NoShow->value])
+            ->whereIn('status', [...AppointmentStatus::activeValues(), AppointmentStatus::Completed->value, AppointmentStatus::NoShow->value]);
+
+        $today = (clone $todayQuery)
             ->with(['customer:id,shop_id,ulid,first_name,last_name,deleted_at', 'member:id,shop_id,display_name,calendar_color'])
             ->orderBy('starts_at')
             ->orderBy('id')
+            ->limit(self::TODAY_LIMIT)
             ->get();
+
+        $todayCount = $today->count() < self::TODAY_LIMIT ? $today->count() : (clone $todayQuery)->count();
 
         $next = Appointment::query()
             ->visibleTo($membership)
@@ -71,6 +82,7 @@ final readonly class ShopDashboardSummary
             weekStart: $weekStart,
             weekEnd: $weekEnd->subDay(),
             today: $today,
+            todayCount: $todayCount,
             next: $next,
             week: self::weekCounts($membership, $weekStart->utc(), $weekEnd->utc()),
         );

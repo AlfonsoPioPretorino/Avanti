@@ -75,6 +75,15 @@
                 @endforeach
             </ul>
         @endif
+
+        @if ($summary->todayCount > $summary->today->count() && Route::has('shop.calendar.index'))
+            <x-slot:footer class="flex flex-wrap items-center justify-between gap-3 text-sm text-stone-600" data-test="today-more">
+                <span>{{ trans_choice('shop.dashboard.today.more', $summary->todayCount - $summary->today->count(), ['count' => $summary->todayCount - $summary->today->count()]) }}</span>
+                <x-ui.button size="sm" variant="secondary" :href="route('shop.calendar.index', ['shop' => $shop, 'data' => $summary->day->format('Y-m-d')])">
+                    {{ __('shop.dashboard.today.see_all', ['count' => $summary->todayCount]) }}
+                </x-ui.button>
+            </x-slot:footer>
+        @endif
     </x-ui.card>
 
     <x-ui.card>

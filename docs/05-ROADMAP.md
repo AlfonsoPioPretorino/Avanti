@@ -60,13 +60,20 @@
 - [ ] Pilot checklist with a real shop.
 
 ## Later (post-MVP, in rough priority)
-1. Deployment to IONOS VPS (Nginx, PHP-FPM, MySQL, supervisor, cron, HTTPS, backups) + domain + real email provider (e.g. Brevo).
-2. PWA (manifest, service worker) + web push notifications.
-3. Maps (OpenStreetMap + Leaflet), geocoding, "near me".
-4. Plans & subscriptions (Stripe: card + SEPA), central feature gating, admin plan management.
-5. Online deposits/prepayment.
-6. SMS / WhatsApp reminders.
-7. Google & Apple login.
-8. Waiting list.
-9. Inventory, POS, sales reports.
-10. Multiple locations; English language; multi-service bookings.
+1. Maps (OpenStreetMap + Leaflet), geocoding of shop addresses, map on the shop page, "near me" search.
+2. Inventory & product sales: products (e.g. shampoo) with SKU/barcode, cost, price incl. VAT, stock; stock movements
+   (load, sale, adjustment, return) with history; low-stock alerts; sell products, optionally linked to an appointment
+   or customer. **Paid feature** in the future plans, but **on by default** until plans exist: build it behind a
+   per-shop feature switch so plan gating (item 7) only has to flip it.
+3. Customer analytics for the shop: most frequent and most valuable customers, visit frequency, customers not seen for
+   a while, new vs returning, no-show rate, busiest days/hours and services.
+4. Deployment to IONOS VPS (Nginx, PHP-FPM, MySQL, supervisor, cron, HTTPS, backups) + domain + real email provider
+   (e.g. Brevo). Unblocks the pilot (Phase 5).
+5. PWA (manifest, service worker) + web push notifications.
+6. Point of sale (till) and sales reports by period, product and staff member.
+7. Plans & subscriptions (Stripe: card + SEPA), central feature gating, admin plan management.
+8. Online deposits/prepayment.
+9. SMS / WhatsApp reminders.
+10. Google & Apple login.
+11. Waiting list.
+12. Multiple locations; English language; multi-service bookings.

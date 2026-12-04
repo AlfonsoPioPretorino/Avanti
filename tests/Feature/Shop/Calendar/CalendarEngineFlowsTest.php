@@ -317,3 +317,96 @@ it('lets staff with manage_all_appointments book for colleagues', function () {
 
     expect(Appointment::query()->where('shop_member_id', $this->staffMember->id)->count())->toBe(1);
 });
+
+it('reassigns to another member from the edit form, keeping the time, and records it in the history', function () {
+    calendarOpenPanel($this)
+        ->call('startEdit')
+        ->assertSet('mode', AppointmentPanel::MODE_EDIT)
+        ->assertSee(['Titolare', 'Marco', __('calendar.panel.reschedule_unchanged')])
+        ->set('rescheduleMember', (string) $this->staffMember->id)
+        ->assertSee(__('calendar.panel.reschedule_notify'))
+        ->call('reschedule')
+        ->assertHasNoErrors()
+        ->assertSet('mode', AppointmentPanel::MODE_VIEW)
+        ->assertDispatched('toast', type: 'success', message: __('calendar.panel.reassigned', ['name' => 'Marco']))
+        ->assertSee(__('calendar.panel.history_reassigned', ['from' => 'Titolare', 'to' => 'Marco']))
+        ->assertDontSee(__('calendar.panel.history_rescheduled', ['from' => '23/03/2027 10:00', 'to' => '23/03/2027 10:00']));
+
+    $fresh = $this->appointment->fresh();
+    $change = $fresh->statusChanges()->latest('id')->first();
+
+    expect($fresh->shop_member_id)->toBe($this->staffMember->id)
+        ->and($fresh->starts_at->utc()->format('Y-m-d H:i'))->toBe('2027-03-23 09:00')
+        ->and($change->old_shop_member_id)->toBe($this->ownerMember->id)
+        ->and($change->new_shop_member_id)->toBe($this->staffMember->id)
+        ->and($change->isMove())->toBeFalse()
+        ->and($change->isReassignment())->toBeTrue();
+});
+
+it('moves and reassigns in one save', function () {
+    calendarOpenPanel($this)
+        ->call('startEdit')
+        ->set('rescheduleDate', '2027-03-24')
+        ->set('rescheduleTime', '11:00')
+        ->set('rescheduleMember', (string) $this->staffMember->id)
+        ->call('reschedule')
+        ->assertDispatched('toast', type: 'success', message: __('calendar.panel.moved_and_reassigned', ['name' => 'Marco']));
+
+    $fresh = $this->appointment->fresh();
+    expect($fresh->shop_member_id)->toBe($this->staffMember->id)
+        ->and($fresh->starts_at->utc()->format('Y-m-d H:i'))->toBe('2027-03-24 10:00');
+});
+
+it('does not write anything when the edit form has no change', function () {
+    $before = $this->appointment->statusChanges()->count();
+
+    calendarOpenPanel($this)
+        ->call('startEdit')
+        ->call('reschedule')
+        ->assertSet('mode', AppointmentPanel::MODE_VIEW)
+        ->assertNotDispatched('toast');
+
+    expect($this->appointment->statusChanges()->count())->toBe($before);
+});
+
+it('keeps the edit form open on conflicts', function () {
+    calendarOpenPanel($this)
+        ->set('rescheduleDate', '2027-03-24')
+        ->set('rescheduleTime', '20:00')
+        ->call('reschedule')
+        ->assertSet('mode', AppointmentPanel::MODE_EDIT)
+        ->assertSee(__('calendar.manual.submit_anyway'));
+});
+
+it('marks members who do not perform the service in the edit form', function () {
+    $other = ShopMember::factory()->for($this->shop)->staff()->create(['display_name' => 'Giulia']);
+
+    calendarOpenPanel($this)
+        ->call('startEdit')
+        ->assertSee(['Giulia', __('calendar.panel.reschedule_not_performer')]);
+
+    $this->service->staff()->attach($other->id, ['shop_id' => $this->shop->id]);
+
+    calendarOpenPanel($this)
+        ->call('startEdit')
+        ->assertDontSee(__('calendar.panel.reschedule_not_performer'));
+});
+
+it('cancels through the confirmation step, and can go back without cancelling', function () {
+    $component = calendarOpenPanel($this)
+        ->call('startCancel')
+        ->assertSet('mode', AppointmentPanel::MODE_CANCEL)
+        ->assertSee([__('calendar.panel.cancel_keep'), __('calendar.panel.cancel_reason_hint')])
+        ->set('cancelReason', 'Chiusura')
+        ->call('back')
+        ->assertSet('mode', AppointmentPanel::MODE_VIEW)
+        ->assertSet('cancelReason', '');
+
+    expect($this->appointment->fresh()->status)->toBe(AppointmentStatus::Pending);
+
+    $component->call('startCancel')->set('cancelReason', 'Chiusura')->call('cancel')
+        ->assertSet('mode', AppointmentPanel::MODE_VIEW)
+        ->assertDispatched('toast', type: 'success', message: __('calendar.panel.cancelled'));
+
+    expect($this->appointment->fresh()->status)->toBe(AppointmentStatus::CancelledByShop);
+});

@@ -22,6 +22,8 @@
         @endif
     </div>
 
+    <livewire:shop.calendar.pending-requests-list :shop="$shop" />
+
     @include('livewire.shop.partials.dashboard-agenda', ['summary' => $summary, 'shop' => $shop])
 
     @if ($checklist)

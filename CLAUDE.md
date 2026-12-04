@@ -27,8 +27,9 @@ no Redis, no Node at runtime, no heavy packages without asking.
 composer install && npm install
 cp .env.example .env && php artisan key:generate
 mysql -uroot -e "CREATE DATABASE avanti; CREATE DATABASE avanti_testing"   # local MySQL (Homebrew)
-php artisan migrate --seed            # demo data
-php artisan db:seed --class=DemoSeeder  # 3 realistic demo shops (*@demo.avanti.test / password), re-runnable
+php artisan migrate --seed            # categories + Super Admin (safe in production)
+php artisan db:seed --class=DemoSeeder  # demo customers/shops/bookings (*@demo.avanti.test / password), re-runnable
+composer demo                         # local only: migrate:fresh + default seeders + DemoSeeder (guarded: APP_ENV=local)
 composer run dev                      # server + vite + queue (or: php artisan serve / npm run dev / php artisan queue:listen)
 composer test                         # Pest on MySQL `avanti_testing` (or: ./vendor/bin/pest --filter=Booking)
 composer lint / composer format       # Pint check / fix
@@ -37,8 +38,10 @@ php artisan avanti:make-super-admin <email> [--revoke]   # grant/revoke Super Ad
 ```
 Local-only component showcase: `/_ui`. Default Livewire page layout: `components.layouts.public`; shop pages use
 `#[Layout('components.layouts.shop')]`. Formatting helpers: `App\Support\{DateFormat, Money, Phone}`.
-Demo logins (after `--seed`, password `password`): `admin@avanti.test` (Super Admin, `/admin`), `cliente@avanti.test`
-(use it to create a shop), `utente@avanti.test` (plain customer: search, book, my appointments).
+Logins (password `password`): `admin@avanti.test` (Super Admin, `/admin`, from `--seed`). After `DemoSeeder`:
+customers without a shop `giulia.bianchi@` / `luca.verdi@demo.avanti.test`; owners `marco.ferrante@` (barber,
+auto-confirm) / `chiara.martelli@demo.avanti.test` (beauty centre, manual approval); collaborators `davide.russo@` /
+`sara.gentile@demo.avanti.test` (staff, own hours, some services). Full table in `README.md`.
 **Never** run `migrate:fresh`/`db:seed` with `--env=testing`: there is no `.env.testing`, so it hits the dev DB `avanti`.
 (Update this section when the real setup differs.)
 

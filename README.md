@@ -28,11 +28,45 @@ php artisan key:generate
 mysql -h 127.0.0.1 -u root -e "CREATE DATABASE avanti CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
                                CREATE DATABASE avanti_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
-php artisan migrate --seed   # schema + demo data
+php artisan migrate --seed   # schema + categories + Super Admin
+php artisan db:seed --class=DemoSeeder   # optional: demo customers and shops with bookings
+composer demo                # local only: drop all tables, migrate, seed defaults + demo (all in one)
 composer run dev             # app server + Vite + queue worker + logs
 ```
 
 The app is then available at http://localhost:8000.
+
+### Demo data
+
+`php artisan migrate --seed` runs the default seeders, which are safe in production: the categories and the first
+Super Admin (`AVANTI_ADMIN_EMAIL` / `AVANTI_ADMIN_PASSWORD` in `.env`; locally the password defaults to `password`,
+in production the seeder refuses to run without a password of 12+ characters).
+
+`php artisan db:seed --class=DemoSeeder` adds data for trying features locally: 2 customers without a shop and
+2 shops, each with an owner and a collaborator (own working hours, only some of the services), with bookings from
+Monday of this week to Sunday of next week (past ones completed, no-show or cancelled; future ones confirmed, pending or
+cancelled). The next national holiday is a closure and each owner has next Wednesday afternoon off. It can be re-run at
+any time: it never duplicates users or shops, rebuilds the demo bookings around today, sends no e-mails and does not
+touch any other data.
+
+To start over from an empty database: `composer demo` (= `php artisan avanti:demo --fresh --force`). It drops every
+table of the configured database, migrates and runs both seeders. It only runs with `APP_ENV=local` and refuses a
+database whose name ends in `_testing`. You are logged out afterwards (sessions live in the database).
+
+Every account below uses the password **`password`**. Local only: never seed the demo data on a real server.
+
+| Email | Role | Use it to |
+|---|---|---|
+| `admin@avanti.test` | Super Admin (`migrate --seed`) | Open the admin panel at `/admin` |
+| `giulia.bianchi@demo.avanti.test` | Customer, no shop | Search, book, manage "I miei appuntamenti" |
+| `luca.verdi@demo.avanti.test` | Customer, no shop | Same as Giulia (a second customer for concurrent tests) |
+| `marco.ferrante@demo.avanti.test` | Owner of Barberia del Naviglio (Milano, auto-confirm) | Calendar, customers, settings at `/gestione/barberia-del-naviglio` |
+| `chiara.martelli@demo.avanti.test` | Owner of Centro Estetico Iris (Bologna, manual approval) | Pending requests to confirm at `/gestione/centro-estetico-iris` |
+| `davide.russo@demo.avanti.test` | Collaborator at Barberia del Naviglio (afternoons + Saturday; no hot-towel shave) | Staff view: own calendar, limited permissions |
+| `sara.gentile@demo.avanti.test` | Collaborator at Centro Estetico Iris (Mon pm, Wed–Sat; manicure and massage only) | Staff view: own calendar, limited permissions |
+
+Each shop also has two guest customers without an account (booked by the shop). To try shop creation from
+scratch, register a new account at `/registrati`.
 
 ### Email
 

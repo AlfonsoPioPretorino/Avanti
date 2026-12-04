@@ -22,7 +22,7 @@ use Tests\Support\BookingWorld;
 
 beforeEach(function () {
     $this->world = BookingWorld::create();
-    $this->world->shop->forceFill(['is_published' => true, 'phone' => '+390612345678', 'address_line' => 'Via Roma 1', 'postal_code' => '00100', 'city' => 'Roma', 'province' => 'RM'])->save();
+    $this->world->shop->forceFill(['name' => 'Barberia Roma', 'is_published' => true, 'phone' => '+390612345678', 'address_line' => 'Via Roma 1', 'postal_code' => '00100', 'city' => 'Roma', 'province' => 'RM'])->save();
     $this->shop = $this->world->shop;
     $this->user = $this->world->user;
 });

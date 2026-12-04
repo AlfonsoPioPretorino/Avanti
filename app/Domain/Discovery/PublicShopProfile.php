@@ -73,6 +73,7 @@ final readonly class PublicShopProfile
             'services' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->orderBy('name'),
             'serviceCategories' => fn ($query) => $query->orderBy('sort_order')->orderBy('name'),
             'members' => fn ($query) => $query->where('is_active', true)->where('is_bookable', true)->orderBy('sort_order')->orderBy('display_name'),
+            'members.user:id,avatar_path',
         ]);
 
         $closures = $shop->closures()
@@ -102,11 +103,12 @@ final readonly class PublicShopProfile
         return $this->coverUrl ?? $this->logoUrl ?? Seo::defaultImage();
     }
 
+    /** Gallery photo, or a member's photo (falls back to the linked user's profile picture). */
     public function photoUrl(ShopMember|ShopPhoto $model): ?string
     {
-        $path = $model instanceof ShopPhoto ? $model->path : $model->getAttribute('photo_path');
-
-        return app(ImageProcessor::class)->url(is_string($path) ? $path : null);
+        return $model instanceof ShopPhoto
+            ? app(ImageProcessor::class)->url($model->path)
+            : $model->photoUrl();
     }
 
     /** "Via Roma 1, 20121 Milano (MI)"; null without address. */

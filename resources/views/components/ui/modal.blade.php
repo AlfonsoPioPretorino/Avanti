@@ -20,6 +20,7 @@
      x-on:open-modal.window="if (matches($event.detail)) open = true"
      x-on:close-modal.window="if (matches($event.detail)) open = false"
      x-on:keydown.escape.window="open = false"
+     x-bind:data-modal-open="open ? 'true' : null"
      x-show="open"
      x-cloak
      class="fixed inset-0 z-40 flex items-end justify-center p-0 sm:items-center sm:p-4"

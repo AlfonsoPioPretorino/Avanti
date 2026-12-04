@@ -13,13 +13,6 @@
     --fc-today-bg-color: #fef3ee;
     --fc-now-indicator-color: #c2372e;
     --fc-non-business-color: rgba(231, 229, 228, 0.45);
-    --fc-button-text-color: #1e2340;
-    --fc-button-bg-color: #ffffff;
-    --fc-button-border-color: #d6d3d1;
-    --fc-button-hover-bg-color: #fafaf9;
-    --fc-button-hover-border-color: #a8a29e;
-    --fc-button-active-bg-color: #c2372e;
-    --fc-button-active-border-color: #c2372e;
     --fc-event-bg-color: #ffffff;
     --fc-event-text-color: #1e2340;
     --fc-list-event-hover-bg-color: #fafaf9;
@@ -27,58 +20,329 @@
     color: #1e2340;
 }
 
-/* Toolbar wraps on narrow phones instead of overflowing. */
-.avanti-calendar .fc .fc-toolbar {
+/*
+ * Toolbar buttons, styled like <x-ui.button size="sm"> (resources/views/components/ui/button.blade.php):
+ * secondary by default (white, stone-300 inset ring, hover stone-50), rounded-xl, semibold text-sm,
+ * 36px tall (44px on phones), brand-700 focus ring, disabled at 50% opacity. The view switcher is a
+ * segmented control: the active view is filled with the shop accent (`--accent`, as `bg-accent`) like
+ * a primary button. FullCalendar styles each state with its own selector (and box-shadow focus rings);
+ * here every state only changes the --btn-* variables and the base rule applies them.
+ */
+.avanti-calendar {
+    --avanti-icon-chevron-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E");
+    --avanti-icon-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+    --avanti-icon-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+    --avanti-icon-expand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3'/%3E%3C/svg%3E");
+    --avanti-icon-collapse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3'/%3E%3C/svg%3E");
+}
+
+.avanti-calendar.fc .fc-toolbar {
     flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+}
+
+.avanti-calendar.fc .fc-toolbar.fc-header-toolbar {
+    margin-bottom: 1rem;
+}
+
+.avanti-calendar.fc .fc-toolbar.fc-footer-toolbar {
+    margin-top: 1rem;
+}
+
+.avanti-calendar.fc .fc-toolbar-chunk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
 }
 
-@media (max-width: 639px) {
-    .avanti-calendar .fc .fc-toolbar-title {
-        font-size: 1rem !important;
-    }
-
-    .avanti-calendar .fc .fc-button {
-        min-height: 2.75rem;
-        min-width: 2.75rem;
-    }
+.avanti-calendar.fc .fc-toolbar-chunk > :not(:first-child) {
+    margin-left: 0;
 }
 
-.avanti-calendar .fc .fc-toolbar-title {
+.avanti-calendar.fc .fc-toolbar-title {
     font-size: 1.125rem;
     font-weight: 600;
     text-transform: capitalize;
 }
 
-.avanti-calendar .fc .fc-button {
+.avanti-calendar.fc .fc-button {
+    --btn-bg: #ffffff;
+    --btn-fg: #1e2340;
+    --btn-ring: #d6d3d1;
+    --btn-shadow: 0 0 #0000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.75rem;
+    border: 0;
     border-radius: 0.75rem;
-    font-weight: 600;
+    background-color: var(--btn-bg) !important;
+    color: var(--btn-fg) !important;
+    box-shadow: inset 0 0 0 1px var(--btn-ring), var(--btn-shadow) !important;
     font-size: 0.875rem;
-    padding: 0.4rem 0.8rem;
-    text-transform: capitalize;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    text-transform: none;
+    transition: background-color 150ms, box-shadow 150ms, filter 150ms;
 }
 
-.avanti-calendar .fc .fc-button-primary:not(:disabled).fc-button-active,
-.avanti-calendar .fc .fc-button-primary:not(:disabled):active {
-    color: #ffffff;
+.avanti-calendar.fc .fc-button:not(:disabled):not(.fc-button-active):hover {
+    --btn-bg: #fafaf9;
 }
 
-.avanti-calendar .fc .fc-button:focus-visible,
-.avanti-calendar .fc .fc-event:focus-visible {
+.avanti-calendar.fc .fc-button:not(:disabled):not(.fc-button-active):active {
+    --btn-bg: #f5f5f4;
+}
+
+/* Active view: primary button (shop accent, white text, shadow-sm). */
+.avanti-calendar.fc .fc-button.fc-button-active {
+    --btn-bg: var(--accent, #c2372e);
+    --btn-fg: #ffffff;
+    --btn-ring: var(--accent, #c2372e);
+    --btn-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.avanti-calendar.fc .fc-button.fc-button-active:not(:disabled):hover {
+    filter: brightness(0.9);
+}
+
+.avanti-calendar.fc .fc-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.avanti-calendar.fc .fc-button:focus {
+    outline: none;
+}
+
+.avanti-calendar.fc .fc-button:focus-visible {
+    outline: 2px solid #c2372e;
+    outline-offset: 2px;
+}
+
+/* Grouped buttons (prev/next, view switcher): one block, rounded-xl outer corners, shared 1px dividers. */
+.avanti-calendar.fc .fc-button-group > .fc-button:not(:first-child) {
+    margin-left: -1px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.avanti-calendar.fc .fc-button-group > .fc-button:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/* Icons: inline SVG strokes (as elsewhere in the app) instead of FullCalendar's icon font. */
+.avanti-calendar.fc .fc-icon {
+    width: 1rem;
+    height: 1rem;
+    font-size: 1rem;
+    vertical-align: middle;
+}
+
+.avanti-calendar.fc .fc-icon::before,
+.avanti-calendar.fc .fc-fullView-button::before {
+    content: '';
+    display: block;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    background-color: currentColor;
+    -webkit-mask: var(--avanti-icon) center / contain no-repeat;
+    mask: var(--avanti-icon) center / contain no-repeat;
+}
+
+.avanti-calendar.fc .fc-icon-chevron-left { --avanti-icon: var(--avanti-icon-chevron-left); }
+.avanti-calendar.fc .fc-icon-chevron-right { --avanti-icon: var(--avanti-icon-chevron-right); }
+.avanti-calendar.fc .fc-icon-x { --avanti-icon: var(--avanti-icon-x); }
+.avanti-calendar.fc .fc-fullView-button { --avanti-icon: var(--avanti-icon-expand); }
+.avanti-calendar--full.fc .fc-fullView-button { --avanti-icon: var(--avanti-icon-collapse); }
+
+/* Icon-only buttons (prev/next) are square. */
+.avanti-calendar.fc .fc-prev-button,
+.avanti-calendar.fc .fc-next-button {
+    min-width: 2.25rem;
+    padding-inline: 0.5rem;
+}
+
+/* Phones: 44px touch targets; title on its own row, controls below; view switcher across the footer. */
+@media (max-width: 639px) {
+    .avanti-calendar.fc .fc-button {
+        min-height: 2.75rem;
+    }
+
+    .avanti-calendar.fc .fc-prev-button,
+    .avanti-calendar.fc .fc-next-button {
+        min-width: 2.75rem;
+    }
+
+    .avanti-calendar.fc .fc-header-toolbar > .fc-toolbar-chunk:nth-child(2) {
+        order: -1;
+        flex-basis: 100%;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .avanti-calendar.fc .fc-toolbar-title {
+        font-size: 1rem !important;
+    }
+
+    .avanti-calendar.fc .fc-footer-toolbar > .fc-toolbar-chunk:empty {
+        display: none;
+    }
+
+    .avanti-calendar.fc .fc-footer-toolbar > .fc-toolbar-chunk,
+    .avanti-calendar.fc .fc-footer-toolbar .fc-button-group {
+        flex: 1 1 auto;
+    }
+
+    .avanti-calendar.fc .fc-footer-toolbar .fc-button-group > .fc-button {
+        flex: 1 1 0;
+    }
+}
+
+.avanti-calendar.fc .fc-event:focus-visible {
     outline: 2px solid #c2372e;
     outline-offset: 2px;
     box-shadow: none;
 }
 
-.avanti-calendar .fc .fc-col-header-cell-cushion,
-.avanti-calendar .fc .fc-list-day-text,
-.avanti-calendar .fc .fc-list-day-side-text {
+/*
+ * Crowded time slots: beyond `eventMaxStack` side-by-side cards FullCalendar shows a "+N" link (styled
+ * like a small secondary button) that opens a popover listing the hidden appointments (styled like our
+ * cards: rounded-xl, stone-200 ring, shadow), scrollable when there are many.
+ */
+.avanti-calendar.fc .fc-timegrid-more-link {
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #1e2340;
+    box-shadow: inset 0 0 0 1px #d6d3d1, 0 0 0 1px #ffffff, 0 1px 2px rgba(30, 35, 64, 0.08);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    transition: background-color 150ms;
+}
+
+.avanti-calendar.fc .fc-timegrid-more-link:hover {
+    background: #fafaf9;
+}
+
+.avanti-calendar.fc .fc-timegrid-more-link:focus-visible,
+.avanti-calendar.fc .fc-popover-close:focus-visible {
+    outline: 2px solid #c2372e;
+    outline-offset: 2px;
+}
+
+.avanti-calendar.fc .fc-timegrid-more-link-inner {
+    padding: 0.3125rem 0.25rem;
+}
+
+.avanti-calendar.fc .fc-popover {
+    width: min(20rem, calc(100vw - 1rem));
+    overflow: hidden;
+    border: 0;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px #e7e5e4, 0 10px 15px -3px rgba(30, 35, 64, 0.1), 0 4px 6px -4px rgba(30, 35, 64, 0.1);
+}
+
+.avanti-calendar.fc .fc-popover-header {
+    gap: 0.5rem;
+    padding: 0.375rem 0.375rem 0.375rem 0.75rem;
+    background: #fafaf9;
+    border-bottom: 1px solid #e7e5e4;
+}
+
+.avanti-calendar.fc .fc-popover-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e2340;
+    text-transform: capitalize;
+}
+
+.avanti-calendar.fc .fc-popover-close {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.75rem;
+    color: #57534e;
+    opacity: 1;
+    transition: background-color 150ms;
+}
+
+.avanti-calendar.fc .fc-popover-close:hover {
+    background: #f5f5f4;
+    color: #1e2340;
+}
+
+@media (max-width: 639px) {
+    .avanti-calendar.fc .fc-popover-close {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+}
+
+.avanti-calendar.fc .fc-more-popover .fc-popover-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+    max-height: min(24rem, 60vh);
+    overflow-y: auto;
+    padding: 0.5rem;
+}
+
+/* Cards in the popover are not sized by the grid: show every line. */
+.avanti-calendar.fc .fc-popover .fc-timegrid-event {
+    position: relative;
+    margin: 0;
+}
+
+.avanti-calendar.fc .fc-popover .fc-timegrid-event .fc-event-main {
+    height: auto;
+    container-type: inline-size;
+}
+
+/* List view ("Mese"): rounded like the rest of the cards. */
+.avanti-calendar.fc-theme-standard .fc-list {
+    overflow: hidden;
+    border-radius: 0.75rem;
+}
+
+.avanti-calendar.fc .fc-col-header-cell-cushion,
+.avanti-calendar.fc .fc-list-day-text,
+.avanti-calendar.fc .fc-list-day-side-text {
     color: #1e2340;
     text-transform: capitalize;
 }
 
 .avanti-calendar .fc-timegrid-slot {
-    height: 2.25rem;
+    height: 2.5rem;
+}
+
+.avanti-calendar .fc-timegrid-slot-label-cushion {
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+    color: #57534e;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A small gap between back-to-back appointments, so cards never touch. */
+.avanti-calendar .fc-timegrid-event-harness > .fc-timegrid-event {
+    top: 1px;
+    bottom: 1px;
+}
+
+.avanti-calendar .fc-timegrid-event-harness-inset .fc-timegrid-event {
+    box-shadow: 0 0 0 1px #ffffff;
 }
 
 .avanti-calendar .fc-event.avanti-event {
@@ -99,23 +363,112 @@
     border-left: 4px solid var(--event-color, #78716c);
 }
 
-.avanti-event-body {
+/*
+ * Event cards. The content adapts to the card height (container queries on .fc-event-main) and is
+ * clipped by the card, so it never spills over the next appointment:
+ * - tall: time + status, customer, service · member;
+ * - medium (< 3.75rem, e.g. 40 min): time + status, customer;
+ * - short (< 2.75rem, e.g. 20-30 min): one line "start • customer"; the status stays visible through the
+ *   card style (dashed = pending, faded, struck through) and the aria-label.
+ * Narrow cards (< 11rem wide, e.g. the week view) show the status as a coloured dot instead of a
+ * truncated label.
+ */
+.avanti-calendar .fc-timegrid-event .fc-event-main {
+    height: 100%;
     overflow: hidden;
-    padding: 0.125rem 0.25rem;
-    line-height: 1.25;
+    padding: 0;
+    container-type: size;
+}
+
+.avanti-event-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0.3125rem 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.2;
     color: #1e2340;
 }
 
 .avanti-event-head {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
+    min-width: 0;
 }
 
 .avanti-event-time {
+    flex-shrink: 0;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+}
+
+.avanti-event-start {
+    display: none;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.avanti-event-dot {
+    display: none;
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: currentColor;
+}
+
+/* Narrow cards (week view): status as a dot, pushed to the right of the time. */
+@container (max-width: 11rem) {
+    .avanti-event-badge {
+        display: none;
+    }
+
+    .avanti-event-dot {
+        display: inline-block;
+        margin-left: auto;
+    }
+}
+
+@container (max-height: 3.75rem) {
+    .avanti-event-meta {
+        display: none;
+    }
+}
+
+@container (max-height: 2.75rem) {
+    .avanti-event-body {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.375rem;
+        padding-block: 0.125rem;
+        font-size: 0.75rem;
+    }
+
+    .avanti-event-head {
+        flex-shrink: 0;
+    }
+
+    .avanti-event-badge,
+    .avanti-event-time {
+        display: none;
+    }
+
+    .avanti-event-start {
+        display: inline;
+    }
+
+    .avanti-event-dot {
+        display: inline-block;
+        margin-left: 0;
+    }
+
+    .avanti-event-title {
+        min-width: 0;
+    }
 }
 
 .avanti-event-title {
@@ -134,6 +487,10 @@
 }
 
 .avanti-event-badge {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     border-radius: 9999px;
     padding: 0 0.375rem;
     font-size: 0.6875rem;
@@ -144,6 +501,26 @@
 
 .avanti-status-pending.fc-timegrid-event {
     border-style: dashed;
+}
+
+.avanti-status-pending .avanti-event-dot {
+    color: #d97706;
+}
+
+.avanti-status-confirmed .avanti-event-dot {
+    color: #c2372e;
+}
+
+.avanti-status-completed .avanti-event-dot {
+    color: #059669;
+}
+
+.avanti-status-no_show .avanti-event-dot {
+    color: #b91c1c;
+}
+
+.avanti-status-cancelled .avanti-event-dot {
+    color: #78716c;
 }
 
 .avanti-status-pending .avanti-event-badge {
@@ -176,4 +553,145 @@
 
 .avanti-status-cancelled.fc-timegrid-event {
     opacity: 0.6;
+}
+
+/*
+ * The past: days before today and the elapsed part of today get a hatched grey background (different
+ * from the plain grey of closed hours); appointments that are over are faded.
+ */
+.avanti-calendar {
+    --avanti-past-bg: repeating-linear-gradient(135deg, rgba(120, 113, 108, 0.1) 0 1px, transparent 1px 7px), #f5f5f4;
+}
+
+.avanti-calendar .fc-timegrid-col.fc-day-past,
+.avanti-calendar .fc-bg-event.avanti-elapsed {
+    background: var(--avanti-past-bg);
+    opacity: 1;
+}
+
+.avanti-calendar .fc-col-header-cell.fc-day-past .fc-col-header-cell-cushion,
+.avanti-calendar .fc-list-day.fc-day-past .fc-list-day-text,
+.avanti-calendar .fc-list-day.fc-day-past .fc-list-day-side-text {
+    color: #78716c;
+}
+
+.avanti-calendar .fc-event.avanti-event.avanti-event-past {
+    background: #fafaf9;
+    box-shadow: none;
+    filter: saturate(0.6);
+}
+
+.avanti-calendar .fc-event.avanti-event-past .avanti-event-body {
+    color: #44403c;
+}
+
+/* Full view: taller rows so every card has room for all its lines. */
+.avanti-calendar--full .fc-timegrid-slot {
+    height: 3.5rem;
+}
+
+/* Hover card with all the details of an appointment (calendar.js createTooltip). */
+.avanti-tooltip {
+    position: fixed;
+    z-index: 50;
+    max-width: 18rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.75rem;
+    background: #1e2340;
+    color: #ffffff;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    box-shadow: 0 10px 25px rgba(30, 35, 64, 0.25);
+    pointer-events: none;
+}
+
+.avanti-tooltip[hidden] {
+    display: none;
+}
+
+.avanti-tooltip-when {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.avanti-tooltip-title {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.avanti-tooltip-meta {
+    color: #d6d3d1;
+}
+
+.avanti-tooltip-status {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.375rem;
+}
+
+.avanti-tooltip-status .avanti-event-dot {
+    display: inline-block;
+}
+
+/* Status dots on the dark card: lighter shades for contrast. */
+.avanti-tooltip-status.avanti-status-pending .avanti-event-dot { color: #fbbf24; }
+.avanti-tooltip-status.avanti-status-confirmed .avanti-event-dot { color: #f87171; }
+.avanti-tooltip-status.avanti-status-completed .avanti-event-dot { color: #34d399; }
+.avanti-tooltip-status.avanti-status-no_show .avanti-event-dot { color: #fca5a5; }
+.avanti-tooltip-status.avanti-status-cancelled .avanti-event-dot { color: #a8a29e; }
+
+.avanti-tooltip-hint {
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    color: #a8a29e;
+}
+
+/*
+ * Closures and time off (CalendarBlocks): striped background with a label at the top. Red-ish for the
+ * shop being closed, amber for a member's time off; both distinct from past time and closed hours.
+ */
+.avanti-calendar .fc-bg-event.avanti-block {
+    opacity: 1;
+}
+
+.avanti-calendar .fc-bg-event.avanti-closure {
+    background: repeating-linear-gradient(135deg, rgba(194, 55, 46, 0.12) 0 6px, rgba(194, 55, 46, 0.04) 6px 12px);
+}
+
+.avanti-calendar .fc-bg-event.avanti-time-off {
+    background: repeating-linear-gradient(135deg, rgba(217, 119, 6, 0.16) 0 6px, rgba(217, 119, 6, 0.05) 6px 12px);
+}
+
+.avanti-calendar .fc-bg-event.avanti-block .avanti-block-label {
+    position: sticky;
+    top: 0;
+    margin: 0.375rem;
+    padding: 0.125rem 0.375rem;
+    display: inline-block;
+    max-width: calc(100% - 0.75rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: 9999px;
+    background: #ffffff;
+    font-size: 0.6875rem;
+    font-style: normal;
+    font-weight: 600;
+}
+
+.avanti-calendar .fc-bg-event.avanti-closure .avanti-block-label {
+    color: #991b1b;
+    box-shadow: inset 0 0 0 1px rgba(194, 55, 46, 0.3);
+}
+
+.avanti-calendar .fc-bg-event.avanti-time-off .avanti-block-label {
+    color: #92400e;
+    box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.35);
+}
+
+/* List view: closures and time off are not appointments. */
+.avanti-calendar .fc-list-event.avanti-block {
+    display: none;
 }

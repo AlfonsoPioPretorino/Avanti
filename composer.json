@@ -58,6 +58,9 @@
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],
+        "demo": [
+            "@php artisan avanti:demo --fresh --force"
+        ],
         "lint": "pint --test",
         "format": "pint",
         "analyse": "phpstan analyse --memory-limit=1G",
