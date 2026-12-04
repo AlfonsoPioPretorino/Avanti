@@ -28,6 +28,8 @@
     @endif
 
     @php($navItems = isset($nav) && $nav->isNotEmpty() ? $nav : null)
+    {{-- Requests waiting for confirmation: badge on "Calendario" (sidebar and bottom nav), one query per page. --}}
+    @php($pendingCount = $currentShop->get() ? \App\Domain\Calendar\PendingRequests::countFor($currentShop->get(), auth()->user()) : 0)
 
     <div class="md:flex">
         {{-- Sidebar (desktop) --}}

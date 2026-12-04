@@ -27,6 +27,19 @@ return [
         'next' => 'Periodo successivo',
         'today_hint' => 'Vai a oggi',
         'view_hint' => 'Vista :view',
+        'full_view' => 'Schermo intero',
+        'full_view_hint' => 'Mostra il calendario a schermo intero, con righe più alte',
+        'exit_full_view' => 'Esci',
+        'exit_full_view_hint' => 'Esci dallo schermo intero (Esc)',
+        'full_view_region' => 'Calendario a schermo intero',
+    ],
+    'pending' => [
+        'title' => '{1} :count richiesta da confermare|[2,*] :count richieste da confermare',
+        'intro' => 'Le prenotazioni online aspettano la tua conferma: apri una richiesta per confermarla o rifiutarla.',
+        'open' => 'Apri',
+        'open_label' => 'Apri la richiesta di :customer, :when',
+        'more' => '{1} e un\'altra richiesta più avanti.|[2,*] e altre :count richieste più avanti.',
+        'nav_badge' => '{1} :count richiesta da confermare|[2,*] :count richieste da confermare',
     ],
 
     'conflicts' => [

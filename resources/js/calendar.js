@@ -49,6 +49,15 @@ const toMinutes = (time) => {
     return h * 60 + m;
 };
 
+/** Background event greying the part of today that has already passed (past days are styled by CSS). */
+const elapsedToday = (timezone) => (info, success) => {
+    const now = shopNow(timezone).slice(0, 16);
+    const today = now.slice(0, 10);
+    const visible = today >= toLocalDate(info.start) && today < toLocalDate(info.end);
+
+    success(visible ? [{ start: `${today}T00:00`, end: now, display: 'background', classNames: ['avanti-elapsed'] }] : []);
+};
+
 function eventContent(arg) {
     const props = arg.event.extendedProps;
     const body = document.createElement('div');
@@ -82,13 +91,21 @@ function eventContent(arg) {
 
 /**
  * @param {HTMLElement} el
- * @param {{timezone: string, initialDate: ?string, businessHours: Array, slotMinTime: string, slotMaxTime: string, labels: Object}} config
- * @param {{fetch: Function, open: Function, create: Function, move: Function}} handlers
+ * @param {{timezone: string, initialDate: ?string, full: boolean, businessHours: Array, slotMinTime: string, slotMaxTime: string, labels: Object}} config
+ * @param {{fetch: Function, open: Function, create: Function, move: Function, toggleFull: Function}} handlers
  */
 export function createCalendar(el, config, handlers) {
     const labels = config.labels;
     let hours = { slotMinTime: config.slotMinTime, slotMaxTime: config.slotMaxTime };
     const narrow = window.matchMedia('(max-width: 639px)').matches;
+    let full = Boolean(config.full);
+    const fullButton = () => ({
+        fullView: {
+            text: full ? labels.exitFullView : labels.fullView,
+            hint: full ? labels.exitFullViewHint : labels.fullViewHint,
+            click: () => handlers.toggleFull(),
+        },
+    });
 
     const calendar = new Calendar(el, {
         plugins: [timeGridPlugin, listPlugin, interactionPlugin],
@@ -99,8 +116,9 @@ export function createCalendar(el, config, handlers) {
         initialView: narrow ? 'timeGridDay' : 'timeGridWeek',
         initialDate: config.initialDate ?? undefined,
         headerToolbar: narrow
-            ? { left: 'prev,next', center: 'title', right: 'today' }
-            : { left: 'prev,next today', center: 'title', right: 'timeGridDay,timeGridWeek,listMonth' },
+            ? { left: 'prev,next', center: 'title', right: 'today fullView' }
+            : { left: 'prev,next today', center: 'title', right: 'fullView timeGridDay,timeGridWeek,listMonth' },
+        customButtons: fullButton(),
         footerToolbar: narrow ? { center: 'timeGridDay,timeGridWeek,listMonth' } : false,
         buttonText: { today: labels.today },
         // FullCalendar's Italian locale has no button hints: without these the icon-only prev/next
@@ -126,6 +144,8 @@ export function createCalendar(el, config, handlers) {
         editable: true,
         eventInteractive: true,
         eventContent,
+        // Appointments that are over are faded, like the past days behind them.
+        eventClassNames: (arg) => (arg.event.display !== 'background' && arg.event.end && toWallClock(arg.event.end) <= shopNow(config.timezone).slice(0, 16) ? ['avanti-event-past'] : []),
         eventDidMount: (arg) => {
             const p = arg.event.extendedProps;
             // dd/MM/yyyy HH:mm, as everywhere else in the UI.
@@ -133,9 +153,15 @@ export function createCalendar(el, config, handlers) {
             arg.el.setAttribute('aria-label', [time, arg.event.title, p.service, p.member, p.statusLabel].filter(Boolean).join(', '));
             arg.el.style.setProperty('--event-color', p.color);
         },
-        events: (info, success, failure) => {
-            handlers.fetch(toLocalDate(info.start), toLocalDate(info.end)).then(success, failure);
-        },
+        eventSources: [
+            {
+                id: 'appointments',
+                events: (info, success, failure) => {
+                    handlers.fetch(toLocalDate(info.start), toLocalDate(info.end)).then(success, failure);
+                },
+            },
+            { id: 'elapsed', events: elapsedToday(config.timezone) },
+        ],
         // Appointments booked outside the usual hours (manual override) must stay visible.
         eventsSet: (events) => {
             if (!calendar.view.type.startsWith('timeGrid')) {
@@ -144,7 +170,7 @@ export function createCalendar(el, config, handlers) {
             let min = toMinutes(hours.slotMinTime);
             let max = toMinutes(hours.slotMaxTime);
             for (const event of events) {
-                if (!event.start || !event.end) continue;
+                if (!event.start || !event.end || event.display === 'background') continue;
                 min = Math.min(min, Math.floor(timeOfDay(event.start) / 60) * 60);
                 const end = toLocalDate(event.end) !== toLocalDate(event.start) ? 24 * 60 : timeOfDay(event.end);
                 max = Math.max(max, Math.ceil(end / 60) * 60);
@@ -170,9 +196,17 @@ export function createCalendar(el, config, handlers) {
 
     calendar.render();
 
+    // Keep the greyed-out part of today in step with the clock.
+    const tick = window.setInterval(() => calendar.getEventSourceById('elapsed')?.refetch(), 5 * 60 * 1000);
+
     return {
         calendar,
-        refetch: () => calendar.refetchEvents(),
+        refetch: () => calendar.getEventSourceById('appointments')?.refetch(),
+        setFull: (value) => {
+            full = value;
+            calendar.setOption('customButtons', fullButton());
+            calendar.updateSize();
+        },
         setHours: (detail) => {
             hours = { slotMinTime: detail.slotMinTime, slotMaxTime: detail.slotMaxTime };
             calendar.setOption('businessHours', detail.businessHours);
@@ -180,6 +214,9 @@ export function createCalendar(el, config, handlers) {
             calendar.setOption('slotMaxTime', detail.slotMaxTime);
             calendar.refetchEvents();
         },
-        destroy: () => calendar.destroy(),
+        destroy: () => {
+            window.clearInterval(tick);
+            calendar.destroy();
+        },
     };
 }

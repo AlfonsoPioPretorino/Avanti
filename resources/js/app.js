@@ -12,11 +12,15 @@ document.addEventListener('alpine:init', () => {
         doubleBook: false,
         instance: null,
         toWallClock: null,
+        // Full view: the calendar covers the page with taller rows. Remembered per device.
+        full: window.localStorage?.getItem('avanti.calendar.full') === '1',
 
         async init() {
             const { createCalendar, toWallClock } = await import('./calendar.js');
             this.toWallClock = toWallClock;
-            this.instance = createCalendar(this.$refs.calendar, config, {
+            this.lockScroll();
+            this.instance = createCalendar(this.$refs.calendar, { ...config, full: this.full }, {
+                toggleFull: () => this.setFull(! this.full),
                 fetch: (start, end) => this.$wire.events(start, end),
                 open: (ulid) => window.Livewire.dispatch('open-appointment', { ulid }),
                 create: (start) => window.Livewire.dispatch('open-manual-booking', { start, memberId: this.$wire.member || null }),
@@ -27,7 +31,20 @@ document.addEventListener('alpine:init', () => {
         },
 
         destroy() {
+            document.documentElement.classList.remove('overflow-hidden');
             this.instance?.destroy();
+        },
+
+        setFull(value) {
+            this.full = value;
+            window.localStorage?.setItem('avanti.calendar.full', value ? '1' : '0');
+            this.lockScroll();
+            // After Alpine has applied the classes, so FullCalendar measures the new size.
+            this.$nextTick(() => this.instance?.setFull(value));
+        },
+
+        lockScroll() {
+            document.documentElement.classList.toggle('overflow-hidden', this.full);
         },
 
         refetch() {

@@ -1,8 +1,10 @@
 {{--
     Shop navigation item. Stacked icon + label in the mobile bottom nav, row in the desktop sidebar.
     Usage: <x-ui.nav-item href="..." icon="calendar" :active="request()->routeIs('shop.calendar.*')">{{ __('...') }}</x-ui.nav-item>
+    `count` > 0 adds an amber badge (e.g. requests to confirm); `countLabel` is a trans_choice key with :count for
+    screen readers; `countEvent` is a window event ({count}) that updates the badge without a reload.
 --}}
-@props(['href', 'icon' => null, 'active' => false])
+@props(['href', 'icon' => null, 'active' => false, 'count' => 0, 'countLabel' => null, 'countEvent' => null])
 
 @php
     $paths = [
@@ -20,7 +22,7 @@
     <a href="{{ $href }}"
        @if ($active) aria-current="page" @endif
        {{ $attributes->class([
-           'flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium md:flex-row md:gap-3 md:px-3 md:text-sm',
+           'relative flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium md:flex-row md:gap-3 md:px-3 md:text-sm',
            'text-brand-700 md:bg-brand-50' => $active,
            'text-stone-600 hover:bg-stone-100 hover:text-ink' => ! $active,
        ]) }}>
@@ -31,5 +33,18 @@
             </svg>
         @endif
         <span class="truncate">{{ $slot }}</span>
+        @if ($count > 0 || $countEvent)
+            @php($labels = $countLabel ? ['one' => trans_choice($countLabel, 1, ['count' => ':count']), 'many' => trans_choice($countLabel, 2, ['count' => ':count'])] : null)
+            <span data-test="nav-badge"
+                  @if ($countEvent)
+                      x-data="{ count: {{ (int) $count }}, labels: @js($labels) }"
+                      x-on:{{ $countEvent }}.window="count = Number($event.detail.count ?? ($event.detail[0]?.count ?? 0))"
+                      x-show="count > 0" @if ($count === 0) style="display: none" @endif
+                  @endif
+                  class="absolute top-1 left-1/2 ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs leading-5 font-bold text-ink tabular-nums md:static md:ml-auto">
+                <span aria-hidden="true" @if ($countEvent) x-text="count > 99 ? '99+' : count" @endif>{{ $count > 99 ? '99+' : $count }}</span>
+                <span class="sr-only" @if ($countEvent && $labels) x-text="(count === 1 ? labels.one : labels.many).replace(':count', count)" @endif>{{ $countLabel ? trans_choice($countLabel, $count, ['count' => $count]) : $count }}</span>
+            </span>
+        @endif
     </a>
 </li>

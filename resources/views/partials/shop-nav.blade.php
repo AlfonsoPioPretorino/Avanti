@@ -4,7 +4,7 @@
     $canManageShop = $currentShop !== null && (auth()->user()?->can('update', $currentShop) ?? false);
     $items = [
         ['route' => 'shop.dashboard', 'match' => 'shop.dashboard', 'icon' => 'home', 'label' => __('ui.nav.dashboard')],
-        ['route' => 'shop.calendar.index', 'match' => 'shop.calendar.*', 'icon' => 'calendar', 'label' => __('ui.nav.calendar')],
+        ['route' => 'shop.calendar.index', 'match' => 'shop.calendar.*', 'icon' => 'calendar', 'label' => __('ui.nav.calendar'), 'count' => $pendingCount ?? 0, 'countLabel' => 'calendar.pending.nav_badge', 'countEvent' => 'pending-requests-count'],
         ['route' => 'shop.customers.index', 'match' => 'shop.customers.*', 'icon' => 'users', 'label' => __('ui.nav.customers')],
         ['route' => 'shop.services.index', 'match' => 'shop.services.*', 'icon' => 'list', 'label' => __('ui.nav.services')],
         ['route' => 'shop.staff.index', 'match' => 'shop.staff.*', 'icon' => 'badge', 'label' => __('ui.nav.staff')],
@@ -17,7 +17,8 @@
 @foreach ($items as $item)
     {{-- Outside a shop context (e.g. the /_ui showcase) items render as inert links. --}}
     @if (! $inShop || Route::has($item['route']))
-        <x-ui.nav-item :href="$inShop ? route($item['route']) : '#'" :icon="$item['icon']" :active="request()->routeIs(...(array) $item['match'])">
+        <x-ui.nav-item :href="$inShop ? route($item['route']) : '#'" :icon="$item['icon']" :active="request()->routeIs(...(array) $item['match'])"
+                       :count="$item['count'] ?? 0" :count-label="$item['countLabel'] ?? null" :count-event="$item['countEvent'] ?? null">
             {{ $item['label'] }}
         </x-ui.nav-item>
     @endif

@@ -17,6 +17,7 @@ use App\Models\Shop;
 use App\Models\ShopMember;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -57,6 +58,12 @@ class CalendarPage extends Component
 
         if (request()->boolean('nuovo')) {
             $this->dispatch('open-manual-booking');
+        }
+
+        // `?appuntamento={ulid}` opens that appointment (links from the pending requests on the dashboard);
+        // the panel authorises it like any other open.
+        if (is_string($ulid = request()->query('appuntamento')) && Str::isUlid($ulid)) {
+            $this->dispatch('open-appointment', ulid: Str::lower($ulid));
         }
     }
 
@@ -151,6 +158,10 @@ class CalendarPage extends Component
                     'next' => __('calendar.views.next'),
                     'todayHint' => __('calendar.views.today_hint'),
                     'viewHint' => __('calendar.views.view_hint', ['view' => '$0']),
+                    'fullView' => __('calendar.views.full_view'),
+                    'fullViewHint' => __('calendar.views.full_view_hint'),
+                    'exitFullView' => __('calendar.views.exit_full_view'),
+                    'exitFullViewHint' => __('calendar.views.exit_full_view_hint'),
                     'error' => __('booking.errors.slot_unavailable'),
                 ],
                 // `?data=2027-01-12` opens the calendar on that day (links from the dashboard).

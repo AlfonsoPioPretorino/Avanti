@@ -99,7 +99,26 @@
     border-left: 4px solid var(--event-color, #78716c);
 }
 
+/*
+ * Event cards. The content adapts to the card height (container queries on .fc-event-main) and is
+ * clipped by the card, so it never spills over the next appointment:
+ * - tall: time + status, customer, service · member;
+ * - medium (< 3.75rem, e.g. 40 min): time + status, customer;
+ * - short (< 2.5rem, e.g. 20-30 min): one line "time customer"; the status stays visible through the
+ *   card style (dashed = pending, faded, struck through) and the aria-label.
+ */
+.avanti-calendar .fc-timegrid-event .fc-event-main {
+    height: 100%;
+    overflow: hidden;
+    padding: 0;
+    container-type: size;
+}
+
 .avanti-event-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
     overflow: hidden;
     padding: 0.125rem 0.25rem;
     line-height: 1.25;
@@ -108,14 +127,39 @@
 
 .avanti-event-head {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
+    min-width: 0;
 }
 
 .avanti-event-time {
+    flex-shrink: 0;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+}
+
+@container (max-height: 3.75rem) {
+    .avanti-event-meta {
+        display: none;
+    }
+}
+
+@container (max-height: 2.5rem) {
+    .avanti-event-body {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 0.25rem;
+        padding-block: 0;
+        font-size: 0.75rem;
+    }
+
+    .avanti-event-badge {
+        display: none;
+    }
+
+    .avanti-event-title {
+        min-width: 0;
+    }
 }
 
 .avanti-event-title {
@@ -134,6 +178,10 @@
 }
 
 .avanti-event-badge {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     border-radius: 9999px;
     padding: 0 0.375rem;
     font-size: 0.6875rem;
@@ -176,4 +224,39 @@
 
 .avanti-status-cancelled.fc-timegrid-event {
     opacity: 0.6;
+}
+
+/*
+ * The past: days before today and the elapsed part of today get a hatched grey background (different
+ * from the plain grey of closed hours); appointments that are over are faded.
+ */
+.avanti-calendar {
+    --avanti-past-bg: repeating-linear-gradient(135deg, rgba(120, 113, 108, 0.1) 0 1px, transparent 1px 7px), #f5f5f4;
+}
+
+.avanti-calendar .fc-timegrid-col.fc-day-past,
+.avanti-calendar .fc-bg-event.avanti-elapsed {
+    background: var(--avanti-past-bg);
+    opacity: 1;
+}
+
+.avanti-calendar .fc-col-header-cell.fc-day-past .fc-col-header-cell-cushion,
+.avanti-calendar .fc-list-day.fc-day-past .fc-list-day-text,
+.avanti-calendar .fc-list-day.fc-day-past .fc-list-day-side-text {
+    color: #78716c;
+}
+
+.avanti-calendar .fc-event.avanti-event.avanti-event-past {
+    background: #fafaf9;
+    box-shadow: none;
+    filter: saturate(0.6);
+}
+
+.avanti-calendar .fc-event.avanti-event-past .avanti-event-body {
+    color: #44403c;
+}
+
+/* Full view: taller rows so every card has room for all its lines. */
+.avanti-calendar--full .fc-timegrid-slot {
+    height: 3.5rem;
 }

@@ -12,6 +12,8 @@
         </x-ui.button>
     </div>
 
+    <livewire:shop.calendar.pending-requests-list :shop="$shop" :in-calendar="true" />
+
     <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
         @if ($canViewAll)
             <div class="w-full sm:w-64">
@@ -38,13 +40,18 @@
     </div>
 
     {{-- FullCalendar is loaded on demand (resources/js/calendar.js); Livewire never re-renders this block. --}}
+    {{-- Full view (toolbar button "Schermo intero"): fixed over the page, below modals (z-40) and toasts. --}}
     <div wire:ignore
          x-data="shopCalendar(@js($config))"
          x-on:calendar-refresh.window="refetch()"
          x-on:calendar-hours.window="setHours($event.detail)"
+         x-on:keydown.escape.window="if (full && ! pending && ! document.querySelector('[data-modal-open]')) setFull(false)"
+         x-bind:class="full ? 'fixed inset-0 z-[35] overflow-y-auto rounded-none p-2 sm:p-4' : 'min-h-[60vh] rounded-2xl p-2 shadow-sm ring-1 ring-stone-200 sm:p-4'"
+         x-bind:role="full ? 'region' : null"
+         x-bind:aria-label="full ? @js(__('calendar.views.full_view_region')) : null"
          class="min-h-[60vh] rounded-2xl bg-white p-2 shadow-sm ring-1 ring-stone-200 sm:p-4">
         <p x-show="! ready" class="p-6 text-sm text-stone-600" role="status">{{ __('calendar.loading') }}</p>
-        <div x-ref="calendar" class="avanti-calendar"></div>
+        <div x-ref="calendar" class="avanti-calendar" x-bind:class="full && 'avanti-calendar--full'"></div>
 
         {{-- Drag & drop / resize hit an availability rule: confirm explicitly, otherwise the event goes back. --}}
         <div x-show="pending" x-cloak x-on:keydown.escape.window="if (pending) cancelMove()"
