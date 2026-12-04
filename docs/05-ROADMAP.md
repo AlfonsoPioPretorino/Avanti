@@ -60,7 +60,9 @@
 - [ ] Pilot checklist with a real shop.
 
 ## Later (post-MVP, in rough priority)
-1. Maps (OpenStreetMap + Leaflet), geocoding of shop addresses, map on the shop page, "near me" search.
+1. [x] Maps (OpenStreetMap + Leaflet), geocoding of shop addresses, map on the shop page, "near me" search.
+   *(Done 2026-12-04: Nominatim geocoding queued on address change, adjustable pin in settings, map on `/s/{slug}`,
+   "Vicino a me" / "dintorni" on `/cerca` — see Decisions log.)*
 2. Inventory & product sales: products (e.g. shampoo) with SKU/barcode, cost, price incl. VAT, stock; stock movements
    (load, sale, adjustment, return) with history; low-stock alerts; sell products, optionally linked to an appointment
    or customer. **Paid feature** in the future plans, but **on by default** until plans exist: build it behind a
