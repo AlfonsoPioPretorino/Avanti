@@ -37,16 +37,43 @@ The app is then available at http://localhost:8000.
 
 ### Demo data
 
-`migrate --seed` creates the categories and three accounts (password `password`):
-`admin@avanti.test` (Super Admin, `/admin`), `cliente@avanti.test` (use it to create a shop) and
-`utente@avanti.test` (plain customer).
+`php artisan migrate --seed` creates the categories and the base accounts; `php artisan db:seed --class=DemoSeeder`
+adds three invented shops with staff, services, opening hours, a holiday closure and about two weeks of past and two
+weeks of future appointments. `DemoSeeder` can be re-run at any time: it never duplicates users or shops, rebuilds the
+demo appointments around today, sends no e-mails and does not touch any other data.
 
-`DemoSeeder` adds three invented shops: a barber in Milano, a beauty centre in Bologna (manual approval, so it has
-pending requests) and a physiotherapy studio in Roma. Each has an owner, staff, opening hours with breaks, a holiday
-closure, services, eight demo customers and about two weeks of past and two weeks of future appointments. Logins are
-`*@demo.avanti.test` with password `password`; the command prints the full list with links. It can be re-run at any
-time: it never duplicates users or shops, rebuilds the demo appointments around today, sends no e-mails and does not
-touch any other data.
+Every account below uses the password **`password`**. Local only: never seed these on a real server.
+
+**Base accounts** (`migrate --seed`)
+
+| Email | Role | Use it to |
+|---|---|---|
+| `admin@avanti.test` | Super Admin | Open the admin panel at `/admin` |
+| `cliente@avanti.test` | Customer, no shop yet | Create a shop at `/gestione/nuovo` |
+| `utente@avanti.test` | Customer | Search, book, manage "I miei appuntamenti" |
+
+**Demo shops** (`DemoSeeder`)
+
+| Shop | Public page | Owner | Staff with login |
+|---|---|---|---|
+| Barberia del Naviglio (Milano) | `/s/barberia-del-naviglio` | `marco.ferrante@demo.avanti.test` | `luca.bassi@demo.avanti.test` |
+| Centro Estetico Iris (Bologna, manual approval) | `/s/centro-estetico-iris` | `chiara.martelli@demo.avanti.test` | `federica.lodi@demo.avanti.test` |
+| Studio di Fisioterapia Tevere (Roma, health category) | `/s/studio-fisioterapia-tevere` | `andrea.valli@demo.avanti.test` | `elisa.moretti@demo.avanti.test` |
+
+Owners and staff manage their shop at `/gestione/<slug>`. Each shop also has a third staff member without a login.
+
+**Demo customers** (`DemoSeeder`)
+
+| Email | Has appointments at |
+|---|---|
+| `giorgia.colombo@demo.avanti.test` | Barberia, Iris |
+| `matteo.ricci@demo.avanti.test` | Barberia, Tevere |
+| `elisa.fontana@demo.avanti.test` | Iris, Tevere |
+| `tommaso.greco@demo.avanti.test` | Barberia, Tevere |
+| `valentina.marino@demo.avanti.test` | Iris, Tevere |
+| `simone.gallo@demo.avanti.test` | Barberia |
+| `francesca.lombardi@demo.avanti.test` | Iris, Tevere |
+| `riccardo.costa@demo.avanti.test` | Barberia, Tevere |
 
 ### Email
 
