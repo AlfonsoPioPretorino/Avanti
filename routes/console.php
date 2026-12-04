@@ -4,7 +4,22 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+/*
+|--------------------------------------------------------------------------
+| Scheduler (docs/02-ARCHITECTURE.md §6)
+|--------------------------------------------------------------------------
+| Production needs cron `* * * * * php artisan schedule:run` plus one `php artisan queue:work`
+| process (the e-mails are queued on the `database` connection).
+*/
+
+Schedule::command('avanti:send-reminders')->everyFifteenMinutes()->withoutOverlapping(10);
+
+Schedule::command('avanti:auto-complete')->hourly()->withoutOverlapping(60);
+
+Schedule::command('avanti:holiday-reminders')->yearlyOn(12, 1, '09:00')->timezone('Europe/Rome')->withoutOverlapping();

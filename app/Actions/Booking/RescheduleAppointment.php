@@ -129,6 +129,8 @@ final class RescheduleAppointment
                 'blocked_starts_at' => $blocked->start,
                 'blocked_ends_at' => $blocked->end,
                 'duration_minutes' => $timing->durationMinutes,
+                // A new start time gets its own 24 h reminder (avanti:send-reminders).
+                'reminder_sent_at' => $startsAt->equalTo($previousStartsAt) ? $appointment->reminder_sent_at : null,
             ])->save();
 
             $this->guard->recordHistory($appointment, $appointment->status, $appointment->status, $actor, null, $previousStartsAt, $startsAt);

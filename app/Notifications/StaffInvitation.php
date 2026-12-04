@@ -6,6 +6,7 @@ namespace App\Notifications;
 
 use App\Models\Shop;
 use App\Models\ShopMember;
+use App\Notifications\Mail\BrandedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\URL;
  * `staff.invitation` (docs/01-PRODUCT-SPEC.md §4.8): e-mail with a temporary signed link to
  * /invito/{member}/{token}. The URL is built when the invitation is created, so the 7-day validity
  * starts then (not when the queue worker runs). Only plain strings are queued, no models.
+ * Avanti-branded layout (BrandedMail).
  */
 class StaffInvitation extends Notification implements ShouldQueue
 {
@@ -54,7 +56,7 @@ class StaffInvitation extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return BrandedMail::make(reason: __('notifications.footer.invitation', ['inviter' => $this->inviterName, 'shop' => $this->shopName]))
             ->subject(__('staff.invitation.mail.subject', ['shop' => $this->shopName]))
             ->greeting(__('staff.invitation.mail.greeting', ['name' => $this->displayName]))
             ->line(__('staff.invitation.mail.intro', ['inviter' => $this->inviterName, 'shop' => $this->shopName]))

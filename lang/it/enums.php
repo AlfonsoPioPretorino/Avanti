@@ -15,6 +15,10 @@ return [
         'cancelled_by_shop' => 'Annullato dal negozio',
         'no_show' => 'Non presentato',
     ],
+    'notification_audience' => [
+        'customer' => 'Cliente',
+        'shop' => 'Attività',
+    ],
     'closure_source' => [
         'manual' => 'Chiusura',
         'holiday' => 'Festività',

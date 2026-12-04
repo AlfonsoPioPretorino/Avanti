@@ -115,4 +115,22 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Avanti')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Markdown Mail Settings
+    |--------------------------------------------------------------------------
+    |
+    | Avanti brand theme and layout (logo, cream background, Italian footer) live in
+    | resources/views/vendor/mail; components not overridden there fall back to Laravel's.
+    |
+    */
+
+    'markdown' => [
+        'theme' => 'avanti',
+
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
+    ],
+
 ];
