@@ -10,6 +10,7 @@ use App\Domain\Booking\IntervalSet;
 use App\Domain\Booking\ShopCalendar;
 use App\Domain\Booking\Slot;
 use App\Domain\Booking\StaffCalendar;
+use App\Domain\Hours\TimeRange;
 use App\Domain\Hours\WeeklySchedule;
 use App\Domain\Shop\BookingSettings;
 use Carbon\CarbonImmutable;
@@ -50,8 +51,9 @@ final class BookingFixtures
      * @param  array<int, list<array{0: string, 1: string}>>|null  $opening  ISO day => [[start, end], …]; null = every day 09:00–18:00
      * @param  list<array{0: string, 1: string}>  $closures
      * @param  array<string, mixed>  $settings  booking settings overrides (snake_case)
+     * @param  list<array{0: string, 1: string, 2: string, 3: string}>  $partialClosures  [from date, to date, local start, local end]
      */
-    public static function shop(?array $opening = null, array $closures = [], array $settings = []): ShopCalendar
+    public static function shop(?array $opening = null, array $closures = [], array $settings = [], array $partialClosures = []): ShopCalendar
     {
         $opening ??= array_fill_keys(range(1, 7), [['09:00', '18:00']]);
 
@@ -59,7 +61,7 @@ final class BookingFixtures
             'min_lead_time_minutes' => 0,
             'slot_interval_minutes' => 15,
             'booking_horizon_days' => 365,
-        ]));
+        ]), array_map(fn (array $c): array => [$c[0], $c[1], TimeRange::fromStrings($c[2], $c[3])], $partialClosures));
     }
 
     /**

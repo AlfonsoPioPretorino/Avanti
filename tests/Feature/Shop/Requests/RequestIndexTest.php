@@ -196,3 +196,47 @@ it('rejects too many or malformed selections', function () {
         ->call('confirmSelected')
         ->assertHasErrors('selected.0');
 });
+
+it('rejects the selected requests with one shared reason and reports failures in one toast', function () {
+    $first = pendingRequest($this->ownerMember, '2027-01-12 09:00:00');
+    $second = pendingRequest($this->staffMember, '2027-01-12 10:00:00');
+    $answered = pendingRequest($this->ownerMember, '2027-01-12 11:00:00');
+    $answered->forceFill(['status' => AppointmentStatus::Confirmed])->save();
+
+    $other = Shop::factory()->active()->create();
+    $foreign = app(CurrentShop::class)->runAs($other, fn () => pendingRequest(ShopMember::factory()->for($other)->owner()->create(), '2027-01-12 12:00:00'));
+
+    Livewire::actingAs($this->owner)->test(RequestIndex::class, ['shop' => $this->shop])
+        ->set('selected', [$first->ulid, $second->ulid, $answered->ulid, $foreign->ulid])
+        ->call('askRejectSelected')
+        ->assertDispatched('open-modal', name: 'reject-selected')
+        ->set('rejectReason', 'Imprevisto')
+        ->call('rejectSelected')
+        ->assertHasNoErrors()
+        ->assertDispatched('toast', type: 'info', message: trans_choice('requests.toast.bulk_rejected', 2, ['count' => 2]).' '.trans_choice('requests.toast.bulk_reject_failed', 2, ['count' => 2]))
+        ->assertDispatched('calendar-refresh')
+        ->assertSet('selected', []);
+
+    expect($first->fresh())->status->toBe(AppointmentStatus::CancelledByShop)->cancellation_reason->toBe('Imprevisto')
+        ->and($second->fresh()->status)->toBe(AppointmentStatus::CancelledByShop)
+        ->and($answered->fresh()->status)->toBe(AppointmentStatus::Confirmed)
+        ->and(Appointment::query()->withoutGlobalScopes()->find($foreign->id)->status)->toBe(AppointmentStatus::Pending);
+});
+
+it('does not let a viewer reject colleagues\' requests in bulk', function () {
+    $request = pendingRequest($this->ownerMember, '2027-01-12 09:00:00');
+
+    Livewire::actingAs($this->viewerMember->user)->test(RequestIndex::class, ['shop' => $this->shop])
+        ->set('selected', [$request->ulid])
+        ->call('rejectSelected')
+        ->assertDispatched('toast', type: 'error');
+
+    expect($request->fresh()->status)->toBe(AppointmentStatus::Pending);
+});
+
+it('needs a selection before rejecting in bulk', function () {
+    Livewire::actingAs($this->owner)->test(RequestIndex::class, ['shop' => $this->shop])
+        ->call('askRejectSelected')
+        ->assertDispatched('toast', type: 'error', message: __('requests.errors.none_selected'))
+        ->assertNotDispatched('open-modal');
+});

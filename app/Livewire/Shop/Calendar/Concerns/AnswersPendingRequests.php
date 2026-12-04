@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Quick answers to online requests (banner and "Richieste da confermare" page): confirm or reject
- * (= cancelled by the shop) one request, confirm several. Every appointment is re-loaded inside the
+ * (= cancelled by the shop) one request, confirm or reject several. Every appointment is re-loaded inside the
  * shop by ulid (another shop's ulid is a 404), authorised with AppointmentPolicy::update and changed
  * only through the booking actions; only still-pending requests are answered.
  */
@@ -102,6 +102,54 @@ trait AnswersPendingRequests
         }
 
         if ($confirmed > 0) {
+            $this->dispatch('calendar-refresh');
+        }
+    }
+
+    /**
+     * Reject each ulid on its own (lookup in the shop + policy + still pending + action), all with the
+     * same optional reason; one toast with the totals.
+     *
+     * @param  list<string>  $ulids
+     */
+    protected function rejectAppointments(array $ulids, ?string $reason, CancelAppointment $action): void
+    {
+        $rejected = 0;
+        $failed = 0;
+
+        foreach (array_unique($ulids) as $ulid) {
+            $appointment = Appointment::query()
+                ->where('appointments.shop_id', $this->shop->id)
+                ->where('ulid', $ulid)
+                ->first();
+
+            if ($appointment === null || Gate::denies('update', $appointment) || $appointment->status !== AppointmentStatus::Pending) {
+                $failed++;
+
+                continue;
+            }
+
+            try {
+                $action->handle($appointment, $this->user(), byCustomer: false, reason: $reason);
+            } catch (BookingRuleViolation) {
+                $failed++;
+
+                continue;
+            }
+
+            $rejected++;
+        }
+
+        if ($failed === 0) {
+            $this->dispatch('toast', type: 'success', message: trans_choice('requests.toast.bulk_rejected', $rejected, ['count' => $rejected]));
+        } else {
+            $this->dispatch('toast', type: $rejected > 0 ? 'info' : 'error', message: trim(
+                ($rejected > 0 ? trans_choice('requests.toast.bulk_rejected', $rejected, ['count' => $rejected]).' ' : '')
+                .trans_choice('requests.toast.bulk_reject_failed', $failed, ['count' => $failed])
+            ));
+        }
+
+        if ($rejected > 0) {
             $this->dispatch('calendar-refresh');
         }
     }

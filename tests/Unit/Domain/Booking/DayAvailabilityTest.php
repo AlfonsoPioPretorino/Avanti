@@ -96,3 +96,27 @@ it('uses summer time after the change', function () {
 
     expect((string) $free->intervals()[0])->toBe('[2027-03-29 07:00:00, 2027-03-29 16:00:00)');
 });
+
+it('removes only the range of a time-range closure, on every day of its dates, online and manual', function () {
+    $shop = F::shop(partialClosures: [['2027-01-11', '2027-01-12', '12:00', '15:30']]);
+
+    foreach (['2027-01-11', '2027-01-12'] as $date) {
+        expect(localRanges(DayAvailability::free($shop, F::staff(), $date, online: true)))->toBe(['09:00-12:00', '15:30-18:00'])
+            ->and(localRanges(DayAvailability::free($shop, F::staff(), $date, online: false)))->toBe(['09:00-12:00', '15:30-18:00']);
+    }
+
+    expect(localRanges(DayAvailability::free($shop, F::staff(), '2027-01-13', online: true)))->toBe(['09:00-18:00']);
+});
+
+it('applies a time-range closure on local wall-clock time across DST changes', function () {
+    // 28/03/2027 spring forward (CET → CEST), 31/10/2027 fall back: always 14:00–16:00 local.
+    $shop = F::shop(partialClosures: [['2027-03-27', '2027-03-29', '14:00', '16:00'], ['2027-10-30', '2027-11-01', '14:00', '16:00']]);
+
+    foreach (['2027-03-27', '2027-03-28', '2027-03-29', '2027-10-30', '2027-10-31', '2027-11-01'] as $date) {
+        expect(localRanges(DayAvailability::free($shop, F::staff(), $date, online: true)))->toBe(['09:00-14:00', '16:00-18:00']);
+    }
+
+    // Summer: 14:00 local = 12:00 UTC; winter: 13:00 UTC.
+    expect($shop->closedWindows('2027-03-29')->intervals()[0]->start->format('H:i'))->toBe('12:00')
+        ->and($shop->closedWindows('2027-03-27')->intervals()[0]->start->format('H:i'))->toBe('13:00');
+});

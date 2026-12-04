@@ -9,9 +9,39 @@
 @endphp
 
 {{-- booking-step-changed (BookingWizard::rendered): focus the new step heading and announce the step. --}}
+{{-- Browser history: every step change pushes an entry, so the browser "Back" button goes to the previous
+     step instead of leaving the wizard (popstate → goTo, which only ever moves backwards). --}}
 <div class="mx-auto flex max-w-3xl flex-col gap-6"
-     x-data="{ announcement: '' }"
-     x-on:booking-step-changed.window="announcement = $event.detail.announcement ?? ''; $nextTick(() => requestAnimationFrame(() => document.getElementById('step-title')?.focus()))">
+     x-data="{
+        announcement: '',
+        restoring: null,
+        init() {
+            history.replaceState({ ...(history.state ?? {}), bookingStep: $wire.step }, '');
+        },
+        stepChanged(detail) {
+            this.announcement = detail.announcement ?? '';
+            if (this.restoring === detail.step) {
+                this.restoring = null;
+            } else if (history.state?.bookingStep !== detail.step) {
+                history.pushState({ bookingStep: detail.step }, '');
+            }
+            this.$nextTick(() => requestAnimationFrame(() => document.getElementById('step-title')?.focus()));
+        },
+        popped(state) {
+            const target = state?.bookingStep;
+            if (! target || target === $wire.step) return;
+            this.restoring = target;
+            $wire.goTo(target).then(() => {
+                // A forward step cannot be restored (it needs a new choice): keep the entry on the real step.
+                if ($wire.step !== target) {
+                    this.restoring = null;
+                    history.replaceState({ bookingStep: $wire.step }, '');
+                }
+            });
+        },
+     }"
+     x-on:booking-step-changed.window="stepChanged($event.detail)"
+     x-on:popstate.window="popped($event.state)">
     <p class="sr-only" aria-live="polite" aria-atomic="true" wire:ignore x-text="announcement"></p>
 
     <header class="flex flex-col gap-1">
@@ -137,6 +167,11 @@
                         @endforeach
                     </ul>
                 @endif
+                <div>
+                    <x-ui.button variant="ghost" wire:click="goTo('service')" data-test="wizard-back">
+                        <span aria-hidden="true">←</span> {{ __('booking_flow.nav.back_to_service') }}
+                    </x-ui.button>
+                </div>
             </section>
             @break
 
@@ -150,6 +185,11 @@
                     'slotAction' => 'chooseSlot',
                     'timezone' => $tz,
                 ])
+                <div>
+                    <x-ui.button variant="ghost" wire:click="goTo('staff')" data-test="wizard-back">
+                        <span aria-hidden="true">←</span> {{ __('booking_flow.nav.back_to_staff') }}
+                    </x-ui.button>
+                </div>
             </section>
             @break
 
@@ -203,7 +243,7 @@
 
                         {{-- Sticky on phones so "Conferma" is always within thumb reach (safe-area aware). --}}
                         <div class="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t border-stone-200 bg-cream/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:flex-row sm:justify-between sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-                            <x-ui.button variant="ghost" wire:click="goTo('slot')">{{ __('booking_flow.review.back') }}</x-ui.button>
+                            <x-ui.button variant="ghost" wire:click="goTo('slot')" data-test="wizard-back"><span aria-hidden="true">←</span> {{ __('booking_flow.review.back') }}</x-ui.button>
                             <x-ui.button type="submit" size="lg" wire:loading.attr="disabled" wire:target="confirm">{{ __('booking_flow.review.confirm') }}</x-ui.button>
                         </div>
                     </form>

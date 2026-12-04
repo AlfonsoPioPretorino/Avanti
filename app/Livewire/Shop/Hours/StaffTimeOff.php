@@ -6,6 +6,8 @@ namespace App\Livewire\Shop\Hours;
 
 use App\Actions\Hours\CreateTimeOff;
 use App\Actions\Hours\DeleteTimeOff;
+use App\Domain\Calendar\PendingRequests;
+use App\Domain\Calendar\UnavailableAppointments;
 use App\Models\Shop;
 use App\Models\ShopMember;
 use App\Models\TimeOff;
@@ -20,7 +22,8 @@ use Livewire\Component;
 /**
  * Time off of one member (/gestione/{shop}/staff/{member}/assenze). Input and display are in the
  * shop timezone; storage is UTC (App\Actions\Hours\CreateTimeOff, DST rules in LocalDateTime).
- * Owners manage anyone's; a staff member sees only their own, read-only.
+ * Owners manage anyone's; a staff member sees only their own, read-only. Adding an absence over existing
+ * bookings warns at once (UnavailableAppointments; the shop-wide banner keeps them in sight).
  */
 #[Layout('components.layouts.shop')]
 class StaffTimeOff extends Component
@@ -79,7 +82,7 @@ class StaffTimeOff extends Component
         ]);
 
         try {
-            $this->allDay
+            $timeOff = $this->allDay
                 ? $action->wholeDays($this->member, $this->startDate, $this->endDate, $this->reason)
                 : $action->handle($this->member, $this->startDate, $this->startTime, $this->endDate, $this->endTime, $this->reason);
         } catch (InvalidArgumentException) {
@@ -90,6 +93,20 @@ class StaffTimeOff extends Component
 
         $this->reset('startDate', 'endDate', 'reason');
         $this->dispatch('toast', type: 'success', message: __('hours.time_off.added'));
+
+        // Bookings already in this period: warn now; the banner on every shop page keeps them in sight.
+        $viewer = PendingRequests::viewer($this->shop, auth()->user());
+        $affected = $viewer === null ? 0 : UnavailableAppointments::query($this->shop, $viewer)
+            ->where('appointments.shop_member_id', $this->member->id)
+            ->where('appointments.starts_at', '<', $timeOff->ends_at)
+            ->where('appointments.ends_at', '>', $timeOff->starts_at)
+            ->count();
+
+        if ($affected > 0) {
+            $this->dispatch('toast', type: 'error', message: trans_choice('calendar.unavailable.added_warning', $affected, ['count' => $affected]), timeout: 10000);
+        }
+
+        $this->dispatch('calendar-refresh');
     }
 
     public function delete(int $timeOffId, DeleteTimeOff $action): void
@@ -101,6 +118,7 @@ class StaffTimeOff extends Component
 
         $action->handle($timeOff);
         $this->dispatch('toast', type: 'success', message: __('hours.time_off.deleted'));
+        $this->dispatch('calendar-refresh');
     }
 
     public function render(): View

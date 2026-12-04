@@ -8,6 +8,7 @@ use App\Domain\Calendar\BookingOutcome;
 use App\Domain\Calendar\CalendarBlocks;
 use App\Domain\Calendar\CalendarFeed;
 use App\Domain\Calendar\CalendarHours;
+use App\Domain\Calendar\CalendarVersion;
 use App\Domain\Calendar\ShopBooking;
 use App\Domain\Calendar\WallClock;
 use App\Domain\Hours\EffectiveSchedule;
@@ -32,11 +33,15 @@ use Livewire\Component;
  * components (AppointmentPanel, ManualBooking); `?nuovo=1` opens the manual booking dialog.
  *
  * Times exchanged with the browser are shop-local wall-clock strings (App\Domain\Calendar\WallClock).
+ * Live updates: the browser polls version() every POLL_SECONDS while the tab is visible and refetches
+ * on change (new bookings, answers, moves, absences made elsewhere show up without a reload).
  */
 #[Layout('components.layouts.shop')]
 class CalendarPage extends Component
 {
     use LoadsShopAppointments;
+
+    public const int POLL_SECONDS = 20;
 
     #[Locked]
     public Shop $shop;
@@ -114,6 +119,22 @@ class CalendarPage extends Component
     }
 
     /**
+     * Live updates: fingerprint of the visible calendar, polled by the browser (CalendarVersion). Staff who
+     * only see their own calendar get their own fingerprint; the "everyone" view covers the whole shop.
+     *
+     * @return array{version: string, latestId: int}
+     */
+    #[Renderless]
+    public function version(CalendarVersion $version): array
+    {
+        Gate::authorize('viewAny', [Appointment::class, $this->shop]);
+
+        $viewer = $this->viewer();
+
+        return $version->for($this->shop, $this->canViewAllCalendars($viewer) ? null : (int) $viewer->getKey());
+    }
+
+    /**
      * Drag & drop ($end null: keep the duration) or resize. Conflicts come back for an explicit
      * confirmation; the calendar reverts the event on anything but `ok`.
      *
@@ -187,7 +208,11 @@ class CalendarPage extends Component
                     'moreHintOne' => trans_choice('calendar.views.more_hint', 1),
                     'close' => __('calendar.views.close'),
                     'error' => __('booking.errors.slot_unavailable'),
+                    'newBooking' => __('calendar.live.new_booking'),
+                    'unavailable' => __('calendar.unavailable.event_hint'),
                 ],
+                // Live updates: how often the open calendar checks for changes (CalendarVersion).
+                'pollSeconds' => self::POLL_SECONDS,
                 // `?data=2027-01-12` opens the calendar on that day (links from the dashboard).
                 'initialDate' => is_string($date = request()->query('data')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : null,
                 ...$this->hours($this->selectedMember($viewer)),

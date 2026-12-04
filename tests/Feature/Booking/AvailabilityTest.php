@@ -151,3 +151,20 @@ it('works inside a shop context too', function () {
 
     expect($slots)->not->toBe([]);
 });
+
+it('applies a time-range closure to slots and conflicts on that day only', function () {
+    $w = $this->w;
+    Closure::factory()->for($w->shop)->between('2027-01-12', '2027-01-12')->hours('12:00', '15:00')->create();
+
+    $slots = F::localStarts($this->availability->slotsForDay($w->shop, $w->service, $w->anna, '2027-01-12'));
+
+    // 30 min + 10 min buffer after: 11:15 is the last start before the closure.
+    expect($slots)->toContain('11:15')
+        ->not->toContain('11:30')
+        ->not->toContain('12:00')
+        ->not->toContain('14:30')
+        ->toContain('15:00')
+        ->and($this->availability->daysWithAvailability($w->shop, $w->service, $w->anna, '2027-01-12', 1)['2027-01-12'])->toBeTrue()
+        ->and($this->availability->conflictsFor($w->anna, W::at('2027-01-12 14:00'), W::at('2027-01-12 14:30'), false))->toBe([C::Closure])
+        ->and($this->availability->conflictsFor($w->anna, W::at('2027-01-12 15:00'), W::at('2027-01-12 15:30'), false))->toBe([]);
+});

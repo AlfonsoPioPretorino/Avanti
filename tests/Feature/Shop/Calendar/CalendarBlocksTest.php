@@ -61,7 +61,7 @@ function calendarAs(ShopMember $member, string $filter = ''): Testable
 }
 
 it('shows the shop closures over whole local days, labelled with the reason', function () {
-    $blocks = calendarBlocks(calendarAs($this->ownerMember));
+    $blocks = array_values(array_filter(calendarBlocks(calendarAs($this->ownerMember)), fn (array $b): bool => str_starts_with($b['id'], 'closure-')));
 
     expect($blocks)->toHaveCount(1)
         ->and($blocks[0])->toMatchArray([
@@ -72,9 +72,30 @@ it('shows the shop closures over whole local days, labelled with the reason', fu
         ]);
 });
 
-it('shows a member\'s time off only when the calendar shows that member alone, without the reason', function () {
-    $everyone = calendarBlocks(calendarAs($this->ownerMember));
-    expect(collect($everyone)->pluck('id')->all())->not->toContain('time-off-'.TimeOff::query()->first()->id);
+it('shows a time-range closure as a block on each visible day of its dates', function () {
+    Closure::factory()->for($this->shop)->between('2027-01-17', '2027-01-19')->hours('13:00', '15:00')->create(['reason' => 'Pausa lunga']);
+
+    $partial = collect(calendarBlocks(calendarAs($this->ownerMember)))
+        ->filter(fn (array $b): bool => str_contains($b['title'], 'Pausa lunga'))
+        ->values();
+
+    // Visible range ends on 18/01 (exclusive): 17/01 only.
+    expect($partial)->toHaveCount(1)
+        ->and($partial[0])->toMatchArray(['start' => '2027-01-17T13:00:00', 'end' => '2027-01-17T15:00:00', 'display' => 'background']);
+
+    expect(collect(calendarBlocks(calendarAs($this->ownerMember), '2027-01-18', '2027-01-25'))
+        ->filter(fn (array $b): bool => str_contains($b['title'], 'Pausa lunga'))->pluck('start')->all())
+        ->toBe(['2027-01-18T13:00:00', '2027-01-19T13:00:00']);
+});
+
+it('shades a member\'s time off when the calendar shows that member alone, and labels it with the name for everyone, never with the reason', function () {
+    $everyone = collect(calendarBlocks(calendarAs($this->ownerMember)))->firstWhere('id', 'time-off-'.TimeOff::query()->first()->id);
+    expect($everyone)->toMatchArray([
+        'start' => '2027-01-13T14:00:00',
+        'end' => '2027-01-13T17:00:00',
+        'title' => __('calendar.unavailable.everyone_time_off', ['member' => 'Marco']),
+        'classNames' => ['avanti-block', 'avanti-time-off-member'],
+    ])->and(json_encode($everyone))->not->toContain('Visita medica');
 
     $filtered = calendarBlocks(calendarAs($this->viewerMember, (string) $this->staffMember->id));
     $timeOff = collect($filtered)->first(fn (array $b): bool => str_starts_with($b['id'], 'time-off-'));

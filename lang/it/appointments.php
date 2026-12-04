@@ -26,6 +26,7 @@ return [
         'back' => 'I miei appuntamenti',
         'contact_shop' => 'Per modifiche contatta il negozio.',
         'change_until' => 'Puoi spostare o annullare online fino al :date.',
+        'pending_cancel_until_start' => 'Il negozio non ha ancora confermato: puoi annullare la richiesta fino all’orario dell’appuntamento.',
     ],
 
     'fields' => [
@@ -47,6 +48,7 @@ return [
         'my_appointments' => 'Vai ai miei appuntamenti',
         'reschedule' => 'Sposta',
         'cancel' => 'Annulla appuntamento',
+        'cancel_request' => 'Annulla richiesta',
     ],
 
     'reschedule' => [
@@ -58,7 +60,9 @@ return [
 
     'cancel' => [
         'title' => 'Annullare l’appuntamento?',
+        'title_request' => 'Annullare la richiesta?',
         'text' => 'Stai annullando l’appuntamento del :when. L’orario tornerà disponibile per altri.',
+        'text_request' => 'Stai annullando la richiesta di prenotazione del :when. Il negozio verrà avvisato e l’orario tornerà disponibile.',
         'reason' => 'Motivo',
         'keep' => 'No, tienilo',
         'confirm' => 'Sì, annulla',

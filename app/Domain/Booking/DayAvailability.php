@@ -9,7 +9,7 @@ use App\Domain\Hours\EffectiveSchedule;
 /**
  * Availability of one staff member on one shop-local day (docs/04-BOOKING-ENGINE.md §2). Pure.
  *
- * 1. closure → nothing; 2. effective working hours (own rows, or the opening hours when the member
+ * 1. closure → nothing (a time-range closure removes only its range); 2. effective working hours (own rows, or the opening hours when the member
  * has none); 3. online only: ∩ opening hours; 4. converted to UTC DST-safely; 5. minus time off;
  * 6. minus the blocked intervals of active appointments. Result: free half-open UTC intervals.
  */
@@ -32,7 +32,7 @@ final class DayAvailability
             return IntervalSet::empty();
         }
 
-        $windows = self::workingWindows($shop, $staff, $date);
+        $windows = self::workingWindows($shop, $staff, $date)->subtract($shop->closedWindows($date));
 
         return $online ? $windows->intersect($shop->openingWindows($date)) : $windows;
     }

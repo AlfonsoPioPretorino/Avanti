@@ -43,7 +43,7 @@
     {{-- Full view (toolbar button "Schermo intero"): fixed over the page, below modals (z-40) and toasts. --}}
     <div wire:ignore
          x-data="shopCalendar(@js($config))"
-         x-on:calendar-refresh.window="refetch()"
+         x-on:calendar-refresh.window="refreshed()"
          x-on:calendar-hours.window="setHours($event.detail)"
          x-on:keydown.escape.window="if (full && ! pending && ! document.querySelector('[data-modal-open]')) setFull(false)"
          x-bind:class="full ? 'fixed inset-0 z-[35] overflow-y-auto rounded-none p-2 sm:p-4' : 'min-h-[60vh] rounded-2xl p-2 shadow-sm ring-1 ring-stone-200 sm:p-4'"

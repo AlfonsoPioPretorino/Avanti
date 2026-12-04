@@ -52,18 +52,32 @@ final class ShopQrCode
     }
 
     /**
-     * A5 portrait poster: shop logo (or Avanti's), shop name, big QR, "Prenota con Avanti" and the URL.
-     * Images are embedded as data URIs, so dompdf never fetches anything remote.
+     * A5 portrait poster where the shop leads: its accent colour (accessible fallback, AccentColor), logo
+     * or monogram, name, category and city, then a big QR and "Prenota il tuo appuntamento"; Avanti's
+     * logo only signs the footer. Fonts are local OFL files (resources/fonts/poster); images are data
+     * URIs, so dompdf never fetches anything remote.
      */
     public function pdf(Shop $shop): string
     {
-        return Pdf::loadView('pdf.qr-poster', [
+        return Pdf::loadView('pdf.qr-poster', $this->posterData($shop))->setPaper('a5', 'portrait')->output();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function posterData(Shop $shop): array
+    {
+        return [
             'shop' => $shop,
             'url' => PublicUrl::for($shop),
             'qr' => $this->pngDataUri($shop, self::POSTER_QR_SIZE),
             'logo' => $this->shopLogoDataUri($shop),
             'avantiLogo' => $this->avantiLogoDataUri(),
-        ])->setPaper('a5', 'portrait')->output();
+            'accent' => AccentColor::effective($shop->getAttribute('accent_color')),
+            'category' => $shop->category()->value('name'),
+            'city' => $shop->city,
+            'fonts' => resource_path('fonts/poster'),
+        ];
     }
 
     public function filename(Shop $shop, string $format): string

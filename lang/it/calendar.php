@@ -10,6 +10,23 @@ return [
     'loading' => 'Caricamento del calendario…',
     'moved' => 'Appuntamento spostato.',
 
+    'unavailable' => [
+        'title' => '{1} :count appuntamento cade durante un’assenza o una chiusura|[2,*] :count appuntamenti cadono durante un’assenza o una chiusura',
+        'intro' => 'Spostali o annullali al più presto: il cliente non troverà nessuno ad accoglierlo. Il cliente riceve un’email quando sposti o annulli.',
+        'reason_time_off' => ':member assente',
+        'reason_closure' => 'Negozio chiuso',
+        'resolve' => 'Risolvi',
+        'open_label' => 'Apri l’appuntamento di :customer, :when (:reason) per spostarlo o annullarlo',
+        'more' => '{1} e ancora :count appuntamento.|[2,*] e altri :count appuntamenti.',
+        'event_hint' => 'Durante un’assenza o una chiusura: da spostare o annullare',
+        'added_warning' => '{1} Attenzione: :count appuntamento cade in questo periodo. Spostalo o annullalo.|[2,*] Attenzione: :count appuntamenti cadono in questo periodo. Spostali o annullali.',
+        'everyone_time_off' => ':member assente',
+    ],
+
+    'live' => [
+        'new_booking' => 'Nuova prenotazione: il calendario è stato aggiornato.',
+    ],
+
     'filters' => [
         'member' => 'Collaboratore',
         'all' => 'Tutti',

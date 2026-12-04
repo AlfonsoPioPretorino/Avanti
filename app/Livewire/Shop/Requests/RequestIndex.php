@@ -23,8 +23,8 @@ use Livewire\WithPagination;
 /**
  * /gestione/{shop}/richieste: every online request waiting for confirmation (PendingRequests), paginated,
  * soonest first, filterable by member (members who may see colleagues) and period. Each row can be
- * confirmed or rejected in place; "Conferma selezionate" confirms the ticked rows of the page one by
- * one (lookup + policy + action each, AnswersPendingRequests). Rows open the calendar panel.
+ * confirmed or rejected in place; "Conferma selezionate" / "Rifiuta selezionate" answer the ticked rows
+ * of the page one by one (lookup + policy + action each, AnswersPendingRequests). Rows open the calendar panel.
  */
 #[Layout('components.layouts.shop')]
 class RequestIndex extends Component
@@ -45,7 +45,7 @@ class RequestIndex extends Component
     #[Url(as: 'periodo', except: '')]
     public string $period = PendingRequests::PERIOD_ALL;
 
-    /** @var list<string> ulids ticked for "Conferma selezionate" */
+    /** @var list<string> ulids ticked for "Conferma selezionate" / "Rifiuta selezionate" */
     public array $selected = [];
 
     /** Request being rejected (modal) and the optional reason sent to the customer. */
@@ -109,6 +109,45 @@ class RequestIndex extends Component
 
     public function confirmSelected(ChangeAppointmentStatus $action): void
     {
+        if (! $this->validSelection()) {
+            return;
+        }
+
+        $this->confirmAppointments($this->selected, $action);
+        $this->selected = [];
+    }
+
+    /** Opens the modal for rejecting the ticked rows (one optional reason for all of them). */
+    public function askRejectSelected(): void
+    {
+        if (! $this->validSelection()) {
+            return;
+        }
+
+        $this->rejectReason = '';
+        $this->resetValidation();
+        $this->dispatch('open-modal', name: 'reject-selected');
+    }
+
+    public function rejectSelected(CancelAppointment $action): void
+    {
+        $this->validate(['rejectReason' => ['nullable', 'string', 'max:255']], [], ['rejectReason' => __('requests.reject.reason')]);
+
+        if (! $this->validSelection()) {
+            return;
+        }
+
+        $reason = trim($this->rejectReason);
+        $this->rejectAppointments($this->selected, $reason !== '' ? $reason : null, $action);
+
+        $this->selected = [];
+        $this->reset('rejectReason');
+        $this->dispatch('close-modal', name: 'reject-selected');
+    }
+
+    /** At most one page of well-formed ulids, and at least one (toast otherwise). */
+    private function validSelection(): bool
+    {
         $this->validate([
             'selected' => ['array', 'max:'.self::PER_PAGE],
             'selected.*' => ['string', 'ulid'],
@@ -117,11 +156,10 @@ class RequestIndex extends Component
         if ($this->selected === []) {
             $this->dispatch('toast', type: 'error', message: __('requests.errors.none_selected'));
 
-            return;
+            return false;
         }
 
-        $this->confirmAppointments($this->selected, $action);
-        $this->selected = [];
+        return true;
     }
 
     /**

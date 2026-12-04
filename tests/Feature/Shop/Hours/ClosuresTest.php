@@ -60,6 +60,43 @@ it('adds a closure (single day when the end is empty) and a date range', functio
     ]);
 });
 
+it('adds a closure limited to a time range and lists it with the hours', function () {
+    Livewire::actingAs($this->owner)->test(Closures::class, ['shop' => $this->shop])
+        ->set('startsOn', '2027-02-10')
+        ->set('endsOn', '2027-02-12')
+        ->set('partial', true)
+        ->set('fromTime', '14:00')
+        ->set('toTime', '16:30')
+        ->set('reason', 'Riunione')
+        ->call('add')
+        ->assertHasNoErrors()
+        ->assertSet('partial', false)
+        ->assertSee(__('hours.closures.time_range', ['range' => '14:00–16:30']));
+
+    $closure = $this->shop->closures()->sole();
+    expect($closure->from_time)->toBe('14:00:00')
+        ->and($closure->to_time)->toBe('16:30:00')
+        ->and($closure->isPartial())->toBeTrue()
+        ->and($closure->timeLabel())->toBe('14:00–16:30');
+});
+
+it('validates the time range of a closure', function () {
+    Livewire::actingAs($this->owner)->test(Closures::class, ['shop' => $this->shop])
+        ->set('startsOn', '2027-02-10')
+        ->set('partial', true)
+        ->set('fromTime', '16:00')
+        ->set('toTime', '14:00')
+        ->call('add')
+        ->assertHasErrors(['toTime' => 'after'])
+        ->set('toTime', '25:00')
+        ->call('add')
+        ->assertHasErrors(['toTime' => 'regex']);
+
+    expect($this->shop->closures()->count())->toBe(0)
+        ->and(fn () => app(CreateClosure::class)->handle($this->shop, '2027-02-10', '2027-02-10', fromTime: '14:00'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => app(CreateClosure::class)->handle($this->shop, '2027-02-10', '2027-02-10', fromTime: '14:00', toTime: '14:00'))->toThrow(InvalidArgumentException::class);
+});
+
 it('validates closure dates', function () {
     Livewire::actingAs($this->owner)->test(Closures::class, ['shop' => $this->shop])
         ->set('startsOn', '2027-08-10')

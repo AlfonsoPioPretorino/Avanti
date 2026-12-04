@@ -7,6 +7,11 @@ return [
     'title' => 'Prenota da :shop',
     'heading' => 'Prenota il tuo appuntamento',
     'change' => 'Cambia',
+
+    'nav' => [
+        'back_to_service' => 'Indietro: scegli il servizio',
+        'back_to_staff' => 'Indietro: scegli con chi',
+    ],
     'duration' => ':minutes min',
     'price_on_request' => 'Prezzo su richiesta',
     'restored' => 'Ecco la prenotazione che stavi facendo: controlla e conferma.',

@@ -20,7 +20,8 @@ use Livewire\Component;
 
 /**
  * `/account/appuntamenti/{ulid}`: detail of one of the user's appointments (AppointmentPolicy::viewAsCustomer,
- * 404 otherwise) with cancel and reschedule while allowed (manageAsCustomer + notice period, docs/04 §5).
+ * 404 otherwise) with cancel and reschedule while allowed (manageAsCustomer + notice period, docs/04 §5;
+ * a request still waiting for confirmation can be cancelled until it starts).
  * Rescheduling reuses the wizard's day/slot picker for the same service, same member or "anyone".
  */
 class AppointmentShow extends Component
@@ -200,6 +201,7 @@ class AppointmentShow extends Component
         return view('livewire.account.appointments.show', [
             'shop' => $shop,
             'canChange' => $canChange,
+            'canCancel' => Gate::allows('manageAsCustomer', $this->appointment) && CustomerBookingFlow::canCancel($this->appointment, $shop),
             'canReschedule' => $service !== null,
             'members' => $this->rescheduling && $service !== null ? app(BookingCatalog::class)->eligibleMembers($shop, $service) : collect(),
             'picker' => $this->rescheduling ? $this->pickerData() : null,

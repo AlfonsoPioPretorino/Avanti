@@ -101,7 +101,10 @@ Rules:
 ### 4.5 My appointments (customer)
 - Upcoming and past lists. Detail page with shop, service, staff, time, status, price.
 - **Reschedule** and **cancel** allowed only until `cancellation_notice_hours` before start (shop setting, default 24).
-  After that, show the shop's phone to call.
+  After that, show the shop's phone to call. A **request not confirmed yet** (pending) can always be cancelled
+  ("Annulla richiesta") until it starts.
+- The booking wizard has an "Indietro" button on every step after the first, and the browser Back button goes to
+  the previous step (each step is a browser history entry).
 - Download .ics.
 
 ### 4.6 Shop onboarding wizard
@@ -117,9 +120,16 @@ Optional Italian business fields: Ragione sociale, Partita IVA, Codice Fiscale, 
   a page "Richieste da confermare" `/gestione/{shop}/richieste` in the navigation with the count as badge:
   20 per page, soonest first, filters member / period (all, today, this week), per row "Conferma" and "Rifiuta"
   (= cancelled by the shop, optional reason sent to the customer), "Conferma selezionate" for the ticked rows
-  of the page (each checked and confirmed on its own, one summary message). Lists never load unbounded rows.
+  of the page (each checked and confirmed on its own, one summary message) and "Rifiuta selezionate" (one optional
+  reason for all, same per-row checks). Lists never load unbounded rows.
+- **Appointments during an absence or a closure:** an upcoming appointment overlapping its collaborator's time off
+  or a shop closure added **after** it was booked is flagged until it is moved or cancelled: a warning right when
+  the absence / closure is saved, a red banner on every shop page (first 5, each opening the appointment in the
+  calendar), a red outline on the calendar card. Next 90 days only.
 - **Calendar:** day and week views (month = list view), per staff column or combined; drag & drop to move,
-  resize to change duration; click empty slot → manual booking; colour by status.
+  resize to change duration; click empty slot → manual booking; colour by status. Live: the open calendar checks
+  every 20 s (tab visible) for changes and refetches, announcing new bookings. In the combined view every
+  member's absence is a light strip "{name} assente" in their colour; a single member's view shades it.
   Library: FullCalendar (free/standard plugins only; resource view needs premium → implement per-staff via filter
   or separate columns with the free `timeGrid` views).
 - **Manual booking:** pick existing customer or create a **guest customer** (name + phone/email, no account).
@@ -131,12 +141,14 @@ Optional Italian business fields: Ragione sociale, Partita IVA, Codice Fiscale, 
 - **Staff:** invite by email (creates membership; user registers or links existing account), role (owner/staff),
   permissions, weekly working hours with breaks, time off (date ranges), services they perform, photo,
   calendar colour. Owner can also add a "staff without login" (a resource, e.g. a chair or a part-timer).
-- **Hours & closures:** weekly opening hours (multiple ranges per day), closures (date range + reason).
+- **Hours & closures:** weekly opening hours (multiple ranges per day), closures (date range + reason, whole days or
+  only a time range on each of those days, e.g. closed 14:00–16:00).
   Italian public holidays suggested each year (one-click accept/override).
 - **Customers:** list with search, detail with visit history, no-show count, private notes (with health warning).
 - **Settings:** booking settings (auto-confirm vs manual approval, cancellation notice, booking horizon days,
   minimum lead time minutes, slot granularity 5/10/15/30 min, max future bookings per customer), branding,
-  social links, business data, QR code (PNG/SVG/PDF A5 poster with logo and "Prenota con Avanti").
+  social links, business data, QR code (PNG/SVG/PDF A5 poster led by the shop: its accent colour, logo or monogram, name, category and city, big QR,
+  "Prenota il tuo appuntamento"; Avanti's logo only in a small footer).
 
 ### 4.8 Notifications (email, MVP)
 | Event | To | Template |

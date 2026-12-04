@@ -77,16 +77,26 @@ final class AvailabilityLoader
 
         [$opening, $working] = $this->hours($shop, $memberIds);
 
-        $closures = DB::table('closures')
+        $closures = [];
+        $partialClosures = [];
+
+        foreach (DB::table('closures')
             ->where('shop_id', $shop->id)
             ->where('starts_on', '<=', $toDate)
             ->where('ends_on', '>=', $fromDate)
-            ->get(['starts_on', 'ends_on'])
-            ->map(fn (object $row): array => [substr((string) $row->starts_on, 0, 10), substr((string) $row->ends_on, 0, 10)])
-            ->values()
-            ->all();
+            ->orderBy('starts_on')
+            ->orderBy('id')
+            ->get(['starts_on', 'ends_on', 'from_time', 'to_time']) as $row) {
+            $dates = [substr((string) $row->starts_on, 0, 10), substr((string) $row->ends_on, 0, 10)];
 
-        $calendar = new ShopCalendar($shop->timezone, $opening, $closures, $shop->booking_settings);
+            if ($row->from_time !== null && $row->to_time !== null) {
+                $partialClosures[] = [...$dates, TimeRange::fromStrings((string) $row->from_time, (string) $row->to_time)];
+            } else {
+                $closures[] = $dates;
+            }
+        }
+
+        $calendar = new ShopCalendar($shop->timezone, $opening, $closures, $shop->booking_settings, $partialClosures);
 
         if ($memberIds === []) {
             return new AvailabilityData($calendar, []);

@@ -25,7 +25,12 @@
                             : __('hours.closures.range', ['from' => $formatDate($closure->starts_on), 'to' => $formatDate($closure->ends_on)]))
                         <li class="flex items-center justify-between gap-3 px-5 py-3 sm:px-6" wire:key="closure-{{ $closure->id }}">
                             <div>
-                                <p class="font-medium text-ink">{{ $dates }}</p>
+                                <p class="font-medium text-ink">
+                                    {{ $dates }}
+                                    @if ($closure->isPartial())
+                                        <span class="text-stone-600">· {{ __('hours.closures.time_range', ['range' => $closure->timeLabel()]) }}</span>
+                                    @endif
+                                </p>
                                 <p class="text-sm text-stone-600">
                                     {{ $closure->reason ?? $closure->source->label() }}
                                     @if ($closure->source === \App\Enums\ClosureSource::Holiday)
@@ -53,6 +58,17 @@
                 <form wire:submit="add" class="grid gap-4 sm:grid-cols-2">
                     <x-ui.input type="date" wire:model="startsOn" :label="__('hours.closures.fields.starts_on')" required />
                     <x-ui.input type="date" wire:model="endsOn" :label="__('hours.closures.fields.ends_on')" :hint="__('hours.closures.fields.ends_on_hint')" />
+                    <label class="flex items-start gap-2 text-sm font-medium text-ink sm:col-span-2">
+                        <input type="checkbox" wire:model.live="partial" data-test="closure-partial" class="mt-0.5 size-4 rounded border-stone-500 text-brand-700 focus:ring-brand-700">
+                        <span>
+                            {{ __('hours.closures.fields.partial') }}
+                            <span class="block font-normal text-stone-600">{{ __('hours.closures.fields.partial_hint') }}</span>
+                        </span>
+                    </label>
+                    @if ($partial)
+                        <x-ui.input type="time" step="300" wire:model="fromTime" :label="__('hours.closures.fields.from_time')" required />
+                        <x-ui.input type="time" step="300" wire:model="toTime" :label="__('hours.closures.fields.to_time')" required />
+                    @endif
                     <div class="sm:col-span-2">
                         <x-ui.input wire:model="reason" maxlength="255" :label="__('hours.closures.fields.reason')" :hint="__('hours.closures.fields.reason_hint')" />
                     </div>

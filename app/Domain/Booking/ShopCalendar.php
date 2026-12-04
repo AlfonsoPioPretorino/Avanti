@@ -13,19 +13,22 @@ use InvalidArgumentException;
 
 /**
  * Everything the booking engine needs to know about a shop, already loaded (pure, no DB):
- * timezone, weekly opening hours, closures (inclusive local dates) and booking settings.
+ * timezone, weekly opening hours, whole-day closures (inclusive local dates), time-range closures
+ * (closed only in a local time range on each day of a date range) and booking settings.
  * All local ↔ UTC conversions of the engine go through here (DST rules: LocalDateTime).
  */
 final readonly class ShopCalendar
 {
     /**
      * @param  list<array{0: string, 1: string}>  $closures  [starts_on, ends_on] local "Y-m-d", inclusive
+     * @param  list<array{0: string, 1: string, 2: TimeRange}>  $partialClosures  [starts_on, ends_on, local range]
      */
     public function __construct(
         public string $timezone,
         public WeeklySchedule $openingHours,
         public array $closures = [],
         public BookingSettings $settings = new BookingSettings,
+        public array $partialClosures = [],
     ) {}
 
     public function isClosedOn(string $date): bool
@@ -37,6 +40,20 @@ final readonly class ShopCalendar
         }
 
         return false;
+    }
+
+    /** Time-range closures of a local day as UTC intervals (empty when there are none). */
+    public function closedWindows(string $date): IntervalSet
+    {
+        $ranges = [];
+
+        foreach ($this->partialClosures as [$from, $to, $range]) {
+            if ($from <= $date && $date <= $to) {
+                $ranges[] = $range;
+            }
+        }
+
+        return $ranges === [] ? IntervalSet::empty() : $this->localRanges($date, $ranges);
     }
 
     /** Opening hours of a local day as UTC intervals (closures NOT applied). */

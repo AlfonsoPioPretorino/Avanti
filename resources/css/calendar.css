@@ -691,6 +691,34 @@
     box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.35);
 }
 
+/* "Everyone" view: who is away, as a light strip in the member's colour (the shop stays open for the others). */
+.avanti-calendar .fc-bg-event.avanti-time-off-member {
+    background: color-mix(in srgb, var(--block-color, #78716c) 7%, transparent);
+    border-left: 3px solid var(--block-color, #78716c);
+}
+
+.avanti-calendar .fc-bg-event.avanti-time-off-member .avanti-block-label {
+    color: #1e2340;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--block-color, #78716c) 45%, transparent);
+}
+
+/* Appointments during an absence or a closure (UnavailableAppointments): impossible to miss. */
+.avanti-calendar .fc-event.avanti-event-unavailable {
+    outline: 3px solid #dc2626;
+    outline-offset: -1px;
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.25);
+}
+
+.avanti-calendar .fc-event.avanti-event-unavailable .avanti-event-title::before {
+    content: '⚠ ';
+    color: #b91c1c;
+}
+
+.avanti-tooltip .avanti-tooltip-unavailable {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
 /* List view: closures and time off are not appointments. */
 .avanti-calendar .fc-list-event.avanti-block {
     display: none;

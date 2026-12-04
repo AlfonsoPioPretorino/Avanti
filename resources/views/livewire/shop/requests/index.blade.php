@@ -41,10 +41,16 @@
                                class="size-4 rounded border-stone-500 text-brand-700 focus:ring-brand-700/30">
                         {{ __('requests.bulk.select_page') }}
                     </label>
-                    <x-ui.button size="sm" wire:click="confirmSelected" x-bind:disabled="$wire.selected.length === 0" data-test="confirm-selected">
-                        {{ __('requests.bulk.confirm') }}
-                        <span x-show="$wire.selected.length > 0" x-text="'(' + $wire.selected.length + ')'" class="tabular-nums"></span>
-                    </x-ui.button>
+                    <span class="flex flex-wrap items-center gap-2">
+                        <x-ui.button size="sm" variant="secondary" wire:click="askRejectSelected" x-bind:disabled="$wire.selected.length === 0" data-test="reject-selected">
+                            {{ __('requests.bulk.reject') }}
+                            <span x-show="$wire.selected.length > 0" x-text="'(' + $wire.selected.length + ')'" class="tabular-nums"></span>
+                        </x-ui.button>
+                        <x-ui.button size="sm" wire:click="confirmSelected" x-bind:disabled="$wire.selected.length === 0" data-test="confirm-selected">
+                            {{ __('requests.bulk.confirm') }}
+                            <span x-show="$wire.selected.length > 0" x-text="'(' + $wire.selected.length + ')'" class="tabular-nums"></span>
+                        </x-ui.button>
+                    </span>
                 </x-slot:header>
             @endif
 
@@ -114,6 +120,20 @@
             <div class="flex justify-end gap-3">
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', 'reject-request')">{{ __('requests.reject.keep') }}</x-ui.button>
                 <x-ui.button type="submit" variant="danger" data-test="reject-submit">{{ __('requests.reject.submit') }}</x-ui.button>
+            </div>
+        </form>
+    </x-ui.modal>
+
+    <x-ui.modal name="reject-selected" :title="__('requests.bulk.reject_title')">
+        <form wire:submit="rejectSelected" class="flex flex-col gap-4">
+            <p class="text-sm text-stone-600">
+                <span x-text="@js(__('requests.bulk.reject_count_prefix')) + ' ' + $wire.selected.length" class="font-semibold text-ink tabular-nums"></span>.
+                {{ __('requests.bulk.reject_intro') }}
+            </p>
+            <x-ui.input wire:model="rejectReason" maxlength="255" :label="__('requests.reject.reason')" :hint="__('requests.bulk.reject_reason_hint')" />
+            <div class="flex justify-end gap-3">
+                <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', 'reject-selected')">{{ __('requests.reject.keep') }}</x-ui.button>
+                <x-ui.button type="submit" variant="danger" data-test="reject-selected-submit">{{ __('requests.bulk.reject_submit') }}</x-ui.button>
             </div>
         </form>
     </x-ui.modal>

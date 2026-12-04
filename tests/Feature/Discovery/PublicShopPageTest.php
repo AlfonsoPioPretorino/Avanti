@@ -78,6 +78,8 @@ it('shows the shop profile, contacts, social links and hours', function () {
         ->assertSee('href="https://www.barberia.test"', false)
         ->assertSee('https://www.instagram.com/barberia', false)
         ->assertSee('https://wa.me/393331234567', false)
+        ->assertSee('data-social="instagram"', false)
+        ->assertSee('title="Instagram"', false)
         ->assertSee('rel="noopener noreferrer nofollow"', false)
         ->assertSeeInOrder(['Lunedì', '09:00–13:00, 15:00–19:00', 'Martedì', __('public.shop.closed'), 'Sabato', '09:00–12:30', 'Domenica', __('public.shop.closed')])
         ->assertDontSee('public.shop.')
@@ -181,4 +183,14 @@ it('renders the page with a bounded number of queries', function () {
     $this->get(route('shops.show', $shop))->assertOk();
 
     expect($queries)->toBeLessThanOrEqual(12);
+});
+
+it('shows the hours of a time-range closure', function () {
+    $shop = shopPageShop();
+    Closure::factory()->for($shop)->between(CarbonImmutable::now('Europe/Rome')->addDays(3)->toDateString(), CarbonImmutable::now('Europe/Rome')->addDays(3)->toDateString())
+        ->hours('14:00', '16:00')->create(['reason' => 'Corso']);
+
+    $this->get(route('shops.show', $shop))->assertOk()
+        ->assertSee(__('public.shop.closure_hours', ['range' => '14:00–16:00']))
+        ->assertSee('Corso');
 });

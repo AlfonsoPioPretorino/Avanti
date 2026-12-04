@@ -115,3 +115,12 @@ it('handles DST: a spring-forward window holds only real time', function () {
         ->and((new ConflictChecker)->check($shop, F::staff(), new Interval(F::utc('2027-03-28 00:30'), F::utc('2027-03-28 02:30')), F::utc('2027-03-28 00:30'), true, F::utc('2027-03-01 00:00')))
         ->toBe([C::OutsideOpeningHours, C::OutsideWorkingHours]);
 });
+
+it('reports a time-range closure only when the booking touches its range', function () {
+    $shop = F::shop(partialClosures: [['2027-01-11', '2027-01-11', '12:00', '14:00']]);
+
+    expect(conflictsAt($shop, F::staff(), '2027-01-11 11:30', '2027-01-11 12:15', false))->toBe([C::Closure])
+        ->and(conflictsAt($shop, F::staff(), '2027-01-11 13:45', '2027-01-11 14:30', true))->toBe([C::Closure])
+        ->and(conflictsAt($shop, F::staff(), '2027-01-11 11:30', '2027-01-11 12:00', true))->toBe([])
+        ->and(conflictsAt($shop, F::staff(), '2027-01-11 14:00', '2027-01-11 14:30', true))->toBe([]);
+});

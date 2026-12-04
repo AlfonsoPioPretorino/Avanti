@@ -14,17 +14,21 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A whole-day shop closure. `starts_on`/`ends_on` are shop-local calendar dates, both inclusive
- * (read back as midnight in the app timezone: use them as dates only, e.g. ->toDateString()).
+ * A shop closure. `starts_on`/`ends_on` are shop-local calendar dates, both inclusive (read back as
+ * midnight in the app timezone: use them as dates only, e.g. ->toDateString()). With `from_time` /
+ * `to_time` (local "H:i:s", half-open) the shop is closed only in that time range on each of those
+ * days; both null = closed all day.
  *
  * @property int $id
  * @property int $shop_id
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
+ * @property string|null $from_time
+ * @property string|null $to_time
  * @property string|null $reason
  * @property ClosureSource $source
  */
-#[Fillable(['starts_on', 'ends_on', 'reason', 'source'])]
+#[Fillable(['starts_on', 'ends_on', 'from_time', 'to_time', 'reason', 'source'])]
 class Closure extends Model
 {
     use BelongsToShop;
@@ -60,6 +64,20 @@ class Closure extends Model
     public function scopeOverlapping(Builder $query, string $from, string $to): Builder
     {
         return $query->whereDate('starts_on', '<=', $to)->whereDate('ends_on', '>=', $from);
+    }
+
+    /** Closed only in a time range (not all day). */
+    public function isPartial(): bool
+    {
+        return $this->from_time !== null && $this->to_time !== null;
+    }
+
+    /** "14:00–16:00" for a time-range closure, null when closed all day. */
+    public function timeLabel(): ?string
+    {
+        return $this->isPartial()
+            ? substr((string) $this->from_time, 0, 5).'–'.substr((string) $this->to_time, 0, 5)
+            : null;
     }
 
     public function covers(string $date): bool

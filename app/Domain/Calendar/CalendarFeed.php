@@ -16,6 +16,8 @@ use Carbon\CarbonImmutable;
  * Appointment::visibleTo() (same rule as AppointmentPolicy::view). Times are shop-local wall-clock
  * strings (see WallClock). One query with eager loads, no N+1.
  *
+ * Appointments during an absence or a closure (UnavailableAppointments) get `avanti-event-unavailable`.
+ *
  * `editable` mirrors AppointmentPolicy::update so the calendar only offers drag & drop where it can
  * succeed; the server authorises every move again.
  */
@@ -54,7 +56,14 @@ final class CalendarFeed
             ->orderBy('id')
             ->get();
 
-        return $appointments->map(function (Appointment $appointment) use ($timezone, $viewer, $canManageAll): array {
+        // Appointments during an absence or a closure added after them (UnavailableAppointments): highlighted.
+        $unavailable = $appointments->isEmpty() ? [] : array_flip(UnavailableAppointments::query($shop, $viewer)
+            ->where('appointments.starts_at', '<', $toUtc->utc())
+            ->where('appointments.ends_at', '>', $fromUtc->utc())
+            ->pluck('appointments.ulid')
+            ->all());
+
+        return $appointments->map(function (Appointment $appointment) use ($timezone, $viewer, $canManageAll, $unavailable): array {
             $status = $appointment->status;
             $editable = $status->isActive() && $viewer->is_active
                 && ($canManageAll || ($viewer->exists && (int) $viewer->getKey() === $appointment->shop_member_id));
@@ -66,8 +75,11 @@ final class CalendarFeed
                 'start' => WallClock::format($appointment->starts_at, $timezone),
                 'end' => WallClock::format($appointment->ends_at, $timezone),
                 'editable' => $editable,
-                'classNames' => ['avanti-event', 'avanti-status-'.self::statusClass($status)],
+                'classNames' => isset($unavailable[$appointment->ulid])
+                    ? ['avanti-event', 'avanti-status-'.self::statusClass($status), 'avanti-event-unavailable']
+                    : ['avanti-event', 'avanti-status-'.self::statusClass($status)],
                 'extendedProps' => [
+                    'unavailable' => isset($unavailable[$appointment->ulid]),
                     'service' => $appointment->service_name,
                     'member' => $appointment->member->display_name ?? '',
                     'color' => $color,

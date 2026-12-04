@@ -24,6 +24,12 @@ return [
         'select_page' => 'Seleziona tutte in questa pagina',
         'select_label' => 'Seleziona la richiesta di :customer, :when',
         'confirm' => 'Conferma selezionate',
+        'reject' => 'Rifiuta selezionate',
+        'reject_title' => 'Rifiuta le richieste selezionate',
+        'reject_count_prefix' => 'Richieste selezionate:',
+        'reject_intro' => 'Ogni cliente riceverà un’email e gli orari torneranno liberi.',
+        'reject_reason_hint' => 'Lo stesso motivo viene comunicato a tutti i clienti. Non inserire dati sanitari.',
+        'reject_submit' => 'Rifiuta selezionate',
     ],
 
     'reject' => [
@@ -41,6 +47,8 @@ return [
         'confirmed' => 'Richiesta di :customer confermata.',
         'rejected' => 'Richiesta di :customer rifiutata.',
         'bulk_confirmed' => '{0} Nessuna richiesta confermata.|{1} :count richiesta confermata.|[2,*] :count richieste confermate.',
+        'bulk_rejected' => '{0} Nessuna richiesta rifiutata.|{1} :count richiesta rifiutata.|[2,*] :count richieste rifiutate.',
+        'bulk_reject_failed' => '{1} :count richiesta non è stata rifiutata: forse era già stata gestita.|[2,*] :count richieste non sono state rifiutate: forse erano già state gestite.',
         'bulk_failed' => '{1} :count richiesta non è stata confermata: aprila nel calendario per vedere il motivo.|[2,*] :count richieste non sono state confermate: aprile nel calendario per vedere il motivo.',
     ],
 

@@ -64,6 +64,11 @@
                 <x-account-switcher placement="header" />
             </header>
 
+            {{-- Appointments during an absence or a closure: on every shop page until they are dealt with. --}}
+            @if ($currentShop->get() && auth()->check())
+                <livewire:shop.unavailable-appointments-banner :shop="$currentShop->get()" />
+            @endif
+
             @isset($header)
                 <div {{ $header->attributes->class('border-b border-stone-200 px-4 py-4 sm:px-6') }}>{{ $header }}</div>
             @endisset

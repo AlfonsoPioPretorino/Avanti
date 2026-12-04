@@ -38,6 +38,12 @@ class ClosureFactory extends Factory
         return $this->state(fn (array $attributes) => ['starts_on' => $startsOn, 'ends_on' => $endsOn]);
     }
 
+    /** Closed only from $from to $to ("H:i") on each day of the closure. */
+    public function hours(string $from, string $to): static
+    {
+        return $this->state(fn (array $attributes) => ['from_time' => $from.':00', 'to_time' => $to.':00']);
+    }
+
     public function holiday(string $date, string $name): static
     {
         return $this->state(fn (array $attributes) => [

@@ -207,9 +207,11 @@
                             <ul class="mt-4 flex flex-wrap gap-2" aria-label="{{ __('public.shop.social') }}">
                                 @foreach ($profile->socialLinks as $network => $link)
                                     <li>
-                                        <a href="{{ $link }}" target="_blank" rel="noopener noreferrer nofollow"
-                                           class="inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-stone-300 hover:bg-stone-50 sm:min-h-9">
-                                            {{ __('public.social.'.$network) }}<span class="sr-only"> {{ __('public.shop.new_tab') }}</span>
+                                        <a href="{{ $link }}" target="_blank" rel="noopener noreferrer nofollow" data-social="{{ $network }}"
+                                           title="{{ __('public.social.'.$network) }}"
+                                           class="inline-flex size-11 items-center justify-center rounded-full text-accent ring-1 ring-stone-300 transition hover:bg-stone-50 hover:ring-current">
+                                            <x-ui.social-icon :network="$network" />
+                                            <span class="sr-only">{{ __('public.social.'.$network) }} {{ __('public.shop.new_tab') }}</span>
                                         </a>
                                     </li>
                                 @endforeach
@@ -241,6 +243,9 @@
                                                 {{ __('public.shop.closure_day', ['date' => $closure->starts_on->format('d/m/Y')]) }}
                                             @else
                                                 {{ __('public.shop.closure_range', ['from' => $closure->starts_on->format('d/m/Y'), 'to' => $closure->ends_on->format('d/m/Y')]) }}
+                                            @endif
+                                            @if ($closure->isPartial())
+                                                · {{ __('public.shop.closure_hours', ['range' => $closure->timeLabel()]) }}
                                             @endif
                                             @if (filled($closure->reason))
                                                 · {{ $closure->reason }}

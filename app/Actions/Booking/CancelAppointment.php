@@ -15,7 +15,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Cancel an active appointment, by the customer (notice period enforced) or by the shop.
+ * Cancel an active appointment, by the customer (notice period enforced; a still-pending request can be
+ * withdrawn until it starts) or by the shop.
  * Frees the slot immediately. CONTRACT — signature is fixed.
  */
 final class CancelAppointment
@@ -39,7 +40,9 @@ final class CancelAppointment
             $this->guard->assertActive($appointment);
 
             if ($byCustomer) {
-                $this->guard->assertNoticePeriod($appointment->starts_at, $shop->booking_settings->cancellationNoticeHours, $now);
+                // A request the shop has not confirmed yet can be withdrawn until it starts (docs/04 §5).
+                $noticeHours = $appointment->status === AppointmentStatus::Pending ? 0 : $shop->booking_settings->cancellationNoticeHours;
+                $this->guard->assertNoticePeriod($appointment->starts_at, $noticeHours, $now);
             }
         };
 

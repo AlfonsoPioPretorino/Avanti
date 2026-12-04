@@ -173,6 +173,32 @@ describe('cancel', function () {
         expect($appointment->fresh()->status)->toBe(AppointmentStatus::Confirmed);
     });
 
+    it('lets the customer withdraw a request not yet confirmed until it starts, even inside the notice period', function () {
+        $appointment = myAppointment($this, '10:00', AppointmentStatus::Pending);
+        CarbonImmutable::setTestNow(BookingWorld::at('2027-01-11 09:30'));
+
+        Livewire::actingAs($this->user)->test(AppointmentShow::class, ['appointment' => $appointment])
+            ->assertSee(__('appointments.actions.cancel_request'))
+            ->assertSee(__('appointments.show.pending_cancel_until_start'))
+            ->assertDontSee(__('appointments.actions.reschedule'))
+            ->call('cancel')
+            ->assertHasNoErrors();
+
+        expect($appointment->fresh()->status)->toBe(AppointmentStatus::CancelledByCustomer);
+    });
+
+    it('does not let a request be withdrawn once it has started', function () {
+        $appointment = myAppointment($this, '10:00', AppointmentStatus::Pending);
+        CarbonImmutable::setTestNow(BookingWorld::at('2027-01-11 10:01'));
+
+        Livewire::actingAs($this->user)->test(AppointmentShow::class, ['appointment' => $appointment])
+            ->assertDontSee(__('appointments.actions.cancel_request'))
+            ->call('cancel')
+            ->assertHasErrors('cancel');
+
+        expect($appointment->fresh()->status)->toBe(AppointmentStatus::Pending);
+    });
+
     it('limits the reason to 255 characters', function () {
         $appointment = myAppointment($this, '10:00');
 

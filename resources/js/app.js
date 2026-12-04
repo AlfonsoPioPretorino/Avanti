@@ -29,11 +29,73 @@ document.addEventListener('alpine:init', () => {
             });
             this.ready = true;
             this.$wire.$watch('showCancelled', () => this.refetch());
+            this.startLiveUpdates();
         },
 
         destroy() {
             document.documentElement.classList.remove('overflow-hidden');
+            window.clearInterval(this.liveTimer);
+            document.removeEventListener('visibilitychange', this.onVisible);
             this.instance?.destroy();
+        },
+
+        /*
+         * Live updates (CalendarPage::version): a tiny request every `pollSeconds` while the tab is visible,
+         * and right away when it becomes visible again. Only a changed fingerprint refetches the events.
+         */
+        liveTimer: null,
+        liveVersion: null,
+        liveLatestId: null,
+        onVisible: null,
+
+        startLiveUpdates() {
+            const seconds = Number(config.pollSeconds) || 0;
+            if (seconds <= 0) return;
+            this.onVisible = () => {
+                if (document.visibilityState === 'visible') this.checkForChanges();
+            };
+            document.addEventListener('visibilitychange', this.onVisible);
+            this.liveTimer = window.setInterval(() => {
+                if (document.visibilityState === 'visible') this.checkForChanges();
+            }, seconds * 1000);
+            this.checkForChanges();
+        },
+
+        // After a change made on this page (calendar-refresh): take the new fingerprint as known, so our
+        // own manual booking is not announced as a "new booking". Never dispatches (no loop).
+        async syncVersion() {
+            if (this.liveVersion === null) return;
+            try {
+                const result = await this.$wire.version();
+                if (result) {
+                    this.liveVersion = result.version;
+                    this.liveLatestId = result.latestId;
+                }
+            } catch (e) {
+                // Next poll catches up.
+            }
+        },
+
+        async checkForChanges() {
+            let result = null;
+            try {
+                result = await this.$wire.version();
+            } catch (e) {
+                return;
+            }
+            if (! result) return;
+
+            const first = this.liveVersion === null;
+            const changed = ! first && result.version !== this.liveVersion;
+            const newBooking = ! first && result.latestId > this.liveLatestId;
+            this.liveVersion = result.version;
+            this.liveLatestId = result.latestId;
+            if (! changed) return;
+
+            // Appointments + the pending requests banner (calendar-refresh), then closures and time off.
+            window.Livewire.dispatch('calendar-refresh');
+            this.instance?.calendar.getEventSourceById('blocks')?.refetch();
+            if (newBooking) this.toast('info', config.labels.newBooking);
         },
 
         setFull(value) {
@@ -50,6 +112,11 @@ document.addEventListener('alpine:init', () => {
 
         refetch() {
             this.instance?.refetch();
+        },
+
+        refreshed() {
+            this.refetch();
+            this.syncVersion();
         },
 
         setHours(detail) {

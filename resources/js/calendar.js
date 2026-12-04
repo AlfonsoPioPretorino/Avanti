@@ -98,6 +98,7 @@ function createTooltip(labels) {
             line('avanti-tooltip-title', event.title),
             ...(p.service || p.member ? [line('avanti-tooltip-meta', [p.service, p.member].filter(Boolean).join(' · '))] : []),
             status,
+            ...(p.unavailable ? [line('avanti-tooltip-unavailable', `⚠ ${labels.unavailable}`)] : []),
             line('avanti-tooltip-hint', labels.tooltipHint),
         );
         el.hidden = false;
@@ -248,11 +249,15 @@ export function createCalendar(el, config, handlers) {
         // Appointments that are over are faded, like the past days behind them.
         eventClassNames: (arg) => (arg.event.display !== 'background' && arg.event.end && toWallClock(arg.event.end) <= shopNow(config.timezone).slice(0, 16) ? ['avanti-event-past'] : []),
         eventDidMount: (arg) => {
-            if (arg.event.display === 'background') return;
+            if (arg.event.display === 'background') {
+                // Absences in the "everyone" view are drawn in the member's colour.
+                if (arg.event.extendedProps.color) arg.el.style.setProperty('--block-color', arg.event.extendedProps.color);
+                return;
+            }
             const p = arg.event.extendedProps;
             // dd/MM/yyyy HH:mm, as everywhere else in the UI.
             const time = arg.event.start ? toWallClock(arg.event.start).replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3/$2/$1 ') : '';
-            arg.el.setAttribute('aria-label', [time, arg.event.title, p.service, p.member, p.statusLabel].filter(Boolean).join(', '));
+            arg.el.setAttribute('aria-label', [time, arg.event.title, p.service, p.member, p.statusLabel, p.unavailable ? labels.unavailable : null].filter(Boolean).join(', '));
             arg.el.style.setProperty('--event-color', p.color);
             // Keyboard users get the same hover card while a card has focus.
             arg.el.addEventListener('focus', () => tooltip.show(arg.event, arg.el));

@@ -11,7 +11,9 @@
 - "Now" (injectable clock — use `Carbon::now()` only through a `Clock` abstraction or `Carbon::setTestNow` in tests)
 
 ## 2. Availability for one staff member on one local day
-1. If the day is inside a **closure** → no availability.
+1. If the day is inside a whole-day **closure** → no availability. A time-range closure (`from_time`–`to_time`)
+   removes only that local range of the day (converted to UTC DST-safely like the hours), online and manual alike;
+   a booking touching it reports the `Closure` conflict.
 2. Base windows = staff **working hours** for that ISO weekday; if the member has none configured,
    use the shop **opening hours**.
 3. Intersect with shop **opening hours** (staff cannot work when the shop is closed — online bookings only).
@@ -78,7 +80,8 @@ DB::transaction(function () {
 ## 5. Customer rules
 - Must be authenticated and email-verified.
 - Max `max_future_bookings_per_customer` active future appointments per shop.
-- Cancel/reschedule allowed while `now <= starts_at − cancellation_notice_hours`.
+- Cancel/reschedule allowed while `now <= starts_at − cancellation_notice_hours`. Exception: a **pending** request
+  (not confirmed by the shop yet) can be cancelled by the customer until `starts_at`.
 - Cancelling sets `cancelled_by_customer`, frees the slot immediately.
 
 ## 6. Status transitions

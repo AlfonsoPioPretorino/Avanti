@@ -6,6 +6,7 @@
     $tz = $shop->timezone;
     $status = $appointment->status;
     $badge = $status->isCancelled() ? 'cancelled' : $status->value;
+    $isPending = $status === \App\Enums\AppointmentStatus::Pending;
     $phone = $shop->phone ? (Phone::formatInternational($shop->phone) ?? $shop->phone) : null;
 @endphp
 
@@ -67,15 +68,21 @@
             @unless ($status->isCancelled())
                 <x-ui.button :href="route('account.appointments.ics', $appointment)" variant="secondary">{{ __('appointments.actions.add_to_calendar') }}</x-ui.button>
             @endunless
-            @if ($canChange)
-                @if ($canReschedule && ! $rescheduling)
-                    <x-ui.button variant="secondary" wire:click="startReschedule">{{ __('appointments.actions.reschedule') }}</x-ui.button>
-                @endif
-                <x-ui.button variant="danger" x-on:click="$dispatch('open-modal', 'cancel-appointment')">{{ __('appointments.actions.cancel') }}</x-ui.button>
+            @if ($canChange && $canReschedule && ! $rescheduling)
+                <x-ui.button variant="secondary" wire:click="startReschedule">{{ __('appointments.actions.reschedule') }}</x-ui.button>
+            @endif
+            @if ($canCancel)
+                <x-ui.button variant="danger" x-on:click="$dispatch('open-modal', 'cancel-appointment')" data-test="cancel-appointment">
+                    {{ $isPending ? __('appointments.actions.cancel_request') : __('appointments.actions.cancel') }}
+                </x-ui.button>
             @endif
         </div>
 
-        @if ($status->isActive() && ! $canChange)
+        @if ($isPending && $canCancel && ! $canChange)
+            <p class="text-sm text-stone-600">{{ __('appointments.show.pending_cancel_until_start') }}</p>
+        @endif
+
+        @if ($status->isActive() && ! $canChange && ! $canCancel)
             <p class="rounded-xl bg-white px-4 py-3 text-sm ring-1 ring-stone-200">
                 {{ __('appointments.show.contact_shop') }}
                 @if ($phone)
@@ -134,10 +141,10 @@
         </x-ui.card>
     @endif
 
-    @if ($canChange)
-        <x-ui.modal name="cancel-appointment" :title="__('appointments.cancel.title')">
+    @if ($canCancel)
+        <x-ui.modal name="cancel-appointment" :title="$isPending ? __('appointments.cancel.title_request') : __('appointments.cancel.title')">
             <form wire:submit="cancel" class="flex flex-col gap-4">
-                <p class="text-sm text-stone-700">{{ __('appointments.cancel.text', ['when' => DateFormat::dateTime($appointment->starts_at, $tz)]) }}</p>
+                <p class="text-sm text-stone-700">{{ __($isPending ? 'appointments.cancel.text_request' : 'appointments.cancel.text', ['when' => DateFormat::dateTime($appointment->starts_at, $tz)]) }}</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="cancel-reason" class="text-sm font-medium">{{ __('appointments.cancel.reason') }} <span class="font-normal text-stone-600">({{ __('booking_flow.review.optional') }})</span></label>
                     <textarea id="cancel-reason" wire:model="cancelReason"

@@ -73,6 +73,7 @@ return [
         'closed' => 'Chiuso',
         'upcoming_closures' => 'Chiusure in programma',
         'closure_day' => ':date',
+        'closure_hours' => 'chiuso :range',
         'closure_range' => 'dal :from al :to',
     ],
 

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Branding\AccentColor;
 use App\Domain\Branding\ShopQrCode;
 use App\Domain\Shop\PublicUrl;
 use App\Models\Shop;
@@ -68,21 +69,30 @@ it('downloads the A5 PDF poster with the shop logo', function () {
         ->and($pdf)->toMatch('#/MediaBox \[0(\.0+)? 0(\.0+)? 419\.5\d* 595\.2\d*\]#');
 });
 
-it('renders the poster with embedded images only (Avanti logo when the shop has none)', function () {
+it('renders the poster around the shop: accent colour, monogram without a logo, Avanti only in the footer, local fonts and embedded images only', function () {
     // The Blade view only (dompdf is exercised above): every image must be a data URI.
-    $html = view('pdf.qr-poster', [
-        'shop' => $this->shop,
-        'url' => PublicUrl::for($this->shop),
-        'qr' => 'data:image/png;base64,QR',
-        'logo' => null,
-        'avantiLogo' => 'data:image/png;base64,AVANTI',
-    ])->render();
+    $this->shop->forceFill(['accent_color' => '#1E3A5F', 'city' => 'Milano', 'name' => 'Barberia del Naviglio'])->save();
+    $data = [...app(ShopQrCode::class)->posterData($this->shop), 'qr' => 'data:image/png;base64,QR', 'logo' => null, 'avantiLogo' => 'data:image/png;base64,AVANTI'];
 
-    expect($html)->toContain(e($this->shop->name))
+    $html = view('pdf.qr-poster', $data)->render();
+
+    expect($html)->toContain('Barberia del Naviglio')
+        ->toContain('>BN<')
+        ->toContain('background: #1E3A5F')
+        ->toContain('Milano')
         ->toContain(__('settings.qr.poster_cta'))
+        ->toContain(__('settings.qr.poster_powered'))
         ->toContain(PublicUrl::for($this->shop))
         ->toContain('src="data:image/png;base64,AVANTI"')
-        ->not->toMatch('/src="(?!data:)/');
+        ->toContain(resource_path('fonts/poster').'/DMSerifDisplay-Regular.ttf')
+        ->not->toMatch('/src="(?!data:)/')
+        ->and(strpos($html, 'Barberia del Naviglio'))->toBeLessThan(strpos($html, 'AVANTI'));
+});
+
+it('falls back to the Avanti colour when the shop accent is not readable on white text', function () {
+    $this->shop->forceFill(['accent_color' => '#FFFF00'])->save();
+
+    expect(app(ShopQrCode::class)->posterData($this->shop)['accent'])->toBe(AccentColor::FALLBACK);
 });
 
 it('returns 404 for unknown formats', function () {

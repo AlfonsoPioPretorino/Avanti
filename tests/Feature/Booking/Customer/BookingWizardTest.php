@@ -301,6 +301,19 @@ describe('review step', function () {
             ->call('goTo', 'review')->assertSet('step', 'staff')
             ->call('goTo', 'bogus')->assertSet('step', 'staff');
     });
+
+    it('offers a back button on every step after the first, and syncs the steps with the browser history', function () {
+        $component = wizardAtReview($this)
+            ->assertSee('data-test="wizard-back"', false)
+            ->assertSee('history.pushState', false)
+            ->call('goTo', 'slot')->assertSet('step', 'slot')
+            ->assertSee(__('booking_flow.nav.back_to_staff'))
+            ->call('goTo', 'staff')->assertSet('step', 'staff')
+            ->assertSee(__('booking_flow.nav.back_to_service'))
+            ->assertDispatched('booking-step-changed', step: 'staff');
+
+        $component->call('goTo', 'service')->assertSet('step', 'service')->assertDontSee('data-test="wizard-back"', false);
+    });
 });
 
 describe('confirmation', function () {

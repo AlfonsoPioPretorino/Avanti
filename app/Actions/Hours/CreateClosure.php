@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Hours;
 
+use App\Domain\Hours\TimeRange;
 use App\Enums\ClosureSource;
 use App\Models\Closure;
 use App\Models\Shop;
@@ -11,19 +12,37 @@ use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /**
- * Adds a whole-day closure: shop-local dates "Y-m-d", both inclusive. Holiday closures are
- * idempotent (same shop + source=holiday + start date returns the existing row).
+ * Adds a closure: shop-local dates "Y-m-d", both inclusive; optionally only from $fromTime to $toTime
+ * ("H:i", shop-local, half-open, start < end) on each of those days. Holiday closures are always whole
+ * days and idempotent (same shop + source=holiday + start date returns the existing row).
  * Authorisation is the caller's job (ClosurePolicy::create).
  */
 final class CreateClosure
 {
-    public function handle(Shop $shop, string $startsOn, string $endsOn, ?string $reason = null, ClosureSource $source = ClosureSource::Manual): Closure
-    {
+    public function handle(
+        Shop $shop,
+        string $startsOn,
+        string $endsOn,
+        ?string $reason = null,
+        ClosureSource $source = ClosureSource::Manual,
+        ?string $fromTime = null,
+        ?string $toTime = null,
+    ): Closure {
         $start = self::date($startsOn);
         $end = self::date($endsOn);
 
         if ($end < $start) {
             throw new InvalidArgumentException("Closure end [{$endsOn}] is before its start [{$startsOn}].");
+        }
+
+        $range = null;
+        if ($fromTime !== null || $toTime !== null) {
+            if ($fromTime === null || $toTime === null || $source === ClosureSource::Holiday) {
+                throw new InvalidArgumentException('A closure time range needs both ends (and is not for holidays).');
+            }
+
+            // InvalidSchedule (an InvalidArgumentException) on a bad format or an end not after the start.
+            $range = TimeRange::fromStrings($fromTime, $toTime);
         }
 
         if ($source === ClosureSource::Holiday) {
@@ -40,6 +59,8 @@ final class CreateClosure
         $closure = new Closure([
             'starts_on' => $start,
             'ends_on' => $end,
+            'from_time' => $range === null ? null : $range->start().':00',
+            'to_time' => $range === null ? null : $range->end().':00',
             'reason' => $reason !== null && trim($reason) !== '' ? trim($reason) : null,
             'source' => $source,
         ]);

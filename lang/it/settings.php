@@ -184,9 +184,10 @@ return [
         'download_svg' => 'Vettoriale SVG',
         'download_svg_hint' => 'Per la tipografia: si ingrandisce senza perdere qualità.',
         'download_pdf' => 'Locandina PDF (A5)',
-        'download_pdf_hint' => 'Pronta da stampare, con logo e nome dell’attività.',
-        'poster_cta' => 'Prenota con Avanti',
-        'poster_scan' => 'Inquadra il codice con la fotocamera',
+        'download_pdf_hint' => 'Pronta da stampare, con logo, nome e colore della tua attività.',
+        'poster_cta' => 'Prenota il tuo appuntamento',
+        'poster_scan' => 'Inquadra il codice con la fotocamera del telefono',
+        'poster_powered' => 'Prenotazioni online con',
     ],
 
     'validation' => [

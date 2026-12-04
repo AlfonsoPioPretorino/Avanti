@@ -11,6 +11,7 @@ use App\Actions\Customer\ResolveCustomerForUser;
 use App\Domain\Booking\BookingRuleViolation;
 use App\Domain\Booking\SlotNoLongerAvailable;
 use App\Enums\AppointmentSource;
+use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Service;
@@ -134,6 +135,19 @@ final class CustomerBookingFlow
         if ($customer->wasRecentlyCreated && ! $customer->appointments()->withoutGlobalScopes()->exists()) {
             $customer->forceDelete();
         }
+    }
+
+    /**
+     * The customer may cancel: inside the notice window, or — for a request the shop has not
+     * confirmed yet — until it starts (same rule as CancelAppointment).
+     */
+    public static function canCancel(Appointment $appointment, Shop $shop, ?CarbonImmutable $now = null): bool
+    {
+        if ($appointment->status === AppointmentStatus::Pending) {
+            return ($now ?? CarbonImmutable::now())->lessThanOrEqualTo($appointment->starts_at);
+        }
+
+        return self::withinNotice($appointment, $shop, $now);
     }
 
     /** Still inside the online change window (docs/04-BOOKING-ENGINE.md §5): now <= starts_at − notice. */
