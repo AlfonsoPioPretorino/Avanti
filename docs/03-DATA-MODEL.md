@@ -142,7 +142,8 @@ Indexes: (`shop_member_id`,`blocked_starts_at`,`blocked_ends_at`), (`shop_id`,`s
 
 ### appointment_status_changes 🏷
 `shop_id`, `appointment_id`, `from_status` null, `to_status`, `changed_by_user_id` null, `reason` null,
-`old_starts_at`/`new_starts_at` null (reschedules), `created_at`.
+`old_starts_at`/`new_starts_at` null (reschedules), `old_shop_member_id`/`new_shop_member_id` null (FK
+`shop_members`, null on delete; set only when a reschedule changed the member), `created_at`.
 
 ### shop_photos 🏷
 `shop_id`, `path`, `caption` null, `sort_order`. Max 10 per shop (MVP).

@@ -123,6 +123,8 @@ final class BookingGuard
         ?string $reason = null,
         ?CarbonImmutable $oldStartsAt = null,
         ?CarbonImmutable $newStartsAt = null,
+        ?int $oldMemberId = null,
+        ?int $newMemberId = null,
     ): AppointmentStatusChange {
         $change = new AppointmentStatusChange;
         $change->forceFill([
@@ -134,6 +136,8 @@ final class BookingGuard
             'reason' => self::clean($reason, 255),
             'old_starts_at' => $oldStartsAt?->utc(),
             'new_starts_at' => $newStartsAt?->utc(),
+            'old_shop_member_id' => $oldMemberId,
+            'new_shop_member_id' => $newMemberId,
         ])->save();
 
         return $change;

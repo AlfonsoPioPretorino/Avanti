@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Move (and, for the shop, resize / reassign) an active appointment: same algorithm as creation,
- * excluding the appointment itself from the busy intervals. Writes a history row with old/new start.
+ * excluding the appointment itself from the busy intervals. Writes a history row with old/new start
+ * (and old/new member when reassigned).
  * CONTRACT — signature is fixed.
  *
  * Keeps the appointment's own buffers (blocked_* minus service time), not the service's current ones.
@@ -133,7 +134,12 @@ final class RescheduleAppointment
                     : SendAppointmentReminders::noLongerDue($startsAt, $now),
             ])->save();
 
-            $this->guard->recordHistory($appointment, $appointment->status, $appointment->status, $actor, null, $previousStartsAt, $startsAt);
+            $reassigned = $memberId !== (int) $previousMemberId;
+            $this->guard->recordHistory(
+                $appointment, $appointment->status, $appointment->status, $actor, null, $previousStartsAt, $startsAt,
+                $reassigned ? (int) $previousMemberId : null,
+                $reassigned ? $memberId : null,
+            );
         }));
 
         AppointmentRescheduled::dispatch($appointment, $previousStartsAt, $previousMemberId, $byCustomer);
