@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Domain\Inventory\LowStock;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
+use App\Models\Product;
+use App\Models\Sale;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
+use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\WorkingHour;
 use Carbon\CarbonImmutable;
@@ -68,10 +72,28 @@ it('seeds 2 customers without a shop and 2 shops with an owner and a collaborato
         expect($perCustomer->max() ?? 0)->toBeLessThan($limit);
     }
 
-    // Re-runnable: same users and shops, appointments rebuilt.
+    // Inventory: products with a consistent ledger, sales (some linked to appointments), a low-stock product.
+    $assertInventory = function () use ($shops): void {
+        foreach ($shops as $shop) {
+            $products = Product::query()->withoutGlobalScopes()->where('shop_id', $shop->id)->get();
+            expect($products)->toHaveCount(count(DemoSeeder::PRODUCTS[$shop->slug]))
+                ->and(Sale::query()->withoutGlobalScopes()->where('shop_id', $shop->id)->whereNotNull('appointment_id')->exists())->toBeTrue()
+                ->and(LowStock::for($shop)->isEmpty())->toBeFalse();
+
+            foreach ($products as $product) {
+                expect((int) StockMovement::query()->withoutGlobalScopes()->where('product_id', $product->id)->sum('quantity'))->toBe($product->stock_quantity);
+            }
+        }
+    };
+    $assertInventory();
+    $sales = Sale::query()->withoutGlobalScopes()->count();
+
+    // Re-runnable: same users and shops, appointments and inventory history rebuilt.
     $this->seed(DemoSeeder::class);
 
     expect(User::query()->count())->toBe($users->count())
-        ->and(Shop::query()->withoutGlobalScopes()->count())->toBe(2);
+        ->and(Shop::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and(Sale::query()->withoutGlobalScopes()->count())->toBe($sales);
+    $assertInventory();
     Notification::assertNothingSent();
 });
