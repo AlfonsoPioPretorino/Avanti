@@ -33,6 +33,8 @@ return [
         'exit_full_view_hint' => 'Esci dallo schermo intero (Esc)',
         'full_view_region' => 'Calendario a schermo intero',
         'tooltip_hint' => 'Clicca per aprire e gestire l\'appuntamento',
+        'more_hint' => '{1} Mostra un altro appuntamento|[2,*] Mostra altri :count appuntamenti',
+        'close' => 'Chiudi',
     ],
     'blocks' => [
         'closed' => 'Chiuso',
