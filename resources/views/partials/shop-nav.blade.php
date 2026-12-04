@@ -4,7 +4,9 @@
     $canManageShop = $currentShop !== null && (auth()->user()?->can('update', $currentShop) ?? false);
     $items = [
         ['route' => 'shop.dashboard', 'match' => 'shop.dashboard', 'icon' => 'home', 'label' => __('ui.nav.dashboard')],
-        ['route' => 'shop.calendar.index', 'match' => 'shop.calendar.*', 'icon' => 'calendar', 'label' => __('ui.nav.calendar'), 'count' => $pendingCount ?? 0, 'countLabel' => 'calendar.pending.nav_badge', 'countEvent' => 'pending-requests-count'],
+        ['route' => 'shop.calendar.index', 'match' => 'shop.calendar.*', 'icon' => 'calendar', 'label' => __('ui.nav.calendar')],
+        // Requests waiting for confirmation, with their count as a badge (kept in step by `pending-requests-count`).
+        ['route' => 'shop.requests.index', 'match' => 'shop.requests.*', 'icon' => 'inbox', 'label' => __('ui.nav.requests'), 'count' => $pendingCount ?? 0, 'countLabel' => 'calendar.pending.nav_badge', 'countEvent' => 'pending-requests-count'],
         ['route' => 'shop.customers.index', 'match' => 'shop.customers.*', 'icon' => 'users', 'label' => __('ui.nav.customers')],
         ['route' => 'shop.services.index', 'match' => 'shop.services.*', 'icon' => 'list', 'label' => __('ui.nav.services')],
         ['route' => 'shop.staff.index', 'match' => 'shop.staff.*', 'icon' => 'badge', 'label' => __('ui.nav.staff')],

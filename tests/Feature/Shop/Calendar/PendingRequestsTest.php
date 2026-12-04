@@ -12,6 +12,7 @@ use App\Models\Appointment;
 use App\Models\Shop;
 use App\Models\ShopMember;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
 /*
@@ -51,7 +52,7 @@ it('lists future pending requests the member may see, soonest first', function (
         ->and($ids($this->staffMember))->toBe([$this->staffRequest->id]);
 });
 
-it('shows the count as a badge on "Calendario" on every shop page', function () {
+it('shows the count as a badge on "Richieste" on every shop page', function () {
     $this->actingAs($this->owner)->get(route('shop.dashboard', $this->shop))
         ->assertOk()
         ->assertSee('data-test="nav-badge"', false)
@@ -82,6 +83,48 @@ it('renders the list on the calendar and the dashboard, and nothing without requ
     Livewire::actingAs($this->owner)->test(PendingRequestsList::class, ['shop' => $this->shop])
         ->assertDontSee('data-test="pending-requests"', false)
         ->assertDispatched('pending-requests-count', count: 0);
+});
+
+it('keeps the banner compact: SHOWN rows, a link to every request and a collapse toggle', function () {
+    app(CurrentShop::class)->set($this->shop);
+
+    Livewire::actingAs($this->owner)->test(PendingRequestsList::class, ['shop' => $this->shop])
+        ->assertSee(__('calendar.pending.see_all', ['count' => 2]))
+        ->assertSee(route('shop.requests.index', $this->shop), false)
+        ->assertDontSee('data-test="pending-requests-toggle"', false);
+
+    foreach (range(1, 10) as $day) {
+        Appointment::factory()->forMember($this->ownerMember)->pending()->at(sprintf('2027-02-%02d 10:00:00', $day))->create(['service_name' => 'Più avanti '.$day]);
+    }
+
+    Livewire::actingAs($this->owner)->test(PendingRequestsList::class, ['shop' => $this->shop])
+        ->assertSee(trans_choice('calendar.pending.title', 12, ['count' => 12]))
+        ->assertSee(__('calendar.pending.see_all', ['count' => 12]))
+        ->assertSee('data-test="pending-requests-toggle"', false)
+        ->assertSee(trans_choice('calendar.pending.more', 12 - PendingRequestsList::SHOWN, ['count' => 12 - PendingRequestsList::SHOWN]))
+        ->assertSee('Più avanti 1')
+        ->assertDontSee('Più avanti 2');
+});
+
+it('confirms a request from the banner, only when the member may change it', function () {
+    app(CurrentShop::class)->set($this->shop);
+    Notification::fake();
+
+    Livewire::actingAs($this->viewerMember->user)->test(PendingRequestsList::class, ['shop' => $this->shop])
+        ->assertSee('Barba')
+        ->assertDontSee('data-test="pending-confirm"', false)
+        ->call('confirm', $this->staffRequest->ulid)
+        ->assertForbidden();
+
+    Livewire::actingAs($this->owner)->test(PendingRequestsList::class, ['shop' => $this->shop])
+        ->assertSee('data-test="pending-confirm"', false)
+        ->call('confirm', $this->ownersRequest->ulid)
+        ->assertDispatched('toast', type: 'success')
+        ->assertDispatched('calendar-refresh')
+        ->assertDispatched('pending-requests-count', count: 1);
+
+    expect($this->ownersRequest->fresh()->status)->toBe(AppointmentStatus::Confirmed)
+        ->and($this->staffRequest->fresh()->status)->toBe(AppointmentStatus::Pending);
 });
 
 it('refreshes the calendar when a new request arrives while it is open', function () {
