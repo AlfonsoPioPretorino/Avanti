@@ -25,6 +25,8 @@
             </div>
         @endunless
 
+        <livewire:account.avatar-form />
+
         <form method="POST" action="{{ route('user-profile-information.update') }}" class="flex flex-col gap-6" novalidate>
             @csrf
             @method('PUT')

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Media\ImageProcessor;
 use App\Domain\Tenancy\HasShopMemberships;
 use App\Enums\ConsentType;
 use Database\Factories\UserFactory;
@@ -22,8 +23,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * `is_super_admin` and `blocked_at` are deliberately NOT fillable: set them explicitly
- * (forceFill / Filament action), never from request input.
+ * `is_super_admin`, `blocked_at` and `avatar_path` are deliberately NOT fillable: set them explicitly
+ * (forceFill / Filament action / UpdateAvatar), never from request input.
  */
 #[Fillable(['first_name', 'last_name', 'email', 'phone', 'password', 'locale', 'notify_reminders'])]
 #[Hidden(['password', 'remember_token'])]
@@ -54,6 +55,18 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
     protected function fullName(): Attribute
     {
         return Attribute::get(fn (): string => trim($this->first_name.' '.$this->last_name));
+    }
+
+    /** Public URL of the profile picture (UpdateAvatar), null when the user has none. */
+    public function avatarUrl(): ?string
+    {
+        return app(ImageProcessor::class)->url($this->avatar_path);
+    }
+
+    /** "MR" for Marco Rossi: fallback shown when there is no profile picture. */
+    public function initials(): string
+    {
+        return mb_strtoupper(mb_substr((string) $this->first_name, 0, 1).mb_substr((string) $this->last_name, 0, 1));
     }
 
     public function isBlocked(): bool

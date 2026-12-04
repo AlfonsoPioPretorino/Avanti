@@ -53,7 +53,8 @@
                              x-on:keydown.escape.window="close(true)" x-on:click.outside="close(false)"
                              x-on:focusout="if (! $el.contains($event.relatedTarget)) close(false)" class="relative">
                             <button type="button" x-ref="toggle" x-on:click="open = ! open" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="account-menu"
-                                    class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
+                                    class="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-ink hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 sm:px-3">
+                                <x-ui.avatar :user="auth()->user()" size="sm" decorative data-test="account-avatar" />
                                 <span class="sr-only">{{ __('auth.nav.account') }}:</span>
                                 <span class="max-w-28 truncate sm:max-w-none">{{ auth()->user()->first_name }}</span>
                                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>

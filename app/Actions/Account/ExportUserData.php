@@ -60,6 +60,8 @@ final class ExportUserData
             'phone' => $user->phone,
             'locale' => $user->locale,
             'notify_reminders' => (bool) $user->notify_reminders,
+            // Only whether a profile picture exists, never the image itself.
+            'has_avatar' => filled($user->avatar_path),
             'created_at' => $this->utc($user->created_at),
         ];
     }

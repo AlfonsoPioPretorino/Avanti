@@ -117,13 +117,8 @@
                             <h2 id="staff-title" class="text-lg font-semibold text-accent">{{ __('public.shop.staff') }}</h2>
                             <ul class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                                 @foreach ($profile->staff as $member)
-                                    @php($memberPhoto = $profile->photoUrl($member))
                                     <li class="flex flex-col items-center gap-2 text-center" data-staff="{{ $member->id }}">
-                                        @if ($memberPhoto)
-                                            <img src="{{ $memberPhoto }}" alt="" width="80" height="80" loading="lazy" class="size-20 rounded-full object-cover ring-1 ring-stone-200">
-                                        @else
-                                            <span class="flex size-20 items-center justify-center rounded-full bg-stone-100 text-2xl font-semibold text-stone-600" aria-hidden="true">{{ mb_strtoupper(mb_substr($member->display_name, 0, 1)) }}</span>
-                                        @endif
+                                        <x-ui.avatar :src="$profile->photoUrl($member)" :name="$member->display_name" size="lg" tone="soft" decorative />
                                         <span class="text-sm font-medium">{{ $member->display_name }}</span>
                                     </li>
                                 @endforeach

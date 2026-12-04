@@ -181,6 +181,7 @@ return [
         'last_name' => 'cognome',
         'email' => 'email',
         'phone' => 'telefono',
+        'avatar' => 'foto profilo',
         'password' => 'password',
         'password_confirmation' => 'conferma password',
         'current_password' => 'password attuale',
