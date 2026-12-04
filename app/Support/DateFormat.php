@@ -59,6 +59,12 @@ final class DateFormat
         return self::local($at, $timezone)->isoFormat('dddd DD/MM');
     }
 
+    /** "martedì 12/01/2027" — e-mails ("martedì 12/01/2027 alle 15:00"). */
+    public static function weekdayDate(CarbonInterface $at, string $timezone = self::DEFAULT_TIMEZONE): string
+    {
+        return self::local($at, $timezone)->isoFormat('dddd DD/MM/YYYY');
+    }
+
     /** "martedì 12 gennaio 2027" */
     public static function longDate(CarbonInterface $at, string $timezone = self::DEFAULT_TIMEZONE): string
     {
