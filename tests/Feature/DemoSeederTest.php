@@ -4,32 +4,45 @@ declare(strict_types=1);
 
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
+use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
 use App\Models\User;
+use App\Models\WorkingHour;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Notification;
 
 afterEach(fn () => CarbonImmutable::setTestNow());
 
-it('seeds 2 customers without a shop and 2 owners with one published shop each, booked this week and next', function () {
+it('seeds 2 customers without a shop and 2 shops with an owner and a collaborator, booked this week and next', function () {
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-03-10 08:00', 'UTC')); // Wednesday
     Notification::fake();
 
     $this->seed(DemoSeeder::class);
 
     $users = User::query()->where('email', 'like', '%@'.DemoSeeder::EMAIL_DOMAIN)->get();
-    $owners = $users->filter(fn (User $user): bool => ShopMember::query()->withoutGlobalScopes()->where('user_id', $user->id)->exists());
-    expect($users)->toHaveCount(4)
-        ->and($owners)->toHaveCount(2)
-        ->and($users->diff($owners)->pluck('email')->sort()->values()->all())->toBe(['giulia.bianchi@demo.avanti.test', 'luca.verdi@demo.avanti.test']);
+    $members = $users->filter(fn (User $user): bool => ShopMember::query()->withoutGlobalScopes()->where('user_id', $user->id)->exists());
+    expect($users)->toHaveCount(6)
+        ->and($members)->toHaveCount(4)
+        ->and($users->diff($members)->pluck('email')->sort()->values()->all())->toBe(['giulia.bianchi@demo.avanti.test', 'luca.verdi@demo.avanti.test']);
 
     $shops = Shop::query()->withoutGlobalScopes()->get();
     expect($shops)->toHaveCount(2)
         ->and($shops->every(fn (Shop $shop): bool => $shop->is_published))->toBeTrue();
-    foreach ($owners as $owner) {
-        expect(ShopMember::query()->withoutGlobalScopes()->where('user_id', $owner->id)->count())->toBe(1);
+    foreach ($members as $member) {
+        expect(ShopMember::query()->withoutGlobalScopes()->where('user_id', $member->id)->count())->toBe(1);
+    }
+
+    // Each shop: an owner and a collaborator (staff, own hours, only some services), both booked.
+    foreach ($shops as $shop) {
+        $staff = ShopMember::query()->withoutGlobalScopes()->where('shop_id', $shop->id)->get();
+        expect($staff->pluck('role')->map->value->sort()->values()->all())->toBe(['owner', 'staff']);
+
+        $collaborator = $staff->firstWhere('role.value', 'staff');
+        expect(Appointment::query()->withoutGlobalScopes()->where('shop_member_id', $collaborator->id)->count())->toBeGreaterThan(0)
+            ->and(WorkingHour::query()->withoutGlobalScopes()->where('shop_member_id', $collaborator->id)->exists())->toBeTrue()
+            ->and(Service::query()->withoutGlobalScopes()->where('shop_id', $shop->id)->whereDoesntHave('staff', fn ($q) => $q->whereKey($collaborator->id))->exists())->toBeTrue();
     }
 
     $appointments = Appointment::query()->withoutGlobalScopes()->get();

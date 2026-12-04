@@ -13,6 +13,7 @@ use App\Actions\Customer\ResolveCustomerForUser;
 use App\Actions\Hours\CreateClosure;
 use App\Actions\Hours\CreateTimeOff;
 use App\Actions\Hours\SaveOpeningHours;
+use App\Actions\Hours\SaveWorkingHours;
 use App\Actions\Onboarding\PublishShop;
 use App\Actions\Service\CreateService;
 use App\Actions\Shop\UpdateBookingSettings;
@@ -29,6 +30,7 @@ use App\Enums\ClosureSource;
 use App\Enums\ConsentType;
 use App\Enums\ShopRole;
 use App\Enums\ShopStatus;
+use App\Enums\StaffPermission;
 use App\Events\AppointmentBooked;
 use App\Events\AppointmentCancelled;
 use App\Events\AppointmentRescheduled;
@@ -57,9 +59,10 @@ use Random\Randomizer;
  * Run: `php artisan db:seed --class=DemoSeeder` (seeds the categories when missing).
  *
  * - 2 customers without a shop (they book online at both shops);
- * - 2 shop owners, one published shop each, the owner being its only (bookable) member:
- *   a barber in Milano (auto-confirm) and a beauty centre in Bologna (manual approval, so it has
- *   pending requests);
+ * - 2 shop owners, one published shop each: a barber in Milano (auto-confirm) and a beauty centre in
+ *   Bologna (manual approval, so it has pending requests). The owner works the opening hours and does
+ *   every service; each shop also has a collaborator with a login, their own working hours and only some
+ *   of the services (so the member filter, "anyone" and per-member availability can be tried);
  * - appointments from Monday of this week to Sunday of next week (shop-local): the past ones
  *   completed / no-show / cancelled, the future ones confirmed, pending or cancelled; customers are the
  *   two demo accounts plus two guests per shop (no account);
@@ -78,6 +81,7 @@ use Random\Randomizer;
  *     slug: string, name: string, category: string, description: string,
  *     address: array{0: string, 1: string, 2: string, 3: string}, phone: string, accent_color: string,
  *     owner: array{0: string, 1: string, 2: string}, display_name: string,
+ *     collaborator: array{user: array{0: string, 1: string, 2: string}, display_name: string, hours: Ranges, services: list<string>},
  *     booking_settings: array<string, bool|int>, opening_hours: Ranges, services: list<ServiceRow>,
  *     guests: list<array{0: string, 1: string, 2: string}>
  * }
@@ -160,6 +164,7 @@ class DemoSeeder extends Seeder
         $shop ??= $this->createShop($spec);
 
         app(CurrentShop::class)->runAs($shop, function () use ($shop, $spec, $customers): void {
+            $this->ensureCollaborator($shop, $spec);
             $this->ensureNextHolidayClosure($shop);
             $this->ensureTimeOffNextWeek($shop);
             $this->rebuildAppointments($shop, $spec, $customers);
@@ -244,6 +249,45 @@ class DemoSeeder extends Seeder
         });
     }
 
+    /**
+     * The shop's collaborator: a staff member with a login, their own working hours and some of the
+     * services. Created once (also for demo shops seeded before collaborators existed); services listed
+     * in the spec are (re)attached if missing. Idempotent.
+     *
+     * @param  ShopSpec  $spec
+     */
+    private function ensureCollaborator(Shop $shop, array $spec): void
+    {
+        $collaborator = $spec['collaborator'];
+        $user = $this->user(...$collaborator['user']);
+        $member = ShopMember::query()->withoutGlobalScopes()->where('shop_id', $shop->id)->where('user_id', $user->id)->first();
+
+        if ($member === null) {
+            $member = new ShopMember([
+                'display_name' => $collaborator['display_name'],
+                'permissions' => StaffPermission::defaults(),
+                'calendar_color' => StaffDefaults::nextCalendarColor($shop),
+                'is_bookable' => true,
+                'is_active' => true,
+                'sort_order' => StaffDefaults::nextSortOrder($shop),
+            ]);
+            $member->forceFill([
+                'shop_id' => $shop->id,
+                'user_id' => $user->id,
+                'role' => ShopRole::Staff,
+                'invitation_accepted_at' => CarbonImmutable::now(),
+            ])->save();
+
+            app(SaveWorkingHours::class)->handle($member, WeeklySchedule::fromArray(self::schedule($collaborator['hours'])));
+        }
+
+        foreach ($shop->services()->whereIn('name', $collaborator['services'])->get() as $service) {
+            if (! $service->staff()->whereKey($member->id)->exists()) {
+                $service->staff()->attach($member->id, ['shop_id' => $shop->id]);
+            }
+        }
+    }
+
     /** The next national holiday (from today, shop-local) as an accepted holiday closure. Idempotent. */
     private function ensureNextHolidayClosure(Shop $shop): void
     {
@@ -295,7 +339,9 @@ class DemoSeeder extends Seeder
         $customers = $this->customersFor($shop, $spec, $customerUsers);
         $ownerMember = $shop->owners()->with('user')->firstOrFail();
         $owner = $ownerMember->user;
-        $services = $shop->services()->where('is_active', true)->get()->values();
+        $collaboratorEmail = $spec['collaborator']['user'][2].'@'.self::EMAIL_DOMAIN;
+        $members = $shop->members()->with('user')->where('is_active', true)->where('is_bookable', true)->orderBy('sort_order')->get();
+        $services = $shop->services()->where('is_active', true)->with('staff')->get();
         $closed = $shop->closures()->get()->flatMap(fn ($closure) => self::dateRange($closure->starts_on, $closure->ends_on))->all();
         $now = CarbonImmutable::now();
         $monday = $now->setTimezone($shop->timezone)->startOfWeek();
@@ -307,25 +353,35 @@ class DemoSeeder extends Seeder
                 continue;
             }
 
-            foreach ($spec['opening_hours'][$date->dayOfWeekIso] ?? [] as [$from, $to]) {
-                $cursor = LocalDateTime::toUtc($date->format('Y-m-d'), $from, $shop->timezone);
-                $end = LocalDateTime::toUtc($date->format('Y-m-d'), $to, $shop->timezone);
+            foreach ($members as $member) {
+                $isCollaborator = $member->user?->email === $collaboratorEmail;
+                $ranges = ($isCollaborator ? $spec['collaborator']['hours'] : $spec['opening_hours'])[$date->dayOfWeekIso] ?? [];
+                $memberServices = $services->filter(fn (Service $service): bool => $service->staff->contains('id', $member->id))->values();
 
-                while ($cursor->lessThan($end)) {
-                    /** @var Service $service */
-                    $service = $services[$this->random->getInt(0, $services->count() - 1)];
-                    $blockedEnd = $cursor->addMinutes($service->duration_minutes + $service->buffer_after_minutes);
+                if ($memberServices->isEmpty()) {
+                    continue;
+                }
 
-                    if ($blockedEnd->greaterThan($end)) {
-                        break;
-                    }
+                foreach ($ranges as [$from, $to]) {
+                    $cursor = LocalDateTime::toUtc($date->format('Y-m-d'), $from, $shop->timezone);
+                    $end = LocalDateTime::toUtc($date->format('Y-m-d'), $to, $shop->timezone);
 
-                    if ($this->random->nextFloat() < self::BUSY) {
-                        $customer = $customers[$this->random->getInt(0, count($customers) - 1)];
-                        $this->book($shop, $service, $ownerMember, $customer, $cursor, $owner, $now);
-                        $cursor = self::roundUpToQuarter($blockedEnd);
-                    } else {
-                        $cursor = $cursor->addMinutes($this->random->getInt(1, 2) * 15);
+                    while ($cursor->lessThan($end)) {
+                        /** @var Service $service */
+                        $service = $memberServices[$this->random->getInt(0, $memberServices->count() - 1)];
+                        $blockedEnd = $cursor->addMinutes($service->duration_minutes + $service->buffer_after_minutes);
+
+                        if ($blockedEnd->greaterThan($end)) {
+                            break;
+                        }
+
+                        if ($this->random->nextFloat() < self::BUSY) {
+                            $customer = $customers[$this->random->getInt(0, count($customers) - 1)];
+                            $this->book($shop, $service, $member, $customer, $cursor, $owner, $now);
+                            $cursor = self::roundUpToQuarter($blockedEnd);
+                        } else {
+                            $cursor = $cursor->addMinutes($this->random->getInt(1, 2) * 15);
+                        }
                     }
                 }
             }
@@ -520,10 +576,11 @@ class DemoSeeder extends Seeder
         $this->command->newLine();
         $this->command->info('Avanti demo data ready. Password for every demo login: '.self::PASSWORD);
         $this->command->table(
-            ['Shop', 'Owner login', 'Appointments', 'Public page', 'Dashboard'],
+            ['Shop', 'Owner login', 'Collaborator login', 'Appointments', 'Public page', 'Dashboard'],
             array_map(fn (Shop $shop): array => [
                 $shop->name,
                 (string) $shop->owners()->with('user')->first()?->user?->email,
+                (string) $shop->members()->where('role', ShopRole::Staff->value)->whereNotNull('user_id')->with('user')->first()?->user?->email,
                 (string) Appointment::query()->withoutGlobalScopes()->where('shop_id', $shop->id)->count(),
                 url('/s/'.$shop->slug),
                 url('/gestione/'.$shop->slug),
@@ -551,6 +608,18 @@ class DemoSeeder extends Seeder
                 'accent_color' => '#1E3A5F',
                 'owner' => ['Marco', 'Ferrante', 'marco.ferrante'],
                 'display_name' => 'Marco',
+                'collaborator' => [
+                    'user' => ['Davide', 'Russo', 'davide.russo'],
+                    'display_name' => 'Davide',
+                    'hours' => [
+                        2 => [['14:30', '19:00']],
+                        3 => [['14:30', '19:00']],
+                        4 => [['14:30', '19:00']],
+                        5 => [['14:30', '19:00']],
+                        6 => [['09:00', '17:00']],
+                    ],
+                    'services' => ['Taglio uomo', 'Regolazione barba', 'Taglio e barba'],
+                ],
                 'booking_settings' => ['auto_confirm' => true, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 45, 'cancellation_notice_hours' => 12, 'min_lead_time_minutes' => 60, 'max_future_bookings_per_customer' => 5],
                 'opening_hours' => [
                     2 => [['09:00', '13:00'], ['14:30', '19:00']],
@@ -577,6 +646,18 @@ class DemoSeeder extends Seeder
                 'accent_color' => '#7A3E6D',
                 'owner' => ['Chiara', 'Martelli', 'chiara.martelli'],
                 'display_name' => 'Chiara',
+                'collaborator' => [
+                    'user' => ['Sara', 'Gentile', 'sara.gentile'],
+                    'display_name' => 'Sara',
+                    'hours' => [
+                        1 => [['14:00', '19:00']],
+                        3 => [['09:30', '13:00'], ['14:00', '19:00']],
+                        4 => [['09:30', '13:00'], ['14:00', '19:00']],
+                        5 => [['09:30', '13:00']],
+                        6 => [['09:00', '14:00']],
+                    ],
+                    'services' => ['Manicure', 'Massaggio rilassante'],
+                ],
                 'booking_settings' => ['auto_confirm' => false, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 60, 'cancellation_notice_hours' => 24, 'min_lead_time_minutes' => 120, 'max_future_bookings_per_customer' => 5],
                 'opening_hours' => [
                     1 => [['14:00', '19:00']],
