@@ -98,7 +98,8 @@ Conventions: business logic lives in `Actions` and `Domain`, not in Livewire com
 - `php artisan schedule:run` every minute (cron) and one `queue:work` process (supervisor) — later on the VPS.
 - Scheduled tasks: send 24h reminders (every 15 min, idempotent via `reminder_sent_at`), mark past
   `confirmed` appointments as `completed` after end + 12h (shop setting, optional), prune old notifications,
-  generate next year's holiday suggestions (yearly).
+  generate next year's holiday suggestions (yearly), low-stock digest to owners (`avanti:low-stock-digest`, daily
+  08:00 Rome, only shops with the inventory feature and something low).
 
 ## 7. Security checklist
 - Policies for every model; `authorize()` in every Livewire action.
@@ -110,7 +111,9 @@ Conventions: business logic lives in `Actions` and `Domain`, not in Livewire com
 
 ## 8. Future-proofing hooks (do not build yet, but don't block)
 - `shops.plan_code` (default `free`) + a `Features` service with `Features::for($shop)->enabled('sms')`
-  returning hard-coded MVP values → later backed by plans/subscriptions.
+  returning hard-coded MVP values → later backed by plans/subscriptions. `inventory` is already **on** for the
+  `free` plan (paid later); gated routes use the `shop.feature:{feature}` middleware (404 when off, also re-run on
+  Livewire updates), and the feature's policies deny every ability when off. Unknown plans enable nothing.
 - Notifications via channels → add SMS/WhatsApp/WebPush later.
 - ~~`shops.latitude/longitude` nullable → maps & "near me" later.~~ Built: see §9.
 - Translation files → English later.

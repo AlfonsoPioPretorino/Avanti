@@ -8,7 +8,12 @@ use App\Models\Shop;
 
 /**
  * Feature gating hook (docs/02-ARCHITECTURE.md §8). In the MVP every shop is on the `free` plan and
- * all paid features are off; later this is backed by plans/subscriptions keyed on `shops.plan_code`.
+ * paid features are off, except inventory: it is a paid feature but ON by default until plans exist
+ * (Decisions log 2026-12-04), so plan gating only has to flip the matrix below. Later this is backed by
+ * plans/subscriptions keyed on `shops.plan_code`. A shop on an unknown plan has every feature off.
+ *
+ * Inventory gating: routes use the `shop.feature:inventory` middleware (404 when off), the inventory
+ * policies deny every ability and the navigation hides the entry.
  *
  * Usage: `Features::for($shop)->enabled(Features::SMS)`.
  */
@@ -49,7 +54,8 @@ final readonly class Features
             self::WAITING_LIST => false,
             self::MULTIPLE_LOCATIONS => false,
             self::CUSTOM_DOMAIN => false,
-            self::INVENTORY => false,
+            // Paid later; on by default until plans exist (roadmap "Later" 2 and 7).
+            self::INVENTORY => true,
             self::ADVANCED_REPORTS => false,
         ],
     ];

@@ -14,6 +14,11 @@ use App\Actions\Hours\CreateClosure;
 use App\Actions\Hours\CreateTimeOff;
 use App\Actions\Hours\SaveOpeningHours;
 use App\Actions\Hours\SaveWorkingHours;
+use App\Actions\Inventory\AdjustStock;
+use App\Actions\Inventory\CreateProduct;
+use App\Actions\Inventory\LoadStock;
+use App\Actions\Inventory\RecordSale;
+use App\Actions\Inventory\ReturnSaleItem;
 use App\Actions\Onboarding\PublishShop;
 use App\Actions\Service\CreateService;
 use App\Actions\Shop\UpdateBookingSettings;
@@ -39,6 +44,7 @@ use App\Events\AppointmentStatusChanged;
 use App\Models\Appointment;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\Product;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
@@ -71,12 +77,15 @@ use Random\Randomizer;
  *   two demo accounts plus two guests per shop (no account);
  * - HISTORY_WEEKS weeks of past visits before that (completed / no-show / cancelled), with extra guests who
  *   are regulars, lapsed or new, so the statistics page (/gestione/{shop}/statistiche) has something to show;
- * - the next national holiday as a closure, and next Wednesday afternoon off for each owner.
+ * - the next national holiday as a closure, and next Wednesday afternoon off for each owner;
+ * - inventory: a few products per shop (one of them low on stock), stock loads, sales (some linked to
+ *   completed appointments and their customers, one by the collaborator), a return and a recount.
  *
  * All logins: `*@demo.avanti.test`, password `password`. All names are invented.
  *
  * Idempotent: users and shops are created only when missing; every run deletes the demo shops'
- * appointments and books them again around "now". Nothing outside the demo users and shops is read or
+ * appointments and books them again around "now"; products are created when missing and their stock
+ * ledger and sales are rebuilt on every run. Nothing outside the demo users and shops is read or
  * changed. Appointments go through the booking actions (valid, no overlaps, history rows); appointment
  * events are faked while seeding so no e-mail is queued.
  *
@@ -101,6 +110,27 @@ class DemoSeeder extends Seeder
     public const array CUSTOMERS = [
         ['Giulia', 'Bianchi', 'giulia.bianchi'],
         ['Luca', 'Verdi', 'luca.verdi'],
+    ];
+
+    /**
+     * Inventory per shop slug: [name, category, SKU, barcode, price, cost (euros), low-stock threshold,
+     * stock loaded]. The last product of each shop starts low on stock (alert on the dashboard).
+     *
+     * @var array<string, list<array{0: string, 1: string, 2: string, 3: string, 4: string, 5: string, 6: int, 7: int}>>
+     */
+    public const array PRODUCTS = [
+        'barberia-del-naviglio' => [
+            ['Shampoo fortificante 250 ml', 'Capelli', 'BN-SH250', '8051234000011', '14,50', '6,20', 3, 12],
+            ['Olio da barba al sandalo 50 ml', 'Barba', 'BN-OB050', '8051234000028', '18', '7,50', 2, 8],
+            ['Cera opaca 100 ml', 'Styling', 'BN-CO100', '8051234000035', '16', '6,80', 3, 6],
+            ['Balsamo dopobarba 100 ml', 'Barba', 'BN-DB100', '8051234000042', '15', '6', 3, 3],
+        ],
+        'centro-estetico-iris' => [
+            ['Crema viso idratante 50 ml', 'Viso', 'CI-CV050', '8059876000013', '32', '13,50', 2, 6],
+            ['Siero vitamina C 30 ml', 'Viso', 'CI-SV030', '8059876000020', '38', '16', 2, 5],
+            ['Crema mani nutriente 75 ml', 'Mani', 'CI-CM075', '8059876000037', '12', '4,40', 4, 10],
+            ['Olio corpo rilassante 100 ml', 'Corpo', 'CI-OC100', '8059876000044', '24', '9,80', 2, 3],
+        ],
     ];
 
     /** Share of free time that gets booked. */
@@ -204,6 +234,7 @@ class DemoSeeder extends Seeder
             $this->ensureNextHolidayClosure($shop);
             $this->ensureTimeOffNextWeek($shop);
             $this->rebuildAppointments($shop, $spec, $customers);
+            $this->rebuildInventory($shop, $spec);
         });
 
         return $shop;
@@ -526,6 +557,82 @@ class DemoSeeder extends Seeder
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Products (created when missing, matched by SKU) with their whole stock history rebuilt: the demo
+     * shop's sales and stock movements are wiped (raw deletes: the ledger is append-only for the app) and
+     * written again through the inventory actions, so stock = ledger.
+     *
+     * @param  ShopSpec  $spec
+     */
+    private function rebuildInventory(Shop $shop, array $spec): void
+    {
+        $products = self::PRODUCTS[$spec['slug']] ?? [];
+
+        if ($products === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($shop): void {
+            DB::table('stock_movements')->where('shop_id', $shop->id)->delete();
+            DB::table('sales')->where('shop_id', $shop->id)->delete(); // sale_items cascade
+            DB::table('products')->where('shop_id', $shop->id)->update(['stock_quantity' => 0]);
+        });
+
+        $ownerMember = $shop->owners()->with('user')->firstOrFail();
+        $owner = $ownerMember->user;
+        $collaborator = $shop->members()->where('role', ShopRole::Staff->value)->whereNotNull('user_id')->with('user')->first();
+
+        /** @var list<Product> $created */
+        $created = [];
+        foreach ($products as [$name, $category, $sku, $barcode, $price, $cost, $threshold, $stock]) {
+            $product = $shop->products()->where('sku', $sku)->first()
+                ?? app(CreateProduct::class)->handle($shop, [
+                    'name' => $name, 'category' => $category, 'sku' => $sku, 'barcode' => $barcode,
+                    'price' => $price, 'cost' => $cost, 'low_stock_threshold' => $threshold,
+                ], $owner);
+
+            app(LoadStock::class)->handle($product, ['quantity' => $stock, 'note' => 'Ordine fornitore'], $owner);
+            $created[] = $product;
+        }
+
+        // Sales after the completed appointments of this week, for the appointment's customer.
+        $completed = Appointment::query()->withoutGlobalScopes()
+            ->where('shop_id', $shop->id)
+            ->where('status', AppointmentStatus::Completed->value)
+            ->orderBy('starts_at')
+            ->limit(4)
+            ->get();
+        $payments = ['card', 'cash', 'cash', 'card'];
+
+        foreach ($completed as $i => $appointment) {
+            $product = $created[$i % count($created)];
+            app(RecordSale::class)->handle($ownerMember, [
+                'lines' => [['product' => $product->ulid, 'quantity' => 1 + ($i % 2)]],
+                'appointment' => $appointment->ulid,
+                'payment_method' => $payments[$i],
+            ], $owner);
+        }
+
+        // A walk-in sale by the collaborator, without a customer.
+        if ($collaborator !== null) {
+            app(RecordSale::class)->handle($collaborator, [
+                'lines' => [['product' => $created[0]->ulid, 'quantity' => 1], ['product' => $created[1]->ulid, 'quantity' => 1]],
+                'payment_method' => 'cash',
+            ], $collaborator->user);
+        }
+
+        // One unit returned from the first sale, and a recount of the last product.
+        $firstItem = $shop->sales()->orderBy('id')->first()?->items()->first();
+        if ($firstItem !== null) {
+            app(ReturnSaleItem::class)->handle($firstItem, ['quantity' => 1, 'note' => 'Confezione danneggiata'], $owner);
+        }
+
+        $last = end($created)->fresh();
+        if ($last !== null && $last->stock_quantity > 0) {
+            app(AdjustStock::class)->handle($last, ['counted' => $last->stock_quantity - 1, 'note' => 'Inventario: un pezzo rotto'], $owner);
         }
     }
 

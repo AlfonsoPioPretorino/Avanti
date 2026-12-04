@@ -56,7 +56,7 @@ auto-confirm) / `chiara.martelli@demo.avanti.test` (beauty centre, manual approv
 4. **Money** is integer cents; prices include VAT; snapshot price/service on the appointment.
 5. **i18n.** No hardcoded user-facing text: use `__()` with keys in `lang/it`. Customers: "tu". Formats `dd/MM/yyyy`, 24h, `€ 1.234,56`.
 6. **GDPR.** Collect the minimum; consents are separate and timestamped; no clinical data in notes (show warning for health categories).
-7. **Scope.** Don't build out-of-scope features (payments, SMS, social login, inventory, PWA, deployment) unless
+7. **Scope.** Don't build out-of-scope features (payments, SMS, social login, POS/till, PWA, deployment) unless
    asked — but keep the hooks described in `02-ARCHITECTURE.md` §8.
 8. **Thin UI layer.** Business logic in `app/Actions` and `app/Domain`; Livewire components and controllers stay thin.
 

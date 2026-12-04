@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Features\EnsureShopFeature;
 use App\Domain\Tenancy\EnsureShopMember;
 use App\Http\Middleware\LogoutBlockedUser;
 use Illuminate\Foundation\Application;
@@ -27,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'shop.member' => EnsureShopMember::class,
+            // Per-shop feature switch (Features), e.g. `shop.feature:inventory`: 404 when the plan lacks it.
+            'shop.feature' => EnsureShopFeature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

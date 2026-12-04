@@ -33,6 +33,7 @@
                class="text-sm font-medium text-brand-700 hover:underline">{{ __('analytics.dashboard_link') }}</a>
         </div>
     @endif
+    @include('livewire.shop.inventory.partials.low-stock-alert', ['lowStock' => $lowStock, 'shop' => $shop, 'linkProducts' => $linkProducts])
 
     @if ($checklist)
         <x-ui.card>

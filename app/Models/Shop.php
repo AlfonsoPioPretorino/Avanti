@@ -188,6 +188,27 @@ class Shop extends Model
         return $this->hasMany(Customer::class)->withoutGlobalScope(ShopScope::class);
     }
 
+    /**
+     * Inventory products, explicitly scoped by this shop's id. Also used for scoped route bindings of
+     * `{product}` (by ulid) under /gestione/{shop}: soft-deleted products give 404.
+     *
+     * @return HasMany<Product, $this>
+     */
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class)->withoutGlobalScope(ShopScope::class);
+    }
+
+    /**
+     * Product sales, explicitly scoped by this shop's id (scoped route binding of `{sale}` by ulid).
+     *
+     * @return HasMany<Sale, $this>
+     */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class)->withoutGlobalScope(ShopScope::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === ShopStatus::Active;

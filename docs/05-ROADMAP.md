@@ -63,11 +63,12 @@
 1. [x] Maps (OpenStreetMap + Leaflet), geocoding of shop addresses, map on the shop page, "near me" search.
    *(Done 2026-12-04: Nominatim geocoding queued on address change, adjustable pin in settings, map on `/s/{slug}`,
    "Vicino a me" / "dintorni" on `/cerca` — see Decisions log.)*
-2. Inventory & product sales: products (e.g. shampoo) with SKU/barcode, cost, price incl. VAT, stock; stock movements
+2. [x] Inventory & product sales: products (e.g. shampoo) with SKU/barcode, cost, price incl. VAT, stock; stock movements
    (load, sale, adjustment, return) with history; low-stock alerts; sell products, optionally linked to an appointment
    or customer. **Paid feature** in the future plans, but **on by default** until plans exist: build it behind a
-   per-shop feature switch so plan gating (item 7) only has to flip it.
-3. Customer analytics for the shop: most frequent and most valuable customers, visit frequency, customers not seen for
+   per-shop feature switch so plan gating (item 7) only has to flip it. *(Done 2026-12-04: see
+   the Decisions log 2026-12-04 "Inventory & product sales".)*
+3. [x] Customer analytics for the shop: most frequent and most valuable customers, visit frequency, customers not seen for
    a while, new vs returning, no-show rate, busiest days/hours and services. **Done** (2026-12-04): owner-only page
    "Statistiche" `/gestione/{shop}/statistiche`, see `01-PRODUCT-SPEC.md` §4.7 and the Decisions log.
 4. Deployment to IONOS VPS (Nginx, PHP-FPM, MySQL, supervisor, cron, HTTPS, backups) + domain + real email provider

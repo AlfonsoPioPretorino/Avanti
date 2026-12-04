@@ -23,3 +23,6 @@ Schedule::command('avanti:send-reminders')->everyFifteenMinutes()->withoutOverla
 Schedule::command('avanti:auto-complete')->hourly()->withoutOverlapping(60);
 
 Schedule::command('avanti:holiday-reminders')->yearlyOn(12, 1, '09:00')->timezone('Europe/Rome')->withoutOverlapping();
+
+// Inventory: owners of shops with products at or below their threshold (only when something is low).
+Schedule::command('avanti:low-stock-digest')->dailyAt('08:00')->timezone('Europe/Rome')->withoutOverlapping();

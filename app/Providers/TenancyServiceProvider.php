@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Features\EnsureShopFeature;
 use App\Domain\Tenancy\CurrentShop;
 use App\Domain\Tenancy\EnsureShopMember;
 use Illuminate\Support\ServiceProvider;
@@ -21,6 +22,7 @@ class TenancyServiceProvider extends ServiceProvider
     {
         // Livewire update requests (/livewire/update) re-run this middleware with the original
         // route parameters, so CurrentShop is set (and membership re-checked) on every action.
-        Livewire::addPersistentMiddleware([EnsureShopMember::class]);
+        // The feature switch is re-checked the same way (after the membership, which sets the shop).
+        Livewire::addPersistentMiddleware([EnsureShopMember::class, EnsureShopFeature::class]);
     }
 }

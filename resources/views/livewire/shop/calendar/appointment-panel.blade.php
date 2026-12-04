@@ -185,6 +185,13 @@
                         </div>
                     @endif
 
+                    {{-- Inventory: sell products to this appointment's customer (only when the shop has the feature). --}}
+                    @if (Route::has('shop.sales.create') && auth()->user()?->can('create', [\App\Models\Sale::class, $shop]))
+                        <a href="{{ route('shop.sales.create', ['shop' => $shop, 'appuntamento' => $appointment->ulid]) }}"
+                           data-test="panel-sell-products"
+                           class="text-sm font-medium text-brand-700 hover:underline">{{ __('inventory.panel_sell') }}</a>
+                    @endif
+
                     @if ($canUpdate)
                         <form wire:submit="saveNote" class="flex flex-col gap-2">
                             <label for="panel-internal-note" class="text-sm font-medium text-ink">{{ __('calendar.panel.internal_note') }}</label>

@@ -52,7 +52,7 @@ held through **shop memberships**; Super Admin is a platform-level flag.
 - SMS / WhatsApp / push notifications; PWA install.
 - Google / Apple login.
 - Maps, geolocation and "near me" (MVP search = text + city + category). *(Built post-MVP on 2026-12-04, Later #1: see §4.2/§4.3.)*
-- Inventory, point of sale, sales reports.
+- Point of sale (till) and sales reports. *(Inventory & basic product sales were added post-MVP, see §4.7.)*
 - Waiting list.
 - Multiple locations per shop, custom domains/subdomains.
 - Languages other than Italian.
@@ -160,6 +160,19 @@ Optional Italian business fields: Ragione sociale, Partita IVA, Codice Fiscale, 
   customers whose last visit is more than 30 / 60 (default) / 90 / 180 days ago with no upcoming pending/confirmed
   appointment, most valuable first (first 20 + total), shop-wide (ignores period and member). Names link to the
   customer page; no export. Empty states for a period without visits and for no lapsed customers. Cached 10 minutes.
+- **Inventory & product sales** (post-MVP, roadmap "Later" 2; paid feature later, **on by default** until plans
+  exist, behind the per-shop `inventory` feature switch): "Magazzino" `/gestione/{shop}/magazzino` with products
+  (name, category, SKU, barcode, purchase cost, price incl. IVA + IVA rate, stock, low-stock threshold, on sale
+  toggle), search and "solo scorte basse" filter; product page (owners) with "Registra carico" (goods received,
+  optional unit cost), "Rettifica giacenza" (recount with a reason) and the stock movement history (load, sale,
+  adjustment, return). "Vendite" `/gestione/{shop}/vendite`: record a sale (products picked from a list or by
+  typing/scanning a SKU/barcode, optional customer and appointment of the same shop, payment method as a label,
+  note; no payment processing), sales list (owners all, staff their own) and sale detail with returns per line
+  (owners). Stock never goes below zero: selling more than the stock is refused. Low stock: alert on the home and
+  the product list, daily e-mail digest to the owners (08:00) while something is low. Staff can sell and see
+  prices/stock but never purchase costs; only owners manage products and stock. The appointment panel links to
+  "Registra una vendita di prodotti" prefilled with the appointment and its customer. Not built yet: till, receipts,
+  reports (roadmap "Later" 6).
 - **Settings:** booking settings (auto-confirm vs manual approval, cancellation notice, booking horizon days,
   minimum lead time minutes, slot granularity 5/10/15/30 min, max future bookings per customer), branding,
   social links, business data, QR code (PNG/SVG/PDF A5 poster led by the shop: its accent colour, logo or monogram, name, category and city, big QR,
