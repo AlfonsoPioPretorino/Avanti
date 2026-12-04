@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Geo\ShopLocation;
 use App\Domain\Shop\BookingSettings;
 use App\Domain\Tenancy\ShopScope;
+use App\Enums\LocationSource;
 use App\Enums\ShopRole;
 use App\Enums\ShopStatus;
 use Database\Factories\ShopFactory;
@@ -22,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * The tenant. Internal bigint `id` for FKs; public `ulid` for URLs/APIs; `slug` for
  * `/s/{slug}` and `/gestione/{shop:slug}`.
  *
- * `status`, `plan_code` and `is_published` are deliberately NOT fillable: they change only through
+ * `status`, `plan_code`, `is_published` and `location_source` are deliberately NOT fillable: they change only through
  * dedicated actions (publish, suspend, plan change), never from request input.
  *
  * @property int $id
@@ -36,6 +38,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property array<string, string|null>|null $social_links
  * @property BookingSettings $booking_settings
  * @property string $plan_code
+ * @property LocationSource|null $location_source
  */
 #[Fillable([
     'category_id', 'name', 'slug', 'description',
@@ -59,6 +62,13 @@ class Shop extends Model
         'plan_code' => 'free',
         'booking_settings' => '{}',
     ];
+
+    protected static function booted(): void
+    {
+        // Map pin follows the address: see App\Domain\Geo\ShopLocation.
+        static::saving(ShopLocation::saving(...));
+        static::saved(ShopLocation::saved(...));
+    }
 
     /**
      * Only the public `ulid` column is generated; the primary key stays an auto-increment bigint.
@@ -85,6 +95,7 @@ class Shop extends Model
             'is_published' => 'boolean',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'location_source' => LocationSource::class,
             'social_links' => 'array',
             'booking_settings' => BookingSettings::class,
         ];

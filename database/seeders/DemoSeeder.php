@@ -28,6 +28,7 @@ use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
 use App\Enums\ClosureSource;
 use App\Enums\ConsentType;
+use App\Enums\LocationSource;
 use App\Enums\ShopRole;
 use App\Enums\ShopStatus;
 use App\Enums\StaffPermission;
@@ -79,7 +80,7 @@ use Random\Randomizer;
  * @phpstan-type ServiceRow array{0: string, 1: string, 2: int, 3: int, 4: string}
  * @phpstan-type ShopSpec array{
  *     slug: string, name: string, category: string, description: string,
- *     address: array{0: string, 1: string, 2: string, 3: string}, phone: string, accent_color: string,
+ *     address: array{0: string, 1: string, 2: string, 3: string}, location: array{0: float, 1: float}, phone: string, accent_color: string,
  *     owner: array{0: string, 1: string, 2: string}, display_name: string,
  *     collaborator: array{user: array{0: string, 1: string, 2: string}, display_name: string, hours: Ranges, services: list<string>},
  *     booking_settings: array<string, bool|int>, opening_hours: Ranges, services: list<ServiceRow>,
@@ -162,6 +163,7 @@ class DemoSeeder extends Seeder
         }
 
         $shop ??= $this->createShop($spec);
+        $this->ensureLocation($shop, $spec);
 
         app(CurrentShop::class)->runAs($shop, function () use ($shop, $spec, $customers): void {
             $this->ensureCollaborator($shop, $spec);
@@ -171,6 +173,24 @@ class DemoSeeder extends Seeder
         });
 
         return $shop;
+    }
+
+    /**
+     * Demo shops created before maps existed get their pin too (re-runnable seeder).
+     *
+     * @param  ShopSpec  $spec
+     */
+    private function ensureLocation(Shop $shop, array $spec): void
+    {
+        if ($shop->getAttribute('latitude') !== null) {
+            return;
+        }
+
+        $shop->forceFill([
+            'latitude' => $spec['location'][0],
+            'longitude' => $spec['location'][1],
+            'location_source' => LocationSource::Geocoded,
+        ])->saveQuietly();
     }
 
     private function isDemoShop(Shop $shop): bool
@@ -200,13 +220,16 @@ class DemoSeeder extends Seeder
                 'city' => $spec['address'][2],
                 'province' => $spec['address'][3],
                 'country' => 'IT',
+                // Real coordinates, so the seeder never calls the geocoder (no network needed).
+                'latitude' => $spec['location'][0],
+                'longitude' => $spec['location'][1],
                 'phone' => $spec['phone'],
                 'email' => $ownerUser->email,
                 'timezone' => 'Europe/Rome',
                 'accent_color' => $spec['accent_color'],
                 'booking_settings' => BookingSettings::defaults(),
             ]);
-            $shop->forceFill(['status' => ShopStatus::Draft, 'is_published' => false])->save();
+            $shop->forceFill(['status' => ShopStatus::Draft, 'is_published' => false, 'location_source' => LocationSource::Geocoded])->save();
 
             return app(CurrentShop::class)->runAs($shop, function () use ($shop, $spec, $ownerUser): Shop {
                 app(UpdateBookingSettings::class)->handle($shop, $spec['booking_settings']);
@@ -618,6 +641,7 @@ class DemoSeeder extends Seeder
                 'category' => 'barbiere',
                 'description' => 'Barberia di quartiere sul Naviglio Grande: tagli classici e moderni, rasatura con panno caldo e cura della barba.',
                 'address' => ['Alzaia Naviglio Grande 64', '20144', 'Milano', 'MI'],
+                'location' => [45.4517, 9.1691],
                 'phone' => '+390289000101',
                 'accent_color' => '#1E3A5F',
                 'owner' => ['Marco', 'Ferrante', 'marco.ferrante'],
@@ -656,6 +680,7 @@ class DemoSeeder extends Seeder
                 'category' => 'centro-estetico',
                 'description' => 'Trattamenti viso e corpo, manicure e pedicure nel centro di Bologna. Le richieste di prenotazione vengono confermate dal centro.',
                 'address' => ['Via del Pratello 27', '40122', 'Bologna', 'BO'],
+                'location' => [44.4942, 11.3349],
                 'phone' => '+390510000202',
                 'accent_color' => '#7A3E6D',
                 'owner' => ['Chiara', 'Martelli', 'chiara.martelli'],

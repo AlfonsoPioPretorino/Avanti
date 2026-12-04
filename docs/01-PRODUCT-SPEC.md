@@ -51,7 +51,7 @@ held through **shop memberships**; Super Admin is a platform-level flag.
   *(The data model keeps a `plan` hook so it can be added without migrations of core tables — see 03.)*
 - SMS / WhatsApp / push notifications; PWA install.
 - Google / Apple login.
-- Maps, geolocation and "near me" (MVP search = text + city + category).
+- Maps, geolocation and "near me" (MVP search = text + city + category). *(Built post-MVP on 2026-12-04, Later #1: see §4.2/§4.3.)*
 - Inventory, point of sale, sales reports.
 - Waiting list.
 - Multiple locations per shop, custom domains/subdomains.
@@ -72,6 +72,8 @@ held through **shop memberships**; Super Admin is a platform-level flag.
 ### 4.2 Shop discovery (customer)
 - **Search page** `/cerca`: free-text (shop name, service name), city, category filter. Results show logo, name,
   category, city, short description, "prossimo slot libero" (next free slot, best effort).
+  *Post-MVP:* "Vicino a me" (browser position, opt-in, never stored) or a typed city + radius (`?raggio=5|10|25|50` km):
+  only located shops within the radius, nearest first, with "a 2,3 km".
 - **Category pages** `/categorie/{slug}` and **city pages** `/{city}` are nice-to-have (SEO) – Phase 4.
 - Only shops with `status = active` and `is_published = true` appear.
 
@@ -79,6 +81,7 @@ held through **shop memberships**; Super Admin is a platform-level flag.
 - Cover image, logo, name, category, description, address (text), phone, email, social links (Instagram,
   Facebook, TikTok, WhatsApp link, website), opening hours, photo gallery (max 10 in MVP), services grouped by
   service category with duration and price, staff list (photo, name, role).
+  *Post-MVP:* map "Dove siamo" (OpenStreetMap + Leaflet) with directions, when the shop has a pin.
 - Accent colour from shop branding applied to buttons/headers of this page only (with contrast check; fall back
   to Avanti terracotta `#C2372E` if contrast is insufficient).
 - "Prenota" CTA → booking flow. Favourite toggle (heart).

@@ -7,6 +7,9 @@ namespace App\Domain\Discovery;
 use App\Domain\Booking\ShopCalendar;
 use App\Domain\Branding\AccentColor;
 use App\Domain\Branding\SocialLinks;
+use App\Domain\Geo\Coordinates;
+use App\Domain\Geo\MapTiles;
+use App\Domain\Geo\ShopLocation;
 use App\Domain\Hours\TimeRange;
 use App\Domain\Hours\WeeklySchedule;
 use App\Domain\Media\ImageProcessor;
@@ -127,6 +130,45 @@ final readonly class PublicShopProfile
         return $address === '' ? null : $address;
     }
 
+    /** The map pin; null when the shop has not been located yet. */
+    public function coordinates(): ?Coordinates
+    {
+        return ShopLocation::coordinates($this->shop);
+    }
+
+    /**
+     * Settings for the `shopMap` Alpine component; null without a pin.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function mapConfig(): ?array
+    {
+        $point = $this->coordinates();
+
+        return $point === null ? null : [
+            'tiles' => MapTiles::config(),
+            'lat' => $point->latitude,
+            'lng' => $point->longitude,
+            'color' => $this->accent,
+            'label' => __('maps.shop.pin', ['shop' => $this->shop->name]),
+        ];
+    }
+
+    /** Directions from the visitor's position (Google Maps: the app most people in Italy have on their phone). */
+    public function directionsUrl(): ?string
+    {
+        $point = $this->coordinates();
+
+        return $point === null ? null : 'https://www.google.com/maps/dir/?api=1&destination='.$point->latitude.','.$point->longitude;
+    }
+
+    public function openStreetMapUrl(): ?string
+    {
+        $point = $this->coordinates();
+
+        return $point === null ? null : "https://www.openstreetmap.org/?mlat={$point->latitude}&mlon={$point->longitude}#map=17/{$point->latitude}/{$point->longitude}";
+    }
+
     public function hasServices(): bool
     {
         return $this->serviceGroups !== [];
@@ -154,6 +196,11 @@ final readonly class PublicShopProfile
                 'addressRegion' => $shop->getAttribute('province'),
                 'addressCountry' => $shop->getAttribute('country'),
             ]) : null,
+            'geo' => ($point = $this->coordinates()) === null ? null : [
+                '@type' => 'GeoCoordinates',
+                'latitude' => $point->latitude,
+                'longitude' => $point->longitude,
+            ],
             'sameAs' => array_values($this->socialLinks) ?: null,
         ]);
 

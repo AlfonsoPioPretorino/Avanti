@@ -173,4 +173,83 @@ document.addEventListener('alpine:init', () => {
             this.pending = null;
         },
     }));
+
+    /*
+     * Maps (Leaflet chunk in map.js, loaded only when a map is shown). `shopMap` waits until the map
+     * scrolls into view (x-intersect), so OSM tiles are requested only when actually seen.
+     */
+    window.Alpine.data('shopMap', (config) => ({
+        map: null,
+
+        async show() {
+            if (this.map) return;
+            const { createShopMap } = await import('./map.js');
+            this.map = createShopMap(this.$refs.map, config);
+        },
+
+        destroy() {
+            this.map?.remove();
+        },
+    }));
+
+    // Shop settings: click/drag the pin, then "Salva posizione" ($wire.saveLocation).
+    window.Alpine.data('locationPicker', (config) => ({
+        map: null,
+        lat: config.lat,
+        lng: config.lng,
+        dirty: false,
+
+        async init() {
+            const { createLocationPicker } = await import('./map.js');
+            this.map = createLocationPicker(this.$refs.map, config, (lat, lng) => {
+                this.lat = lat;
+                this.lng = lng;
+                this.dirty = true;
+            });
+        },
+
+        async save() {
+            if (! this.dirty) return;
+            await this.$wire.saveLocation(this.lat, this.lng);
+            this.dirty = false;
+        },
+
+        destroy() {
+            this.map?.remove();
+        },
+    }));
+
+    /*
+     * Search "Vicino a me": asks the browser for the position only on click, rounds it to ~100 m and
+     * hands it to the Search component ($wire.locate). Nothing is stored: the position lives in the
+     * component state of this page only.
+     */
+    window.Alpine.data('nearMe', (labels) => ({
+        busy: false,
+        error: '',
+
+        locate() {
+            this.error = '';
+            if (! ('geolocation' in navigator)) {
+                this.error = labels.unsupported;
+                return;
+            }
+            this.busy = true;
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const round = (n) => Math.round(n * 1000) / 1000;
+                    try {
+                        await this.$wire.locate(round(position.coords.latitude), round(position.coords.longitude));
+                    } finally {
+                        this.busy = false;
+                    }
+                },
+                (failure) => {
+                    this.busy = false;
+                    this.error = failure.code === 1 ? labels.denied : labels.unavailable;
+                },
+                { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+            );
+        },
+    }));
 });

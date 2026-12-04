@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Discovery;
 
+use App\Domain\Geo\Distance;
 use App\Models\Service;
 use App\Models\Shop;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * - text: shop name, description or the name of an active service (substring);
  * - city: substring of `shops.city`;
- * - category: platform category slug.
+ * - category: platform category slug;
+ * - area (optional): only shops within the radius of the origin, nearest first, with the distance in
+ *   km as `distance_km` (Haversine in SQL behind a bounding box on the indexed lat/lng). Shops without
+ *   coordinates are left out. The city-name filter is not applied around a city (neighbouring towns count).
  *
  * Matching is case- and accent-insensitive thanks to the utf8mb4_unicode_ci collation ("forli" finds "Forlì").
  */
@@ -26,14 +30,16 @@ final class ShopSearch
     /**
      * @return Builder<Shop>
      */
-    public function query(?string $text, ?string $city, ?string $categorySlug): Builder
+    public function query(?string $text, ?string $city, ?string $categorySlug, ?SearchArea $area = null): Builder
     {
         $text = self::clean($text);
-        $city = self::clean($city);
+        $city = $area === null ? self::clean($city) : null;
         $categorySlug = self::clean($categorySlug);
 
         return Shop::query()
+            ->select('shops.*')
             ->publiclyVisible()
+            ->when($area !== null, fn (Builder $query) => Distance::within($query, $area->origin, $area->radiusKm, 'shops.latitude', 'shops.longitude'))
             ->with(['category:id,name,slug,is_health'])
             ->when($text !== null, function (Builder $query) use ($text): void {
                 $like = self::like((string) $text);

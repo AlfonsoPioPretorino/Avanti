@@ -58,7 +58,8 @@ Seed: Barbiere, Parrucchiere, Centro estetico, Unghie, Medico, Dentista, Fisiote
 | status | enum `draft`,`active`,`suspended` | |
 | is_published | bool | visible in search |
 | address_line, postal_code, city, province (2 chars), country (`IT`) | string | |
-| latitude, longitude | decimal(10,7) null | future maps |
+| latitude, longitude | decimal(10,7) null | map pin (WGS 84); index (`latitude`, `longitude`) for the "near me" bounding box. Cleared and re-geocoded (queued) when the address changes |
+| location_source | enum `geocoded`,`manual` null | where the pin comes from (`LocationSource`); a `manual` pin is never overwritten by the geocoder. Not fillable |
 | phone, email, website | string null | |
 | social_links | json null | `{instagram, facebook, tiktok, whatsapp}` |
 | logo_path, cover_path | string null | |

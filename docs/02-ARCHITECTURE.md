@@ -112,6 +112,26 @@ Conventions: business logic lives in `Actions` and `Domain`, not in Livewire com
 - `shops.plan_code` (default `free`) + a `Features` service with `Features::for($shop)->enabled('sms')`
   returning hard-coded MVP values → later backed by plans/subscriptions.
 - Notifications via channels → add SMS/WhatsApp/WebPush later.
-- `shops.latitude/longitude` nullable → maps & "near me" later.
+- ~~`shops.latitude/longitude` nullable → maps & "near me" later.~~ Built: see §9.
 - Translation files → English later.
 - PWA manifest/service worker later (icons already in `branding/avanti-logo/png`).
+
+## 9. Maps & geocoding
+- **Geocoder** behind `App\Domain\Geo\Geocoder` (bound in `AppServiceProvider` from `config/geo.php`):
+  `NominatimGeocoder` (OSM Nominatim, Laravel Http client) or `NullGeocoder` (`GEOCODER=null`, used by tests).
+  Nominatim policy: ≤ 1 request/s app-wide (`RequestThrottle`, RateLimiter on the cache store, waits ≤ 1.5 s),
+  User-Agent `Avanti/1.0` + optional `NOMINATIM_CONTACT` (site URL or role mailbox, never a personal address),
+  results limited to Italy, no bulk geocoding.
+- **Shop pin**: `Domain\Geo\ShopLocation` hooks the Shop model's `saving`/`saved` events, so every path (settings,
+  onboarding, admin, seeders) is covered: an address change without explicit coordinates clears the pin and queues
+  `App\Jobs\GeocodeShop` (database queue, after commit). The job skips stale addresses (fingerprint) and manual pins,
+  retries temporary failures (60 s, 10 min) and never throws, so saving never breaks. Owners can place/drag the pin
+  in Impostazioni → Profilo (`UpdateShopLocation`), or recompute it from the address.
+- **Near search**: Haversine in SQL (`Domain\Geo\Distance::within`) behind a bounding-box prefilter on the indexed
+  lat/lng; sorted by distance, labelled "a 2,3 km". Origin = browser position (opt-in, rounded to 3 decimals, kept only
+  in the Livewire component state, never in URL/session/DB/logs) or a typed city geocoded once and cached 30 days
+  (`CityLocator`; on failure the search falls back to the city-name filter).
+- **Maps in the browser**: Leaflet (npm, bundled by Vite into a lazy `map.js` chunk, ~44 kB gzip), OSM standard tiles
+  with attribution; tile URL/attribution configurable (`MAP_TILES_URL`, `MAP_TILES_ATTRIBUTION`). On the public page
+  the map loads only when scrolled into view. For real traffic, OSM's tile policy asks for a dedicated tile provider:
+  switch `MAP_TILES_URL` before launch.
