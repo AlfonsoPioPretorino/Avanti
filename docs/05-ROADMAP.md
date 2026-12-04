@@ -66,7 +66,8 @@
    or customer. **Paid feature** in the future plans, but **on by default** until plans exist: build it behind a
    per-shop feature switch so plan gating (item 7) only has to flip it.
 3. Customer analytics for the shop: most frequent and most valuable customers, visit frequency, customers not seen for
-   a while, new vs returning, no-show rate, busiest days/hours and services.
+   a while, new vs returning, no-show rate, busiest days/hours and services. **Done** (2026-12-04): owner-only page
+   "Statistiche" `/gestione/{shop}/statistiche`, see `01-PRODUCT-SPEC.md` §4.7 and the Decisions log.
 4. Deployment to IONOS VPS (Nginx, PHP-FPM, MySQL, supervisor, cron, HTTPS, backups) + domain + real email provider
    (e.g. Brevo). Unblocks the pilot (Phase 5).
 5. PWA (manifest, service worker) + web push notifications.
