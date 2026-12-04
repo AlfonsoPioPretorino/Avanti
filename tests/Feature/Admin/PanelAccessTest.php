@@ -8,6 +8,7 @@ dataset('admin pages', [
     'dashboard' => '/admin',
     'categories' => '/admin/categories',
     'audit log' => '/admin/audit-logs',
+    'users' => '/admin/users',
 ]);
 
 it('redirects guests to the admin login', function (string $url) {
