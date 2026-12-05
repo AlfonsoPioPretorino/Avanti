@@ -10,6 +10,10 @@ use App\Domain\Geo\Geocoder;
 use App\Domain\Geo\NominatimGeocoder;
 use App\Domain\Geo\NullGeocoder;
 use App\Domain\Geo\RequestThrottle;
+use App\Models\User;
+use App\Support\EmailVerification;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Component;
 use Livewire\Livewire;
@@ -42,6 +46,13 @@ class AppServiceProvider extends ServiceProvider
         Livewire::listen('call', function (mixed $component, mixed $method): void {
             if ($component instanceof Component && is_string($method) && ServerTrail::enabled()) {
                 $this->app->make(ServerTrail::class)->recordCall($component->getName(), $method);
+            }
+        });
+
+        // AVANTI_SKIP_EMAIL_VERIFICATION: an account still waiting for the link is verified when it logs in.
+        Event::listen(Login::class, function (Login $event): void {
+            if ($event->user instanceof User) {
+                EmailVerification::skipFor($event->user);
             }
         });
     }
