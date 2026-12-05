@@ -56,8 +56,8 @@ held through **shop memberships**; Super Admin is a platform-level flag.
 - Waiting list.
 - Multiple locations per shop, custom domains/subdomains.
 - Languages other than Italian.
-- Deployment / production hosting setup (target: small IONOS VPS, planned later).
-- Real email provider (placeholder driver only).
+- Deployment / production hosting setup (target: small IONOS VPS). *(Done after the MVP: already live on the VPS, date to confirm.)*
+- Real email provider (placeholder driver only). *(Still missing in production.)*
 - Map view of search results and shop ratings. *(Built post-MVP as Phase 6 and Phase 7: `08-MAP-SEARCH.md`,
   `09-RATINGS.md`.)*
 

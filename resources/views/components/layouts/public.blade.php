@@ -109,6 +109,11 @@
         </div>
     </footer>
 
+    @if (config('avanti.feedback.enabled'))
+        {{-- Pilot feedback button + form (docs/10-PILOT-FEEDBACK.md). --}}
+        <livewire:feedback.report-widget />
+    @endif
+
     <x-ui.toast />
 
     @livewireScripts

@@ -7,6 +7,7 @@ namespace App\Actions\Account;
 use App\Models\Appointment;
 use App\Models\Consent;
 use App\Models\Customer;
+use App\Models\FeedbackReport;
 use App\Models\RatingReport;
 use App\Models\Shop;
 use App\Models\ShopMember;
@@ -26,8 +27,8 @@ use Carbon\CarbonInterface;
  */
 final class ExportUserData
 {
-    /** 2: ratings and rating reports added (Phase 7). */
-    public const int FORMAT_VERSION = 2;
+    /** 2: ratings and rating reports added (Phase 7). 3: pilot feedback reports added (Phase 8). */
+    public const int FORMAT_VERSION = 3;
 
     /**
      * @return array<string, mixed>
@@ -44,6 +45,7 @@ final class ExportUserData
             'memberships' => $this->memberships($user),
             'ratings' => $this->ratings($user),
             'rating_reports' => $this->ratingReports($user),
+            'feedback_reports' => $this->feedbackReports($user),
         ];
     }
 
@@ -209,6 +211,29 @@ final class ExportUserData
                 'reason' => $report->reason->value,
                 'note' => $report->note,
                 'resolved' => $report->resolved_at !== null,
+                'created_at' => $this->utc($report->created_at),
+            ])->values()->all();
+    }
+
+    /**
+     * Pilot feedback reports sent while logged in (docs/10-PILOT-FEEDBACK.md §8). Not the trails (technical
+     * context), nor the Avanti team's triage status and private notes.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function feedbackReports(User $user): array
+    {
+        return FeedbackReport::query()
+            ->where('user_id', $user->id)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (FeedbackReport $report): array => [
+                'id' => $report->ulid,
+                'type' => $report->type->value,
+                'type_label' => $report->type->label(),
+                'description' => $report->description,
+                'page_url' => $report->page_url,
                 'created_at' => $this->utc($report->created_at),
             ])->values()->all();
     }

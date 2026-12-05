@@ -84,6 +84,16 @@
 - [x] GDPR: export includes ratings; `DeleteAccount` deletes ratings/replies/reports and recalculates; privacy text note.
 - [x] Demo seeder: ratings for demo shops (one with a reply, one reported).
 
+## Phase 8 – Pilot feedback (`10-PILOT-FEEDBACK.md`)
+> Approved 2026-12-05. Needed before the pilot (Phase 5 checklist). Behind `AVANTI_FEEDBACK_ENABLED`.
+> **Done 2026-12-05** (branch `feature/8-pilot-feedback`, see the Decisions log and `10-PILOT-FEEDBACK.md` §12).
+- [x] Docs: `10-PILOT-FEEDBACK.md`, data model, Decisions log, pilot checklist updated (app already deployed).
+- [x] Config + migration `feedback_reports`, model, factory, enums (`FeedbackType`, `FeedbackStatus`, `FeedbackReporterRole`).
+- [x] Request ID on every request (header + log context) + server trail middleware (session ring buffer, Livewire calls, redaction) + tests.
+- [x] Floating button + form (Livewire, both layouts), browser trail (`feedback.js`), `SubmitFeedbackReport` (rate limit, private screenshot, context) + tests.
+- [x] Filament "Segnalazioni" (badge, timeline, status + notes, delete, audited) + admin-only screenshot route + tests.
+- [x] GDPR: privacy paragraph, export, account deletion unlinks/wipes, prune after 180 days + tests.
+
 ## Later (post-MVP, in rough priority)
 1. [x] Maps (OpenStreetMap + Leaflet), geocoding of shop addresses, map on the shop page, "near me" search.
    *(Done 2026-12-04: Nominatim geocoding queued on address change, adjustable pin in settings, map on `/s/{slug}`,
@@ -97,7 +107,8 @@
    a while, new vs returning, no-show rate, busiest days/hours and services. **Done** (2026-12-04): owner-only page
    "Statistiche" `/gestione/{shop}/statistiche`, see `01-PRODUCT-SPEC.md` §4.7 and the Decisions log.
 4. Deployment to IONOS VPS (Nginx, PHP-FPM, MySQL, supervisor, cron, HTTPS, backups) + domain + real email provider
-   (e.g. Brevo). Unblocks the pilot (Phase 5). **Moved after Phases 6 and 7** (Fonzi, 2026-12-05). Includes the
+   (e.g. Brevo). **The app is already live on the VPS** (Fonzi, 2026-12-05; date to confirm); the **real email provider
+   is still missing** (one of the last tasks) and blocks the pilot (Phase 5). Includes the
    self-hosted map tiles: Protomaps Italy extract served by Nginx, `MAP_TILES_DRIVER=pmtiles` (`08-MAP-SEARCH.md` §7;
    free only, no paid tile provider).
 5. PWA (manifest, service worker) + web push notifications.

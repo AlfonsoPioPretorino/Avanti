@@ -54,4 +54,22 @@ return [
         'spam' => 'Spam o pubblicità',
         'other' => 'Altro',
     ],
+    'feedback_type' => [
+        'bug' => 'Qualcosa non funziona',
+        'confusing' => 'Non capisco come fare',
+        'idea' => 'Suggerimento',
+    ],
+    'feedback_status' => [
+        'new' => 'Nuova',
+        'seen' => 'Vista',
+        'fixed' => 'Risolta',
+        'not_a_bug' => 'Non è un bug',
+    ],
+    'feedback_reporter_role' => [
+        'guest' => 'Ospite',
+        'user' => 'Utente registrato',
+        'owner' => 'Titolare',
+        'staff' => 'Collaboratore',
+        'admin' => 'Super Admin',
+    ],
 ];

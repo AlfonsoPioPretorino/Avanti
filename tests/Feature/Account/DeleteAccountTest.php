@@ -132,7 +132,7 @@ it('anonymises the account and the shop records, keeping the shops\' history', f
     $audit = AuditLog::query()->where('action', 'account.deleted')->sole();
     expect($audit->actor_user_id)->toBe($user->id)
         ->and($audit->subject_id)->toBe($user->id)
-        ->and($audit->changes)->toEqual(['customer_profiles' => 2, 'memberships' => 0, 'cancelled_appointments' => 2, 'ratings' => 0])
+        ->and($audit->changes)->toEqual(['customer_profiles' => 2, 'memberships' => 0, 'cancelled_appointments' => 2, 'ratings' => 0, 'feedback_reports' => 0])
         ->and(json_encode($audit->changes))->not->toContain('giulia');
 });
 

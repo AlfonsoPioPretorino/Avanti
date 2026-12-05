@@ -14,6 +14,7 @@ use App\Events\AppointmentCancelled;
 use App\Models\Appointment;
 use App\Models\AppointmentStatusChange;
 use App\Models\Customer;
+use App\Models\FeedbackReport;
 use App\Models\Shop;
 use App\Models\ShopMember;
 use App\Models\User;
@@ -38,6 +39,8 @@ use Illuminate\Validation\ValidationException;
  * - Favourites, password reset tokens and database sessions deleted. Consents are kept as legal proof.
  * - Ratings (with the shops' replies) and rating reports deleted, the shops' aggregates recalculated
  *   (docs/09-RATINGS.md §7; DeleteRating::forUser, shop rows locked last, in id order).
+ * - Pilot feedback reports: kept for triage but unlinked (`user_id`) with the reporter's name and email wiped
+ *   (docs/10-PILOT-FEEDBACK.md §8; the user row is only soft-deleted, so the FK's null-on-delete never fires).
  * - Profile picture: column cleared, file deleted once the (outermost) transaction commits.
  *
  * Lock order customer → member → appointment, as in App\Actions\Booking\BookingGuard.
@@ -102,6 +105,9 @@ final class DeleteAccount
 
             DB::table('favourites')->where('user_id', $locked->id)->delete();
             $ratings = $this->ratings->forUser($locked);
+            $feedbackReports = FeedbackReport::query()
+                ->where('user_id', $locked->id)
+                ->update(['user_id' => null, 'reporter_name' => null, 'reporter_email' => null]);
             DB::table('password_reset_tokens')->where('email', $locked->email)->delete();
             DB::table('sessions')->where('user_id', $locked->id)->delete();
 
@@ -133,6 +139,7 @@ final class DeleteAccount
                 'memberships' => $memberships->count(),
                 'cancelled_appointments' => $cancelled->count(),
                 'ratings' => $ratings,
+                'feedback_reports' => $feedbackReports,
             ]);
 
             return $cancelled;

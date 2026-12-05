@@ -1,3 +1,6 @@
+// Pilot feedback: browser trail recorder + widget (docs/10-PILOT-FEEDBACK.md), idle unless the widget is on the page.
+import './feedback';
+
 /*
  * Alpine components (Alpine is bundled with Livewire and started after this module has run).
  */

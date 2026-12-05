@@ -3,12 +3,14 @@
 > Goal (01-PRODUCT-SPEC §6): one real shop uses Avanti for 2 weeks, its customers book online, and we learn what
 > breaks or confuses. Owner of this checklist: Fonzi. Tick items as they happen; note dates and findings inline.
 
-## 0. Blocking prerequisite — decide first
-The MVP runs only locally. A real pilot needs the app reachable by the shop and its customers, with real email.
-That is roadmap **"Later #4"** (deployment, domain, email provider), explicitly out of MVP scope. Since 2026-12-05
-deployment comes **after Phase 6 (map search) and Phase 7 (ratings)**, so the pilot waits for those too.
+## 0. Prerequisites
+The app is **already live on the VPS** (go-live date to confirm). Still missing: a **real email provider**, which
+Fonzi will add among the last tasks. Without it, customers get no verification, confirmation or reminder emails in
+production, so it **blocks the pilot**. Before starting, also build Phase 8 (pilot feedback, `10-PILOT-FEEDBACK.md`)
+and set `AVANTI_FEEDBACK_ENABLED=true` on the server.
 
-- [ ] Decision: bring deployment forward for the pilot (yes / no, date) — log it in `context.md`.
+- [x] App deployed on the VPS (date to confirm).
+- [ ] Pilot feedback button (Phase 8) deployed and `AVANTI_FEEDBACK_ENABLED=true`.
 - [ ] Domain chosen and DNS pointing to the server (01-PRODUCT-SPEC §7 open question).
 - [ ] Server per 02-ARCHITECTURE (1 vCPU / 1 GB VPS): Nginx, PHP-FPM 8.4, MySQL 8, HTTPS.
 - [ ] Cron `* * * * * php artisan schedule:run` and a supervised `php artisan queue:work` (reminders, emails).
@@ -48,9 +50,11 @@ deployment comes **after Phase 6 (map search) and Phase 7 (ratings)**, so the pi
 
 ## 4. During the 2 weeks
 - [ ] Day 1: check every booking, email and the queue/failed jobs (`php artisan queue:failed`).
-- [ ] Daily (5 min): Filament KPIs, failed jobs, `storage/logs`, audit log for anything odd.
+- [ ] Daily (5 min): Filament "Segnalazioni" (pilot feedback, badge = new reports), KPIs, failed jobs, `storage/logs`
+      (search a report's request ID), audit log for anything odd.
 - [ ] Weekly call with the owner: what was confusing, what they still do on paper/phone, missing features.
-- [ ] Log every issue with date, who, steps, severity (blocker / annoying / idea).
+- [ ] Every issue lives in Filament "Segnalazioni" (reports from the button, with the user's last actions); add the ones
+      heard by phone/at the weekly call by hand in your notes, with date, who, steps, severity (blocker / annoying / idea).
 - [ ] Watch the DST change only if the pilot spans the last Sunday of March or October.
 
 ## 5. Success criteria and exit

@@ -226,6 +226,17 @@ Full rules in `09-RATINGS.md`.
 - **`appointments`**: `rating_invited_at` datetime null — when the rating invitation was sent.
 - Phase 6 (map search) needs **no** schema change: it uses the existing (`latitude`,`longitude`) index.
 
+## Pilot feedback (Phase 8)
+- **`feedback_reports`** (platform, no `BelongsToShop`; Super Admin only — `10-PILOT-FEEDBACK.md` §9): `id`, `ulid`
+  unique, `type` string (`FeedbackType`: bug, confusing, idea), `status` string (`FeedbackStatus`: new, seen, fixed,
+  not_a_bug; default `new`), `description` text, `reporter_name` string(100) null, `reporter_email` string(255) null,
+  `user_id` FK null (null on delete), `reporter_role` string(10) (`FeedbackReporterRole`: guest, user, owner, staff,
+  admin), `shop_id` FK null (null on delete), `page_url` string(2048) null, `user_agent` string(512) null, `viewport`
+  string(20) null, `language` string(20) null, `app_version` string(40) null, `include_trail` bool default true,
+  `server_trail` json null, `browser_trail` json null, `screenshot_path` string null (private `local` disk),
+  `admin_notes` text null, `status_changed_at` null, timestamps. Indexes (`status`,`created_at`), (`created_at`),
+  (`user_id`). Pruned 180 days after `created_at`.
+
 ## Future tables (not in MVP)
 `plans`, `subscriptions`, `features`, `payments`,
 `waiting_list_entries`, `push_subscriptions`, `shop_locations`.

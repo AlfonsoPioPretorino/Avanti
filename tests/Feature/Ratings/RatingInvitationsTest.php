@@ -134,7 +134,7 @@ describe('GDPR', function () {
 
         $data = app(ExportUserData::class)->handle($this->user);
 
-        expect($data['format_version'])->toBe(2)
+        expect($data['format_version'])->toBe(3)
             ->and($data['ratings'][0])->toMatchArray(['shop' => $this->shop->name, 'stars' => 4, 'text' => 'Bene', 'reply' => 'Grazie!', 'status' => 'published'])
             ->and($data['rating_reports'][0])->toMatchArray(['reason' => 'spam', 'note' => 'pubblicità', 'resolved' => false]);
     });
