@@ -8,10 +8,12 @@ use App\Domain\Inventory\LowStock;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Product;
+use App\Models\RatingReport;
 use App\Models\Sale;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
+use App\Models\ShopRating;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\WorkingHour;
@@ -55,9 +57,11 @@ it('seeds 2 customers without a shop and the demo shops with an owner and a coll
 
     $users = User::query()->where('email', 'like', '%@'.DemoSeeder::EMAIL_DOMAIN)->get();
     $members = $users->filter(fn (User $user): bool => ShopMember::query()->withoutGlobalScopes()->where('user_id', $user->id)->exists());
-    expect($users)->toHaveCount(2 + 2 * $shopCount)
+    $raters = array_map(fn (array $person): string => $person[2].'@'.DemoSeeder::EMAIL_DOMAIN, DemoSeeder::RATERS);
+    expect($users)->toHaveCount(2 + count($raters) + 2 * $shopCount)
         ->and($members)->toHaveCount(2 * $shopCount)
-        ->and($users->diff($members)->pluck('email')->sort()->values()->all())->toBe(['giulia.bianchi@demo.avanti.test', 'luca.verdi@demo.avanti.test']);
+        ->and($users->diff($members)->pluck('email')->sort()->values()->all())
+        ->toBe(collect(['giulia.bianchi@demo.avanti.test', 'luca.verdi@demo.avanti.test', ...$raters])->sort()->values()->all());
 
     $shops = Shop::query()->withoutGlobalScopes()->get();
     expect($shops)->toHaveCount($shopCount)
@@ -141,6 +145,23 @@ it('seeds 2 customers without a shop and the demo shops with an owner and a coll
     $assertInventory();
     $sales = Sale::query()->withoutGlobalScopes()->count();
 
+    // Ratings (docs/09-RATINGS.md): aggregates match, health shops stars only, one reply, one report.
+    $assertRatings = function () use ($shops): void {
+        foreach ($shops as $shop) {
+            $expected = DemoSeeder::RATINGS[$shop->slug] ?? [];
+            $shop->refresh();
+
+            expect($shop->rating_count)->toBe(count($expected), $shop->slug);
+        }
+
+        $clinic = $shops->firstWhere('slug', 'fisioterapia-del-gargano');
+        expect(ShopRating::query()->withoutGlobalScopes()->where('shop_id', $clinic->id)->whereNotNull('body')->exists())->toBeFalse()
+            ->and(ShopRating::query()->withoutGlobalScopes()->whereNotNull('reply_body')->count())->toBe(3)
+            ->and(RatingReport::query()->count())->toBe(1)
+            ->and($shops->firstWhere('slug', 'barberia-garganica')->fresh()->rating_avg)->toBe('4.25');
+    };
+    $assertRatings();
+
     // Re-runnable: same users and shops, appointments and inventory history rebuilt.
     $this->seed(DemoSeeder::class);
 
@@ -149,6 +170,7 @@ it('seeds 2 customers without a shop and the demo shops with an owner and a coll
         ->and($garganica->photos()->count())->toBe(2)   // images are not added twice
         ->and(Sale::query()->withoutGlobalScopes()->count())->toBe($sales);
     $assertInventory();
+    $assertRatings();
     Notification::assertNothingSent();
 
     File::deleteDirectory($images);

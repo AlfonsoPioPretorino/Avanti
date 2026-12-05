@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Account;
 
+use App\Actions\Rating\DeleteRating;
 use App\Domain\Audit\AuditLogger;
 use App\Domain\Media\ImageProcessor;
 use App\Domain\Tenancy\ShopScope;
@@ -35,6 +36,8 @@ use Illuminate\Validation\ValidationException;
  *   as "by customer" regardless of the notice period, with a history row and AppointmentCancelled.
  * - Memberships: deactivated and unlinked (staff row survives as "staff without login").
  * - Favourites, password reset tokens and database sessions deleted. Consents are kept as legal proof.
+ * - Ratings (with the shops' replies) and rating reports deleted, the shops' aggregates recalculated
+ *   (docs/09-RATINGS.md §7; DeleteRating::forUser, shop rows locked last, in id order).
  * - Profile picture: column cleared, file deleted once the (outermost) transaction commits.
  *
  * Lock order customer → member → appointment, as in App\Actions\Booking\BookingGuard.
@@ -46,6 +49,7 @@ final class DeleteAccount
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly ImageProcessor $images,
+        private readonly DeleteRating $ratings,
     ) {}
 
     /**
@@ -97,6 +101,7 @@ final class DeleteAccount
             }
 
             DB::table('favourites')->where('user_id', $locked->id)->delete();
+            $ratings = $this->ratings->forUser($locked);
             DB::table('password_reset_tokens')->where('email', $locked->email)->delete();
             DB::table('sessions')->where('user_id', $locked->id)->delete();
 
@@ -112,6 +117,7 @@ final class DeleteAccount
                 'password' => Str::random(64),
                 'remember_token' => null,
                 'notify_reminders' => false,
+                'notify_rating_invitations' => false,
                 'is_super_admin' => false,
             ])->save();
             $locked->delete();
@@ -126,6 +132,7 @@ final class DeleteAccount
                 'customer_profiles' => $profiles->count(),
                 'memberships' => $memberships->count(),
                 'cancelled_appointments' => $cancelled->count(),
+                'ratings' => $ratings,
             ]);
 
             return $cancelled;

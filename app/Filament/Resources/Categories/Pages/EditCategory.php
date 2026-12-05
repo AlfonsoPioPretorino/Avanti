@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Categories\Pages;
 
+use App\Actions\Rating\ClearHealthRatingTexts;
 use App\Domain\Audit\AuditLogger;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Models\Category;
@@ -32,7 +33,14 @@ class EditCategory extends EditRecord
 
     protected function afterSave(): void
     {
-        $diff = AuditLogger::diff($this->getRecord());
+        /** @var Category $category */
+        $category = $this->getRecord();
+        $diff = AuditLogger::diff($category);
+
+        // Now a health category: its shops' ratings keep the stars only (docs/09-RATINGS.md §3).
+        if (isset($diff['is_health']) && $category->is_health) {
+            app(ClearHealthRatingTexts::class)->handle($category->shops()->withTrashed()->pluck('id')->map(fn (mixed $id): int => (int) $id)->all());
+        }
 
         if ($diff !== []) {
             app(AuditLogger::class)->log('category.updated', $this->getRecord(), $diff);

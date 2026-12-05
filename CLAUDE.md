@@ -14,8 +14,8 @@ medical practices, …). Built by Fonzi (solo) with Claude Code.
 | `docs/05-ROADMAP.md` | Phases and task checklist — work in this order |
 | `docs/06-UI-GUIDELINES.md` | Brand tokens, layout, Italian copy rules |
 | `docs/07-PILOT-CHECKLIST.md` | Steps for the first real pilot shop (needs deployment first) |
-| `docs/08-MAP-SEARCH.md` | Phase 6 (planned): map of search results, "Cerca in quest'area", free self-hosted tiles |
-| `docs/09-RATINGS.md` | Phase 7 (planned): verified shop ratings, replies, moderation, GDPR |
+| `docs/08-MAP-SEARCH.md` | Phase 6 (built): map of search results, "Cerca in quest'area", free self-hosted tiles |
+| `docs/09-RATINGS.md` | Phase 7 (built): verified shop ratings, replies, moderation, GDPR |
 
 If a request conflicts with these docs, say so and propose an update to the doc (and the Decisions log) before coding.
 
@@ -41,10 +41,9 @@ php artisan avanti:make-super-admin <email> [--revoke]   # grant/revoke Super Ad
 Local-only component showcase: `/_ui`. Default Livewire page layout: `components.layouts.public`; shop pages use
 `#[Layout('components.layouts.shop')]`. Formatting helpers: `App\Support\{DateFormat, Money, Phone}`.
 Logins (password `password`): `admin@avanti.test` (Super Admin, `/admin`, from `--seed`). After `DemoSeeder`:
-customers without a shop `giulia.bianchi@` / `luca.verdi@demo.avanti.test`; owners `marco.ferrante@` (barber,
-auto-confirm) / `chiara.martelli@demo.avanti.test` (beauty centre, manual approval); collaborators `davide.russo@` /
-`sara.gentile@demo.avanti.test` (staff, own hours, some services); six more shops around San Nicandro Garganico
-(FG) for the map search. Optional images in `database/seeders/demo-images/`. Full table in `README.md`.
+customers without a shop `giulia.bianchi@` / `luca.verdi@demo.avanti.test`; six shops in the province of Foggia
+around San Nicandro Garganico, e.g. owner `antonio.lombardi@` (Barberia Garganica, auto-confirm) / collaborator
+`michele.desantis@demo.avanti.test`, `lucia.sacco@` (Centro Estetico Varano, manual approval); five reviewer accounts (`DemoSeeder::RATERS`, ratings only). Optional images in `database/seeders/demo-images/`. Full table in `README.md`.
 **Never** run `migrate:fresh`/`db:seed` with `--env=testing`: there is no `.env.testing`, so it hits the dev DB `avanti`.
 (Update this section when the real setup differs.)
 

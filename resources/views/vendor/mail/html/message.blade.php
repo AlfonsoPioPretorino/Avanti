@@ -3,9 +3,10 @@
     Props (all optional: framework mails such as password reset use the defaults):
     - accent: "#RRGGBB" stripe above the card (a shop's contrast-safe accent, see AccentColor::effective());
     - reason: why the recipient gets this email;
-    - preferencesUrl: link to the notification preferences (customer reminders).
+    - preferencesUrl: link to the notification preferences (customer reminders, rating e-mails);
+    - preferencesText / preferencesLink: footer sentence and link text for it (default: the reminders wording).
 --}}
-@props(['accent' => null, 'reason' => null, 'preferencesUrl' => null])
+@props(['accent' => null, 'reason' => null, 'preferencesUrl' => null, 'preferencesText' => null, 'preferencesLink' => null])
 <x-mail::layout :accent="$accent">
 {{-- Header --}}
 <x-slot:header>
@@ -34,7 +35,7 @@
 
 @endif
 @if (filled($preferencesUrl))
-{{ __('notifications.footer.preferences') }} [{{ __('notifications.footer.preferences_link') }}]({{ $preferencesUrl }})
+{{ $preferencesText ?? __('notifications.footer.preferences') }} [{{ $preferencesLink ?? __('notifications.footer.preferences_link') }}]({{ $preferencesUrl }})
 
 @endif
 {{ __('notifications.footer.signature', ['year' => date('Y'), 'app' => config('app.name')]) }}

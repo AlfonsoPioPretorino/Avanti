@@ -58,7 +58,7 @@ held through **shop memberships**; Super Admin is a platform-level flag.
 - Languages other than Italian.
 - Deployment / production hosting setup (target: small IONOS VPS, planned later).
 - Real email provider (placeholder driver only).
-- Map view of search results and shop ratings. *(Planned post-MVP as Phase 6 and Phase 7: `08-MAP-SEARCH.md`,
+- Map view of search results and shop ratings. *(Built post-MVP as Phase 6 and Phase 7: `08-MAP-SEARCH.md`,
   `09-RATINGS.md`.)*
 
 ## 4. Functional requirements
@@ -76,8 +76,8 @@ held through **shop memberships**; Super Admin is a platform-level flag.
   category, city, short description, "prossimo slot libero" (next free slot, best effort).
   *Post-MVP:* "Vicino a me" (browser position, opt-in, never stored) or a typed city + radius (`?raggio=5|10|25|50` km):
   only located shops within the radius, nearest first, with "a 2,3 km".
-  *Planned (Phase 6, `08-MAP-SEARCH.md`):* map of the results (desktop list + map, phone "Lista / Mappa"), clustered
-  pins with a card and "Prenota", "Cerca in quest'area". *Planned (Phase 7, `09-RATINGS.md`):* stars on result
+  *Built (Phase 6, `08-MAP-SEARCH.md`):* map of the results (desktop list + map, phone "Lista / Mappa"), clustered
+  pins with a card and "Prenota", "Cerca in quest'area". *Built (Phase 7, `09-RATINGS.md`):* stars on result
   cards and a "Più votati" sort.
 - **Category pages** `/categorie/{slug}` and **city pages** `/{city}` are nice-to-have (SEO) – Phase 4.
 - Only shops with `status = active` and `is_published = true` appear.
@@ -87,7 +87,7 @@ held through **shop memberships**; Super Admin is a platform-level flag.
   Facebook, TikTok, WhatsApp link, website), opening hours, photo gallery (max 10 in MVP), services grouped by
   service category with duration and price, staff list (photo, name, role).
   *Post-MVP:* map "Dove siamo" (OpenStreetMap + Leaflet) with directions, when the shop has a pin.
-  *Planned (Phase 7, `09-RATINGS.md`):* "Valutazioni" section: verified ratings (1–5 stars + optional text, stars
+  *Built (Phase 7, `09-RATINGS.md`):* "Valutazioni" section: verified ratings (1–5 stars + optional text, stars
   only for health categories), average shown from 3 ratings, otherwise "Nuovo su Avanti"; owner replies.
 - Accent colour from shop branding applied to buttons/headers of this page only (with contrast check; fall back
   to Avanti terracotta `#C2372E` if contrast is insufficient).
@@ -194,7 +194,7 @@ Optional Italian business fields: Ragione sociale, Partita IVA, Codice Fiscale, 
 | Cancelled | The other party | `appointment.cancelled` |
 | Reminder 24h before | Customer | `appointment.reminder` |
 | Staff invitation | Invitee | `staff.invitation` |
-| *Planned (Phase 7):* rating invitation (day after a visit) / owner replied | Customer | `rating.invitation`, `rating.replied` |
+| *Built (Phase 7):* rating invitation (day after a visit) / owner replied | Customer | `rating.invitation`, `rating.replied` |
 
 All notifications go through Laravel Notifications (queued) so SMS/WhatsApp/push channels can be added later.
 Customer notification preferences: reminders on/off; marketing (opt-in) not used in MVP.
@@ -205,12 +205,12 @@ Customer notification preferences: reminders on/off; marketing (opt-in) not used
 - Categories: CRUD (name, slug, icon, `is_health` flag that enables health-data warnings).
 - KPIs: shops (active/total), customers, appointments this week/month, no-show rate.
 - Audit log: who, what, when, target, IP.
-- *Planned (Phase 7):* ratings moderation: reported reviews, hide/restore with a reason (audited).
+- *Built (Phase 7):* ratings moderation: reported reviews, hide/restore with a reason (audited).
 
 ### 4.10 GDPR (MVP)
 - Separate, timestamped consents (terms, privacy, marketing) with document version.
 - Customer can export their data (JSON download) and delete their account (anonymise appointments, keep shop
-  records with "Cliente eliminato"). *Planned (Phase 7):* the user's ratings, owner replies and reports are deleted.
+  records with "Cliente eliminato"). *Built (Phase 7):* the user's ratings, owner replies and reports are deleted.
 - Minimal data collection; no clinical data; warnings for `is_health` categories.
 - Cookie banner only if non-essential cookies are added (none in MVP).
 

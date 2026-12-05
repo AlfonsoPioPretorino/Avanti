@@ -13,6 +13,7 @@ use App\Domain\Geo\ShopLocation;
 use App\Domain\Hours\TimeRange;
 use App\Domain\Hours\WeeklySchedule;
 use App\Domain\Media\ImageProcessor;
+use App\Domain\Ratings\RatingSummary;
 use App\Domain\Shop\PublicUrl;
 use App\Models\Closure;
 use App\Models\Service;
@@ -202,9 +203,28 @@ final readonly class PublicShopProfile
                 'longitude' => $point->longitude,
             ],
             'sameAs' => array_values($this->socialLinks) ?: null,
+            'aggregateRating' => $this->aggregateRating(),
         ]);
 
         return (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    }
+
+    /**
+     * Schema.org AggregateRating, only from RatingRules::MIN_FOR_AVERAGE published ratings (docs/09-RATINGS.md §4).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function aggregateRating(): ?array
+    {
+        $summary = RatingSummary::for($this->shop);
+
+        return $summary->showsAverage() ? [
+            '@type' => 'AggregateRating',
+            'ratingValue' => round((float) $summary->average, 1),
+            'ratingCount' => $summary->count,
+            'bestRating' => 5,
+            'worstRating' => 1,
+        ] : null;
     }
 
     /**

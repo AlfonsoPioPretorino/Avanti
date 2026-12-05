@@ -1,6 +1,6 @@
 # Avanti – Shop Ratings (Phase 7)
 
-> Status: **planned**, approved by Fonzi on 2026-12-05 · not built yet.
+> Status: **built** 2026-12-05 (Phase 7), approved by Fonzi the same day. Deviations from the plan: §12.
 > Customers who actually visited a shop rate it with 1–5 stars and an optional short text. Ratings are public on the
 > shop page, in search results and on map cards (`08-MAP-SEARCH.md`).
 
@@ -96,7 +96,7 @@ shown** (and cleared by the same action that changes the category), and authors 
   not anonymised; the shops' aggregates are recalculated.
 - The invitation email is a service message tied to the visit, with an opt-out; no marketing consent needed.
 
-## 8. Data model (planned — see `03-DATA-MODEL.md`)
+## 8. Data model (see `03-DATA-MODEL.md`)
 - **`shop_ratings`** 🏷: `ulid` unique, `shop_id` FK, `user_id` FK, `customer_id` FK null (null on delete),
   `appointment_id` FK null (the last completed visit it refers to, null on delete), `visited_at` datetime UTC,
   `stars` tinyint unsigned (1–5), `body` text null (≤ 1000; always null for health categories),
@@ -113,7 +113,7 @@ shown** (and cleared by the same action that changes the category), and authors 
 - **`appointments`**: `rating_invited_at` datetime null.
 - Enums: `RatingStatus`, `RatingReportReason` (labels in `lang/it/ratings.php`).
 
-## 9. Code layout (planned)
+## 9. Code layout
 - Actions `App\Actions\Rating\{SubmitRating, DeleteRating, ReplyToRating, DeleteRatingReply, ReportRating,
   HideRating, RestoreRating}`; each one that changes what is published recalculates the shop aggregate in the same
   transaction after `lockForUpdate` on the shop row (`Domain\Ratings\ShopRatingAggregate`), so concurrent
@@ -144,3 +144,28 @@ shown** (and cleared by the same action that changes the category), and authors 
 - Whether owners get an email for each new rating (v1: no; a "nuove valutazioni" count on the shop home instead).
 - Whether the author is notified when the Super Admin hides their review (v1: shown in "Le mie valutazioni" only).
 - Demo seeder: a handful of ratings per demo shop (one with a reply, one reported) — to add in Phase 7.
+
+## 12. As built (2026-12-05)
+- Code: actions `App\Actions\Rating\{SubmitRating, DeleteRating, ReplyToRating, DeleteRatingReply, ReportRating,
+  HideRating, RestoreRating, ResolveRatingReports, ClearHealthRatingTexts}`; rules in `App\Domain\Ratings`
+  (`RatingRules` constants, `RatingWindow`, `RatingEligibility`, `RatingScore`, `AuthorName`, `ShopRatingAggregate`,
+  `RatingSummary`); pages `Public\RateShop`, `Public\ShopRatings`, `Account\Ratings`, `Shop\Ratings\RatingIndex`;
+  Filament `RatingResource`; `avanti:rating-invitations` (`SendRatingInvitations`).
+- **Window**: until the end of the 60th local day (shop timezone) after the day of the last completed visit.
+- **Report reason** value `fake` (label "Non riguarda questo negozio o è falsa") instead of `false`.
+- **`appointments.rating_invited_at`** records the invitations actually **sent** (claimed atomically before the mail
+  is queued), not "set either way": marking skipped visits would let every weekly visit restart the 60-day throttle,
+  so a regular customer would never be invited again. Only the previous local day's visits are ever looked at, so a
+  skipped visit is never re-evaluated anyway and reruns stay idempotent.
+- **Opt-out**: the footer link of both rating e-mails is a signed, non-expiring URL; GET only asks, the POST switches
+  `notify_rating_invitations` off (mail scanners that open links change nothing). The toggle is also in the profile.
+- The reply e-mail is sent for the **first** reply only, and does not copy the reply text.
+- The owner page lists **published** ratings only (hidden ones are neither shown nor counted anywhere public).
+- Super Admin can also close the open reports without hiding ("Segnalazioni gestite", audited
+  `rating.reports_dismissed`); the navigation badge counts ratings with open reports.
+- A category switched to health in the admin panel clears the texts/replies of all its shops, like a shop moving to
+  a health category. Rendering never shows texts/replies/names in a health category whatever the columns hold.
+- Demo seeder: 5 reviewer accounts (`DemoSeeder::RATERS`) + Giulia/Luca; most shops show an average, Parrucchiera
+  Stella and Hair Lab Apricena stay "Nuovo su Avanti"; 3 replies, 1 report (Centro Estetico Varano).
+- Open points (§11) unchanged: no e-mail to owners per new rating, no e-mail to the author when hidden.
+

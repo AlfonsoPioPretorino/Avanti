@@ -26,7 +26,7 @@ use Illuminate\Notifications\Notifiable;
  * `is_super_admin`, `blocked_at` and `avatar_path` are deliberately NOT fillable: set them explicitly
  * (forceFill / Filament action / UpdateAvatar), never from request input.
  */
-#[Fillable(['first_name', 'last_name', 'email', 'phone', 'password', 'locale', 'notify_reminders'])]
+#[Fillable(['first_name', 'last_name', 'email', 'phone', 'password', 'locale', 'notify_reminders', 'notify_rating_invitations'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasName, MustVerifyEmail
 {
@@ -45,6 +45,7 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
             'password' => 'hashed',
             'is_super_admin' => 'boolean',
             'notify_reminders' => 'boolean',
+            'notify_rating_invitations' => 'boolean',
             'blocked_at' => 'datetime',
         ];
     }
@@ -104,6 +105,16 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
     public function customerProfiles(): HasMany
     {
         return $this->hasMany(Customer::class)->withoutGlobalScopes();
+    }
+
+    /**
+     * The user's shop ratings (all shops, any status).
+     *
+     * @return HasMany<ShopRating, $this>
+     */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(ShopRating::class)->withoutGlobalScopes();
     }
 
     public function hasFavourite(Shop|int $shop): bool

@@ -9,16 +9,19 @@ use App\Livewire\Shop\Calendar\ManualBooking;
 use App\Livewire\Shop\Calendar\PendingRequestsList;
 use App\Livewire\Shop\Inventory\NewSale;
 use App\Livewire\Shop\Inventory\ShowSale;
+use App\Livewire\Shop\Ratings\RatingIndex;
 use App\Livewire\Shop\Requests\RequestIndex;
 use App\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\RatingReport;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\Shop;
 use App\Models\ShopMember;
+use App\Models\ShopRating;
 use App\Models\TimeOff;
 use App\Models\User;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -254,4 +257,18 @@ describe('inventory Livewire actions', function () {
 
         expect($itemB->fresh()->returned_quantity)->toBe(0);
     });
+});
+
+describe('ratings Livewire actions', function () {
+    it('never replies to or reports another shop rating', function (string $method) {
+        $ratingB = ShopRating::factory()->for($this->shopB)->create(['body' => 'B']);
+
+        Livewire::actingAs($this->ownerA)
+            ->test(RatingIndex::class, ['shop' => $this->shopA])
+            ->call($method, $ratingB->ulid)
+            ->assertNotFound();
+
+        expect($ratingB->fresh()->reply_body)->toBeNull()
+            ->and(RatingReport::query()->count())->toBe(0);
+    })->with(['startReply', 'deleteReply', 'startReport']);
 });

@@ -72,16 +72,17 @@
 
 ## Phase 7 – Shop ratings (`09-RATINGS.md`)
 > Approved 2026-12-05. Comes **before deployment** (Later #4).
-- [ ] Migrations: `shop_ratings`, `rating_reports`, `shops.rating_count/rating_avg`, `users.notify_rating_invitations`, `appointments.rating_invited_at`; models, factories, enums.
-- [ ] `Domain\Ratings` (eligibility window, Bayesian score, author name) + unit tests with a mocked clock (DST edges).
-- [ ] Rating actions (submit/edit/delete, aggregate recalculated under a shop row lock) + policies + concurrency test.
-- [ ] Customer UI: rating form `/s/{slug}/valuta`, "Valuta" on completed appointments, "Le mie valutazioni" `/account/valutazioni`; health categories stars only + "Paziente verificato".
-- [ ] Public display: shop page section (≥ 3 = average + distribution, else "Nuovo su Avanti"), cards in search and map, "Più votati" sort, JSON-LD `aggregateRating`.
-- [ ] Owner page "Valutazioni" `/gestione/{shop}/valutazioni`: replies (not for health), reports + tenant-isolation tests.
-- [ ] Reports from logged-in users; Filament "Valutazioni" resource: hide/restore with reason, audit log.
-- [ ] Invitation email (`avanti:rating-invitations`, daily 10:00, 60-day throttle, preference toggle) + reply email.
-- [ ] GDPR: export includes ratings; `DeleteAccount` deletes ratings/replies/reports and recalculates; privacy text note.
-- [ ] Demo seeder: ratings for demo shops (one with a reply, one reported).
+> **Done 2026-12-05** (branch `feature/7-ratings`, see the Decisions log and the deviations in `09-RATINGS.md` §12).
+- [x] Migrations: `shop_ratings`, `rating_reports`, `shops.rating_count/rating_avg`, `users.notify_rating_invitations`, `appointments.rating_invited_at`; models, factories, enums.
+- [x] `Domain\Ratings` (eligibility window, Bayesian score, author name) + unit tests with a mocked clock (DST edges).
+- [x] Rating actions (submit/edit/delete, aggregate recalculated under a shop row lock) + policies + concurrency test.
+- [x] Customer UI: rating form `/s/{slug}/valuta`, "Valuta" on completed appointments, "Le mie valutazioni" `/account/valutazioni`; health categories stars only + "Paziente verificato".
+- [x] Public display: shop page section (≥ 3 = average + distribution, else "Nuovo su Avanti"), cards in search and map, "Più votati" sort, JSON-LD `aggregateRating`.
+- [x] Owner page "Valutazioni" `/gestione/{shop}/valutazioni`: replies (not for health), reports + tenant-isolation tests.
+- [x] Reports from logged-in users; Filament "Valutazioni" resource: hide/restore with reason, audit log.
+- [x] Invitation email (`avanti:rating-invitations`, daily 10:00, 60-day throttle, preference toggle) + reply email.
+- [x] GDPR: export includes ratings; `DeleteAccount` deletes ratings/replies/reports and recalculates; privacy text note.
+- [x] Demo seeder: ratings for demo shops (one with a reply, one reported).
 
 ## Later (post-MVP, in rough priority)
 1. [x] Maps (OpenStreetMap + Leaflet), geocoding of shop addresses, map on the shop page, "near me" search.

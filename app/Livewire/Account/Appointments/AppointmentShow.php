@@ -7,11 +7,14 @@ namespace App\Livewire\Account\Appointments;
 use App\Domain\CustomerBooking\BookingCatalog;
 use App\Domain\CustomerBooking\CustomerBookingFlow;
 use App\Domain\CustomerBooking\CustomerSlots;
+use App\Domain\Ratings\RatingEligibility;
+use App\Enums\AppointmentStatus;
 use App\Livewire\Booking\Concerns\PicksDayAndSlot;
 use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
+use App\Models\ShopRating;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -205,10 +208,26 @@ class AppointmentShow extends Component
             'canReschedule' => $service !== null,
             'members' => $this->rescheduling && $service !== null ? app(BookingCatalog::class)->eligibleMembers($shop, $service) : collect(),
             'picker' => $this->rescheduling ? $this->pickerData() : null,
+            'rateLabel' => $this->rateLabel($shop),
             'newSlot' => $this->rescheduling && $service !== null && $this->newSlotKey !== null
                 ? app(CustomerSlots::class)->find($shop, $service, $this->pickerMember(), $this->newSlotKey, ignoreAppointmentId: $this->appointment->id)
                 : null,
         ])->layoutData(['title' => __('appointments.show.title')]);
+    }
+
+    /**
+     * "Valuta" / "Modifica valutazione" on a completed visit while the user may rate the shop
+     * (docs/09-RATINGS.md §5); null otherwise.
+     */
+    private function rateLabel(Shop $shop): ?string
+    {
+        if ($this->appointment->status !== AppointmentStatus::Completed || ! RatingEligibility::for($this->user(), $shop)->allowed()) {
+            return null;
+        }
+
+        $rated = ShopRating::query()->withoutGlobalScopes()->where('shop_id', $shop->id)->where('user_id', $this->user()->id)->exists();
+
+        return $rated ? __('ratings.cta.appointment_edit') : __('ratings.cta.appointment');
     }
 
     protected function pickerShop(): Shop

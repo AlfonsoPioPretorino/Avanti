@@ -127,7 +127,7 @@ it('replaces the area with "Vicino a me" and never puts the position in the URL'
     $urlProperties = collect((new ReflectionClass(Search::class))->getProperties())
         ->filter(fn (ReflectionProperty $property): bool => $property->getAttributes(\Livewire\Attributes\Url::class) !== [])
         ->map->getName()->values()->all();
-    expect($urlProperties)->toEqualCanonicalizing(['q', 'citta', 'categoria', 'raggio', 'mapArea']);
+    expect($urlProperties)->toEqualCanonicalizing(['q', 'citta', 'categoria', 'raggio', 'ordine', 'mapArea']);
 });
 
 it('drops the area when a city or radius is chosen, or on clear', function () {

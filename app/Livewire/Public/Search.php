@@ -13,6 +13,7 @@ use App\Domain\Geo\Distance;
 use App\Domain\Geo\MapBounds;
 use App\Domain\Geo\MapTiles;
 use App\Domain\Media\ImageProcessor;
+use App\Domain\Ratings\RatingSummary;
 use App\Models\Category;
 use App\Models\Shop;
 use Illuminate\Contracts\View\View;
@@ -25,7 +26,7 @@ use Livewire\WithPagination;
 
 /**
  * `/cerca` (route `search`) and `/categorie/{slug}` (route `categories.show`, category fixed):
- * public shop search with the state in the query string (`q`, `citta`, `categoria`, `raggio`, `pagina`).
+ * public shop search with the state in the query string (`q`, `citta`, `categoria`, `raggio`, `ordine`, `pagina`).
  *
  * "Near" searches (App\Domain\Discovery\SearchArea):
  * - "Vicino a me": the browser position (opt-in, rounded to ~100 m by the browser and again here) lives
@@ -56,6 +57,10 @@ class Search extends Component
     #[Url(as: 'raggio', except: 0)]
     public int $raggio = 0;
 
+    /** '' = by name (nearest first in a distance search), 'voto' = "Più votati" (ShopSearch::SORTS). */
+    #[Url(as: 'ordine', except: '')]
+    public string $ordine = '';
+
     /** Map area "south,west,north,east" (MapBounds), set by searchArea() only; validated on every render. */
     #[Url(as: 'area', except: '', history: true)]
     public string $mapArea = '';
@@ -81,7 +86,7 @@ class Search extends Component
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['q', 'citta', 'categoria', 'raggio'], true)) {
+        if (in_array($property, ['q', 'citta', 'categoria', 'raggio', 'ordine'], true)) {
             $this->resetPage();
         }
 
@@ -142,7 +147,7 @@ class Search extends Component
     /**
      * Card of a pin: a publicly visible shop only, with the next free slot computed now (cached 60 s).
      *
-     * @return array<string, string|null>|null
+     * @return array<string, mixed>|null
      */
     #[Json]
     public function mapCard(mixed $slug): ?array
@@ -176,6 +181,7 @@ class Search extends Component
             'nextSlot' => $slot !== null
                 ? __('search.next_slot.label').' '.NextFreeSlot::label($slot, $shop->timezone)
                 : __('search.next_slot.none'),
+            'rating' => RatingSummary::for($shop)->toArray(),
             'url' => route('shops.show', $shop),
             'bookUrl' => route('booking.create', $shop),
         ];
@@ -220,7 +226,10 @@ class Search extends Component
         $category = $categories->firstWhere('slug', $categorySlug);
         [$bounds, $area] = $this->place($cityLocator);
 
-        $shops = $search->query($this->q, $this->citta, $categorySlug, $area, $bounds)
+        // A tampered `ordine` falls back to the default order.
+        $this->ordine = in_array($this->ordine, ShopSearch::SORTS, true) ? $this->ordine : '';
+
+        $shops = $search->query($this->q, $this->citta, $categorySlug, $area, $bounds, $this->ordine)
             ->with(ShopSearch::bookableServices())
             ->paginate(self::PER_PAGE, pageName: 'pagina');
 

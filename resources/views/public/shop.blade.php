@@ -48,6 +48,7 @@
                             @endif
                             @if ($shop->city) · {{ $shop->city }}@endif
                         </p>
+                        @include('public.partials.rating-summary', ['summary' => \App\Domain\Ratings\RatingSummary::for($shop), 'href' => '#valutazioni'])
                     </div>
                 </div>
 
@@ -169,6 +170,8 @@
                         </div>
                     </section>
                 @endif
+
+                <livewire:public.shop-ratings :shop="$shop" />
             </div>
 
             <aside class="flex flex-col gap-6" aria-label="{{ __('public.shop.info') }}">
