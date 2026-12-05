@@ -21,12 +21,16 @@ use App\Actions\Inventory\RecordSale;
 use App\Actions\Inventory\ReturnSaleItem;
 use App\Actions\Onboarding\PublishShop;
 use App\Actions\Service\CreateService;
+use App\Actions\Shop\AddShopPhotos;
 use App\Actions\Shop\UpdateBookingSettings;
+use App\Actions\Shop\UpdateShopImage;
 use App\Actions\Staff\StaffDefaults;
+use App\Actions\Staff\UpdateStaffPhoto;
 use App\Domain\Booking\BookingRuleViolation;
 use App\Domain\Booking\SlotNoLongerAvailable;
 use App\Domain\Hours\LocalDateTime;
 use App\Domain\Hours\WeeklySchedule;
+use App\Domain\Media\ImageVariant;
 use App\Domain\Shop\BookingSettings;
 use App\Domain\Tenancy\CurrentShop;
 use App\Enums\AppointmentSource;
@@ -48,6 +52,7 @@ use App\Models\Product;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
+use App\Models\ShopPhoto;
 use App\Models\TimeOff;
 use App\Models\User;
 use App\Support\ItalianHolidays;
@@ -55,6 +60,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -68,8 +74,11 @@ use Random\Randomizer;
  * Run: `php artisan db:seed --class=DemoSeeder` (seeds the categories when missing).
  *
  * - 2 customers without a shop (they book online at both shops);
- * - 2 shop owners, one published shop each: a barber in Milano (auto-confirm) and a beauty centre in
- *   Bologna (manual approval, so it has pending requests). The owner works the opening hours and does
+ * - 8 shop owners, one published shop each: a barber in Milano (auto-confirm), a beauty centre in Bologna
+ *   (manual approval, so it has pending requests), and six around the Gargano for the map search: in
+ *   San Nicandro Garganico (FG) a barber, a hair salon, a nail studio and a physiotherapy practice (health
+ *   category, manual approval), plus a hair salon in Apricena and a beauty centre in Cagnano Varano.
+ *   The owner works the opening hours and does
  *   every service; each shop also has a collaborator with a login, their own working hours and only some
  *   of the services (so the member filter, "anyone" and per-member availability can be tried);
  * - appointments from Monday of this week to Sunday of next week (shop-local): the past ones
@@ -79,7 +88,9 @@ use Random\Randomizer;
  *   are regulars, lapsed or new, so the statistics page (/gestione/{shop}/statistiche) has something to show;
  * - the next national holiday as a closure, and next Wednesday afternoon off for each owner;
  * - inventory: a few products per shop (one of them low on stock), stock loads, sales (some linked to
- *   completed appointments and their customers, one by the collaborator), a return and a recount.
+ *   completed appointments and their customers, one by the collaborator), a return and a recount;
+ * - images, only when provided: files in database/seeders/demo-images/{shop slug}/ (see the README there)
+ *   become the logo, cover, gallery and staff photos. Missing files are skipped; an image already set is kept.
  *
  * All logins: `*@demo.avanti.test`, password `password`. All names are invented.
  *
@@ -130,6 +141,42 @@ class DemoSeeder extends Seeder
             ['Siero vitamina C 30 ml', 'Viso', 'CI-SV030', '8059876000020', '38', '16', 2, 5],
             ['Crema mani nutriente 75 ml', 'Mani', 'CI-CM075', '8059876000037', '12', '4,40', 4, 10],
             ['Olio corpo rilassante 100 ml', 'Corpo', 'CI-OC100', '8059876000044', '24', '9,80', 2, 3],
+        ],
+        'barberia-garganica' => [
+            ['Shampoo all’olio d’oliva 250 ml', 'Capelli', 'BG-SH250', '8052345000018', '12', '5', 3, 12],
+            ['Olio da barba agli agrumi 30 ml', 'Barba', 'BG-OB030', '8052345000025', '15', '6', 2, 8],
+            ['Pomata lucida 100 ml', 'Styling', 'BG-PL100', '8052345000032', '13', '5,20', 3, 6],
+            ['Dopobarba lenitivo 100 ml', 'Barba', 'BG-DB100', '8052345000049', '11', '4,50', 3, 3],
+        ],
+        'parrucchiera-stella' => [
+            ['Shampoo capelli colorati 300 ml', 'Capelli', 'PS-SC300', '8052345000117', '16', '6,80', 3, 10],
+            ['Maschera ristrutturante 200 ml', 'Capelli', 'PS-MR200', '8052345000124', '22', '9', 2, 6],
+            ['Olio per punte 50 ml', 'Capelli', 'PS-OP050', '8052345000131', '18', '7', 2, 6],
+            ['Spray termoprotettore 150 ml', 'Styling', 'PS-ST150', '8052345000148', '14', '5,50', 3, 3],
+        ],
+        'nail-studio-aurora' => [
+            ['Olio per cuticole 15 ml', 'Mani', 'NA-OC015', '8052345000216', '9', '3,20', 3, 12],
+            ['Crema mani all’argan 75 ml', 'Mani', 'NA-CM075', '8052345000223', '11', '4', 3, 10],
+            ['Smalto rosso Gargano 10 ml', 'Smalti', 'NA-SR010', '8052345000230', '8', '2,80', 4, 12],
+            ['Lima in vetro', 'Accessori', 'NA-LV001', '8052345000247', '7', '2,50', 3, 3],
+        ],
+        'fisioterapia-del-gargano' => [
+            ['Fascia elastica media', 'Esercizio', 'FG-FE001', '8052345000315', '12', '5', 2, 8],
+            ['Crema all’arnica 100 ml', 'Creme', 'FG-CA100', '8052345000322', '14', '6', 2, 6],
+            ['Pallina per automassaggio', 'Esercizio', 'FG-PA001', '8052345000339', '8', '3', 2, 8],
+            ['Cerotti per kinesio tape', 'Accessori', 'FG-KT001', '8052345000346', '15', '6,50', 3, 3],
+        ],
+        'hair-lab-apricena' => [
+            ['Shampoo uso frequente 250 ml', 'Capelli', 'HL-SF250', '8052345000414', '11', '4,50', 3, 12],
+            ['Balsamo nutriente 200 ml', 'Capelli', 'HL-BN200', '8052345000421', '13', '5', 2, 8],
+            ['Cera opaca 100 ml', 'Styling', 'HL-CO100', '8052345000438', '14', '5,50', 3, 6],
+            ['Lacca tenuta forte 300 ml', 'Styling', 'HL-LT300', '8052345000445', '10', '3,80', 3, 3],
+        ],
+        'centro-estetico-varano' => [
+            ['Crema viso idratante 50 ml', 'Viso', 'CV-CV050', '8052345000513', '28', '11', 2, 6],
+            ['Scrub corpo al sale 200 ml', 'Corpo', 'CV-SC200', '8052345000520', '19', '7,50', 2, 6],
+            ['Crema mani 75 ml', 'Mani', 'CV-CM075', '8052345000537', '10', '3,80', 4, 10],
+            ['Olio corpo rilassante 100 ml', 'Corpo', 'CV-OC100', '8052345000544', '22', '9', 2, 3],
         ],
     ];
 
@@ -231,6 +278,7 @@ class DemoSeeder extends Seeder
 
         app(CurrentShop::class)->runAs($shop, function () use ($shop, $spec, $customers): void {
             $this->ensureCollaborator($shop, $spec);
+            $this->ensureImages($shop);
             $this->ensureNextHolidayClosure($shop);
             $this->ensureTimeOffNextWeek($shop);
             $this->rebuildAppointments($shop, $spec, $customers);
@@ -374,6 +422,70 @@ class DemoSeeder extends Seeder
                 $service->staff()->attach($member->id, ['shop_id' => $shop->id]);
             }
         }
+    }
+
+    /**
+     * Optional demo images from database/seeders/demo-images/{slug}/: `logo.*`, `cover.*`, `gallery-*.*`
+     * (sorted by name, up to the gallery limit), `staff-owner.*`, `staff-collaborator.*` (jpg, jpeg, png, webp).
+     * Stored through the same actions as the uploads (resized WebP). Only what is still empty is filled.
+     */
+    private function ensureImages(Shop $shop): void
+    {
+        $dir = self::imagesDirectory().'/'.$shop->slug;
+
+        if (! is_dir($dir)) {
+            return;
+        }
+
+        foreach (['logo' => ImageVariant::Logo, 'cover' => ImageVariant::Cover] as $name => $variant) {
+            $file = self::imageFile($dir, $name);
+
+            if ($file !== null && $shop->getAttribute($name.'_path') === null) {
+                app(UpdateShopImage::class)->handle($shop, $variant, $file);
+            }
+        }
+
+        $gallery = glob($dir.'/gallery-*.{jpg,jpeg,png,webp}', GLOB_BRACE) ?: [];
+        sort($gallery);
+
+        if ($gallery !== [] && ! $shop->photos()->exists()) {
+            $files = array_map(fn (string $path): UploadedFile => new UploadedFile($path, basename($path), null, null, true), array_slice($gallery, 0, ShopPhoto::MAX_PER_SHOP));
+            app(AddShopPhotos::class)->handle($shop, $files);
+        }
+
+        $members = [
+            'staff-owner' => $shop->owners()->first(),
+            'staff-collaborator' => $shop->members()->where('role', ShopRole::Staff->value)->whereNotNull('user_id')->first(),
+        ];
+
+        foreach ($members as $name => $member) {
+            $file = self::imageFile($dir, $name);
+
+            if ($file !== null && $member !== null && $member->getAttribute('photo_path') === null) {
+                app(UpdateStaffPhoto::class)->handle($member, $file);
+            }
+        }
+    }
+
+    /** Tests point this at a temporary folder. */
+    public static ?string $imagesPath = null;
+
+    public static function imagesDirectory(): string
+    {
+        return self::$imagesPath ?? database_path('seeders/demo-images');
+    }
+
+    private static function imageFile(string $dir, string $name): ?UploadedFile
+    {
+        foreach (['jpg', 'jpeg', 'png', 'webp'] as $extension) {
+            $path = "{$dir}/{$name}.{$extension}";
+
+            if (is_file($path)) {
+                return new UploadedFile($path, basename($path), null, null, true);
+            }
+        }
+
+        return null;
     }
 
     /** The next national holiday (from today, shop-local) as an accepted holiday closure. Idempotent. */
@@ -869,7 +981,7 @@ class DemoSeeder extends Seeder
      *
      * @return list<ShopSpec>
      */
-    private static function shops(): array
+    public static function shops(): array
     {
         return [
             [
@@ -949,6 +1061,234 @@ class DemoSeeder extends Seeder
                     ['Massaggio rilassante', 'Massaggio total body con oli caldi.', 50, 10, '50'],
                 ],
                 'guests' => [['Laura', 'Benedetti', '333 100 2003'], ['Marta', 'Pellegrini', '333 100 2004']],
+            ],
+            [
+                'slug' => 'barberia-garganica',
+                'name' => 'Barberia Garganica',
+                'category' => 'barbiere',
+                'description' => 'Barberia nel centro di San Nicandro Garganico: tagli classici e sfumature, barba con panno caldo e prodotti naturali del Gargano.',
+                'address' => ['Corso Garibaldi 45', '71015', 'San Nicandro Garganico', 'FG'],
+                'location' => [41.8381, 15.5652],
+                'phone' => '+390882000301',
+                'accent_color' => '#2F4B3A',
+                'owner' => ['Antonio', 'Lombardi', 'antonio.lombardi'],
+                'display_name' => 'Antonio',
+                'collaborator' => [
+                    'user' => ['Michele', 'De Santis', 'michele.desantis'],
+                    'display_name' => 'Michele',
+                    'hours' => [
+                        2 => [['16:00', '20:00']],
+                        3 => [['16:00', '20:00']],
+                        4 => [['16:00', '20:00']],
+                        5 => [['16:00', '20:00']],
+                        6 => [['09:00', '13:00'], ['15:30', '20:00']],
+                    ],
+                    'services' => ['Taglio uomo', 'Sfumatura', 'Regolazione barba'],
+                ],
+                'booking_settings' => ['auto_confirm' => true, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 45, 'cancellation_notice_hours' => 12, 'min_lead_time_minutes' => 60, 'max_future_bookings_per_customer' => 5],
+                'opening_hours' => [
+                    2 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    3 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    4 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    5 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    6 => [['09:00', '13:00'], ['15:30', '20:00']],
+                ],
+                'services' => [
+                    ['Taglio uomo', 'Taglio con forbici e macchinetta, lavaggio e styling.', 30, 0, '15'],
+                    ['Sfumatura', 'Sfumatura alta o bassa con rifinitura a rasoio.', 30, 0, '13'],
+                    ['Taglio e barba', 'Taglio uomo e regolazione barba.', 45, 0, '22'],
+                    ['Regolazione barba', 'Rifinitura e contorni con rasoio.', 20, 0, '8'],
+                ],
+                'guests' => [['Vincenzo', 'Pizzarelli', '333 200 3001'], ['Leonardo', 'Augelli', '333 200 3002']],
+            ],
+            [
+                'slug' => 'parrucchiera-stella',
+                'name' => 'Parrucchiera Stella',
+                'category' => 'parrucchiere',
+                'description' => 'Salone per donna a San Nicandro Garganico: piega, colore, schiariture e trattamenti per capelli, su appuntamento.',
+                'address' => ['Via Giacomo Matteotti 12', '71015', 'San Nicandro Garganico', 'FG'],
+                'location' => [41.8372, 15.5679],
+                'phone' => '+390882000302',
+                'accent_color' => '#8E3B5C',
+                'owner' => ['Stella', 'Ciavarella', 'stella.ciavarella'],
+                'display_name' => 'Stella',
+                'collaborator' => [
+                    'user' => ['Anna', 'Giuliani', 'anna.giuliani'],
+                    'display_name' => 'Anna',
+                    'hours' => [
+                        2 => [['09:00', '13:00'], ['16:00', '20:00']],
+                        3 => [['09:00', '13:00'], ['16:00', '20:00']],
+                        5 => [['09:00', '13:00'], ['16:00', '20:00']],
+                        6 => [['09:00', '13:00']],
+                    ],
+                    'services' => ['Piega', 'Taglio donna'],
+                ],
+                'booking_settings' => ['auto_confirm' => true, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 45, 'cancellation_notice_hours' => 12, 'min_lead_time_minutes' => 60, 'max_future_bookings_per_customer' => 5],
+                'opening_hours' => [
+                    2 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    3 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    4 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    5 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    6 => [['09:00', '13:00'], ['15:30', '20:00']],
+                ],
+                'services' => [
+                    ['Piega', 'Lavaggio e piega con spazzola.', 40, 5, '15'],
+                    ['Taglio donna', 'Consulenza, taglio, lavaggio e piega.', 60, 5, '30'],
+                    ['Colore', 'Colore completo con piega.', 90, 10, '45'],
+                    ['Schiariture', 'Schiariture o balayage con tonalizzante e piega.', 150, 10, '85'],
+                ],
+                'guests' => [['Rosa', 'Tozzi', '333 200 3003'], ['Grazia', 'Di Viesti', '333 200 3004']],
+            ],
+            [
+                'slug' => 'nail-studio-aurora',
+                'name' => 'Nail Studio Aurora',
+                'category' => 'unghie',
+                'description' => 'Manicure, pedicure e ricostruzione unghie in gel a San Nicandro Garganico. Tante nail art da scegliere in studio.',
+                'address' => ['Via Roma 88', '71015', 'San Nicandro Garganico', 'FG'],
+                'location' => [41.8395, 15.5641],
+                'phone' => '+390882000303',
+                'accent_color' => '#B24C7C',
+                'owner' => ['Aurora', 'Mastromatteo', 'aurora.mastromatteo'],
+                'display_name' => 'Aurora',
+                'collaborator' => [
+                    'user' => ['Ilaria', 'Fania', 'ilaria.fania'],
+                    'display_name' => 'Ilaria',
+                    'hours' => [
+                        3 => [['16:00', '20:00']],
+                        4 => [['16:00', '20:00']],
+                        5 => [['16:00', '20:00']],
+                        6 => [['09:00', '13:00'], ['15:30', '20:00']],
+                    ],
+                    'services' => ['Semipermanente mani', 'Manicure'],
+                ],
+                'booking_settings' => ['auto_confirm' => true, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 45, 'cancellation_notice_hours' => 12, 'min_lead_time_minutes' => 60, 'max_future_bookings_per_customer' => 5],
+                'opening_hours' => [
+                    2 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    3 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    4 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    5 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    6 => [['09:00', '13:00'], ['15:30', '20:00']],
+                ],
+                'services' => [
+                    ['Manicure', 'Limatura, cuticole e smalto classico.', 30, 5, '15'],
+                    ['Semipermanente mani', 'Smalto semipermanente con preparazione dell’unghia.', 45, 5, '25'],
+                    ['Ricostruzione in gel', 'Ricostruzione completa con allungamento.', 90, 10, '50'],
+                    ['Pedicure estetico', 'Pedicure con trattamento della pelle e smalto.', 50, 10, '30'],
+                ],
+                'guests' => [['Carmela', 'Basso', '333 200 3005'], ['Francesca', 'Pazienza', '333 200 3006']],
+            ],
+            [
+                'slug' => 'fisioterapia-del-gargano',
+                'name' => 'Studio di Fisioterapia del Gargano',
+                'category' => 'fisioterapista',
+                'description' => 'Fisioterapia, riabilitazione e massoterapia a San Nicandro Garganico. Le richieste di appuntamento vengono confermate dallo studio.',
+                'address' => ['Via Vittorio Veneto 21', '71015', 'San Nicandro Garganico', 'FG'],
+                'location' => [41.836, 15.569],
+                'phone' => '+390882000304',
+                'accent_color' => '#1F5E7A',
+                'owner' => ['Nicola', 'Damiani', 'nicola.damiani'],
+                'display_name' => 'Dott. Damiani',
+                'collaborator' => [
+                    'user' => ['Teresa', 'Lauriola', 'teresa.lauriola'],
+                    'display_name' => 'Dott.ssa Lauriola',
+                    'hours' => [
+                        1 => [['15:00', '19:30']],
+                        3 => [['08:30', '13:00'], ['15:00', '19:30']],
+                        5 => [['08:30', '13:00'], ['15:00', '19:30']],
+                    ],
+                    'services' => ['Seduta di fisioterapia', 'Massoterapia'],
+                ],
+                'booking_settings' => ['auto_confirm' => false, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 60, 'cancellation_notice_hours' => 24, 'min_lead_time_minutes' => 120, 'max_future_bookings_per_customer' => 5],
+                'opening_hours' => [
+                    1 => [['15:00', '19:30']],
+                    2 => [['08:30', '13:00'], ['15:00', '19:30']],
+                    3 => [['08:30', '13:00'], ['15:00', '19:30']],
+                    4 => [['08:30', '13:00'], ['15:00', '19:30']],
+                    5 => [['08:30', '13:00'], ['15:00', '19:30']],
+                ],
+                'services' => [
+                    ['Prima visita fisioterapica', 'Valutazione e piano di trattamento.', 45, 15, '50'],
+                    ['Seduta di fisioterapia', 'Seduta di terapia manuale ed esercizio terapeutico.', 45, 15, '40'],
+                    ['Massoterapia', 'Massaggio decontratturante.', 30, 10, '30'],
+                    ['Tecarterapia', 'Seduta di tecarterapia.', 30, 10, '35'],
+                ],
+                'guests' => [['Pasquale', 'Cera', '333 200 3007'], ['Raffaella', 'Gravina', '333 200 3008']],
+            ],
+            [
+                'slug' => 'hair-lab-apricena',
+                'name' => 'Hair Lab Apricena',
+                'category' => 'parrucchiere',
+                'description' => 'Parrucchiere uomo e donna ad Apricena: tagli moderni, colore e trattamenti, a pochi minuti da San Nicandro.',
+                'address' => ['Corso Generale Torelli 30', '71011', 'Apricena', 'FG'],
+                'location' => [41.7848, 15.443],
+                'phone' => '+390882000305',
+                'accent_color' => '#3D3A8C',
+                'owner' => ['Giuseppe', 'Petrucci', 'giuseppe.petrucci'],
+                'display_name' => 'Giuseppe',
+                'collaborator' => [
+                    'user' => ['Martina', 'Zuccarino', 'martina.zuccarino'],
+                    'display_name' => 'Martina',
+                    'hours' => [
+                        2 => [['09:00', '13:00'], ['16:00', '20:00']],
+                        3 => [['09:00', '13:00'], ['16:00', '20:00']],
+                        4 => [['09:00', '13:00']],
+                        6 => [['09:00', '13:00'], ['15:30', '20:00']],
+                    ],
+                    'services' => ['Piega', 'Taglio donna'],
+                ],
+                'booking_settings' => ['auto_confirm' => true, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 45, 'cancellation_notice_hours' => 12, 'min_lead_time_minutes' => 60, 'max_future_bookings_per_customer' => 5],
+                'opening_hours' => [
+                    2 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    3 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    4 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    5 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    6 => [['09:00', '13:00'], ['15:30', '20:00']],
+                ],
+                'services' => [
+                    ['Taglio uomo', 'Taglio, lavaggio e styling.', 30, 0, '15'],
+                    ['Taglio donna', 'Taglio, lavaggio e piega.', 60, 5, '30'],
+                    ['Piega', 'Lavaggio e piega.', 40, 5, '15'],
+                    ['Colore', 'Colore completo con piega.', 90, 10, '45'],
+                ],
+                'guests' => [['Domenico', 'Sereno', '333 200 3009'], ['Angela', 'Fiore', '333 200 3010']],
+            ],
+            [
+                'slug' => 'centro-estetico-varano',
+                'name' => 'Centro Estetico Varano',
+                'category' => 'centro-estetico',
+                'description' => 'Trattamenti viso e corpo, epilazione e massaggi a Cagnano Varano, sul lago. Le richieste vengono confermate dal centro.',
+                'address' => ['Via Giuseppe Garibaldi 15', '71010', 'Cagnano Varano', 'FG'],
+                'location' => [41.829, 15.772],
+                'phone' => '+390884000306',
+                'accent_color' => '#5B7F3A',
+                'owner' => ['Lucia', 'Sacco', 'lucia.sacco'],
+                'display_name' => 'Lucia',
+                'collaborator' => [
+                    'user' => ['Elena', 'Notarangelo', 'elena.notarangelo'],
+                    'display_name' => 'Elena',
+                    'hours' => [
+                        2 => [['16:00', '20:00']],
+                        4 => [['09:00', '13:00'], ['16:00', '20:00']],
+                        5 => [['09:00', '13:00'], ['16:00', '20:00']],
+                        6 => [['09:00', '13:00']],
+                    ],
+                    'services' => ['Epilazione gambe', 'Massaggio rilassante'],
+                ],
+                'booking_settings' => ['auto_confirm' => false, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 60, 'cancellation_notice_hours' => 24, 'min_lead_time_minutes' => 120, 'max_future_bookings_per_customer' => 5],
+                'opening_hours' => [
+                    2 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    3 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    4 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    5 => [['09:00', '13:00'], ['16:00', '20:00']],
+                    6 => [['09:00', '13:00'], ['15:30', '20:00']],
+                ],
+                'services' => [
+                    ['Pulizia viso', 'Pulizia profonda con vapore e maschera.', 60, 10, '40'],
+                    ['Epilazione gambe', 'Epilazione completa con cera.', 45, 5, '25'],
+                    ['Massaggio rilassante', 'Massaggio total body con oli caldi.', 50, 10, '45'],
+                    ['Manicure', 'Limatura, cuticole e smalto classico.', 30, 5, '15'],
+                ],
+                'guests' => [['Concetta', 'Gentile', '333 200 3011'], ['Antonella', 'Mazzone', '333 200 3012']],
             ],
         ];
     }
