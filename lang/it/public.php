@@ -24,6 +24,9 @@ return [
         'meta_description' => 'Trova barbieri, parrucchieri, centri estetici e studi vicino a te e prenota online in pochi secondi, senza telefonate.',
         'title' => 'Il tuo prossimo appuntamento, in pochi tap',
         'categories_title' => 'Cosa stai cercando?',
+        'favourites_title' => 'I tuoi preferiti',
+        'favourites_all' => 'Vedi tutti i preferiti',
+        'favourites_book_label' => 'Prenota da :name',
         'how_title' => 'Come funziona',
         'step' => 'Passo :number',
         'steps' => [

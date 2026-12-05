@@ -91,7 +91,8 @@ held through **shop memberships**; Super Admin is a platform-level flag.
   only for health categories), average shown from 3 ratings, otherwise "Nuovo su Avanti"; owner replies.
 - Accent colour from shop branding applied to buttons/headers of this page only (with contrast check; fall back
   to Avanti terracotta `#C2372E` if contrast is insufficient).
-- "Prenota" CTA → booking flow. Favourite toggle (heart).
+- "Prenota" CTA → booking flow. Favourite toggle (heart). Logged-in users see their bookable favourites
+  (latest 6, "Prenota" on each, link to all) on the home page under the search box.
 - The **QR code** encodes this URL with `?utm_source=qr`.
 
 ### 4.4 Booking flow (customer)
@@ -140,8 +141,12 @@ Optional Italian business fields: Ragione sociale, Partita IVA, Codice Fiscale, 
   resize to change duration; click empty slot → manual booking; colour by status. Live: the open calendar checks
   every 20 s (tab visible) for changes and refetches, announcing new bookings. In the combined view every
   member's absence is a light strip "{name} assente" in their colour; a single member's view shades it.
-  Library: FullCalendar (free/standard plugins only; resource view needs premium → implement per-staff via filter
-  or separate columns with the free `timeGrid` views).
+  **Team view** ("Team" next to Giorno / Settimana / Mese, members who see every calendar, shops with 2+
+  bookable members): one day, one column per member (photo or initial above the name) with their own working hours shaded, closures in every
+  column and each absence in its member's column; dropping a card on another column reassigns it (same checks
+  as the detail panel). Chosen view remembered per device.
+  Library: FullCalendar (free/standard plugins only; the resource view needs premium, so the team view draws
+  each member on a placeholder date of the free `timeGrid`, see `resources/js/calendar-team.js`).
 - **Manual booking:** pick existing customer or create a **guest customer** (name + phone/email, no account).
   Shop may override availability (book outside hours) with an explicit warning.
 - **Appointment actions:** confirm (if pending), complete, no-show, cancel (with reason), reschedule, edit note.

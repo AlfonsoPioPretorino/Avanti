@@ -20,10 +20,10 @@ const pad = (n) => String(n).padStart(2, '0');
 export const toWallClock = (date) =>
     `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
 
-const toLocalDate = (date) => toWallClock(date).slice(0, 10);
+export const toLocalDate = (date) => toWallClock(date).slice(0, 10);
 
 /** Current shop wall-clock time as a floating ISO string (for the "now" indicator and "today"). */
-const shopNow = (timezone) => {
+export const shopNow = (timezone) => {
     const parts = Object.fromEntries(
         new Intl.DateTimeFormat('en-CA', {
             timeZone: timezone,
@@ -42,9 +42,9 @@ const shopNow = (timezone) => {
     return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`;
 };
 
-const timeOfDay = (date) => date.getUTCHours() * 60 + date.getUTCMinutes();
-const toTime = (minutes) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`;
-const toMinutes = (time) => {
+export const timeOfDay = (date) => date.getUTCHours() * 60 + date.getUTCMinutes();
+export const toTime = (minutes) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`;
+export const toMinutes = (time) => {
     const [h, m] = time.split(':').map(Number);
     return h * 60 + m;
 };
@@ -63,11 +63,20 @@ const wallDate = (wall) => wall.slice(0, 10).split('-').reverse().join('/');
 const wallTime = (wall) => wall.slice(11, 16);
 
 /**
+ * Shop wall-clock start / end of an event. The team view draws each member on a placeholder date
+ * (calendar-team.js) and keeps the real times in `realStart` / `realEnd`.
+ */
+const wallRange = (event) => ({
+    start: event.extendedProps.realStart ?? (event.start ? toWallClock(event.start) : null),
+    end: event.extendedProps.realEnd ?? (event.end ? toWallClock(event.end) : null),
+});
+
+/**
  * Hover card with every detail of an appointment, whatever the size of its card (cards show fewer lines
  * when they are short). Mouse hover and keyboard focus; not on touch screens, where a tap opens the panel.
  * Visual only (aria-hidden): each card's aria-label already reads out the same details.
  */
-function createTooltip(labels) {
+export function createTooltip(labels) {
     const el = document.createElement('div');
     el.className = 'avanti-tooltip';
     el.setAttribute('aria-hidden', 'true');
@@ -84,8 +93,7 @@ function createTooltip(labels) {
     const show = (event, anchor) => {
         if (!event.start || event.display === 'background') return;
         const p = event.extendedProps;
-        const start = toWallClock(event.start);
-        const end = event.end ? toWallClock(event.end) : null;
+        const { start, end } = wallRange(event);
 
         const status = document.createElement('div');
         status.className = `avanti-tooltip-status avanti-status-${String(p.status ?? '').startsWith('cancelled') ? 'cancelled' : p.status}`;
@@ -131,9 +139,9 @@ function createTooltip(labels) {
     };
 }
 
-const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+export const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-function eventContent(arg) {
+export function eventContent(arg) {
     // Closures and time off (background events): just their label.
     if (arg.event.display === 'background') {
         if (!arg.event.title) return { domNodes: [] };
@@ -183,38 +191,23 @@ function eventContent(arg) {
     return { domNodes: [body] };
 }
 
-/**
- * @param {HTMLElement} el
- * @param {{timezone: string, initialDate: ?string, full: boolean, businessHours: Array, slotMinTime: string, slotMaxTime: string, labels: Object}} config
- * @param {{fetch: Function, fetchBlocks: Function, open: Function, create: Function, move: Function, toggleFull: Function}} handlers
- */
-export function createCalendar(el, config, handlers) {
-    const labels = config.labels;
-    let hours = { slotMinTime: config.slotMinTime, slotMaxTime: config.slotMaxTime };
-    const narrow = window.matchMedia('(max-width: 639px)').matches;
-    let full = Boolean(config.full);
-    const tooltip = createTooltip(labels);
-    const fullButton = () => ({
-        fullView: {
-            text: full ? labels.exitFullView : labels.fullView,
-            hint: full ? labels.exitFullViewHint : labels.fullViewHint,
-            click: () => handlers.toggleFull(),
-        },
-    });
+/** Shop wall-clock "now" without seconds ("2027-03-28T10:30"), comparable with wall-clock strings. */
+const nowWall = (timezone) => shopNow(timezone).slice(0, 16);
 
-    const calendar = new Calendar(el, {
-        plugins: [timeGridPlugin, listPlugin, interactionPlugin],
+/**
+ * Options shared by the standard calendar and the team view: Italian locale, the floating wall clock,
+ * time formats, appointment cards (content, colours, accessible label, hover card), crowded slots.
+ *
+ * @param {{timezone: string, labels: Object}} config
+ * @param {ReturnType<typeof createTooltip>} tooltip
+ */
+export function sharedOptions(config, tooltip) {
+    const labels = config.labels;
+
+    return {
         locale: itLocale,
         timeZone: 'UTC',
-        now: () => shopNow(config.timezone),
         firstDay: 1,
-        initialView: narrow ? 'timeGridDay' : 'timeGridWeek',
-        initialDate: config.initialDate ?? undefined,
-        headerToolbar: narrow
-            ? { left: 'prev,next', center: 'title', right: 'today fullView' }
-            : { left: 'prev,next today', center: 'title', right: 'fullView timeGridDay,timeGridWeek,listMonth' },
-        customButtons: fullButton(),
-        footerToolbar: narrow ? { center: 'timeGridDay,timeGridWeek,listMonth' } : false,
         buttonText: { today: labels.today },
         // FullCalendar's Italian locale has no button hints: without these the icon-only prev/next
         // buttons would be announced in English.
@@ -227,27 +220,22 @@ export function createCalendar(el, config, handlers) {
         slotEventOverlap: false,
         moreLinkClick: 'popover',
         moreLinkHint: (count) => (count === 1 ? labels.moreHintOne : labels.moreHint.replace('$0', String(count))),
-        views: {
-            timeGridDay: { buttonText: labels.day, eventMaxStack: narrow ? 2 : 4 },
-            timeGridWeek: { buttonText: labels.week, eventMaxStack: 2 },
-            listMonth: { buttonText: labels.month },
-        },
         noEventsContent: labels.empty,
         height: 'auto',
         allDaySlot: false,
-        nowIndicator: true,
         slotDuration: '00:30:00',
         snapDuration: '00:05:00',
         slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
         eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
-        businessHours: config.businessHours,
-        slotMinTime: hours.slotMinTime,
-        slotMaxTime: hours.slotMaxTime,
         editable: true,
         eventInteractive: true,
         eventContent,
         // Appointments that are over are faded, like the past days behind them.
-        eventClassNames: (arg) => (arg.event.display !== 'background' && arg.event.end && toWallClock(arg.event.end) <= shopNow(config.timezone).slice(0, 16) ? ['avanti-event-past'] : []),
+        eventClassNames: (arg) => {
+            if (arg.event.display === 'background') return [];
+            const { end } = wallRange(arg.event);
+            return end && end.slice(0, 16) <= nowWall(config.timezone) ? ['avanti-event-past'] : [];
+        },
         eventDidMount: (arg) => {
             if (arg.event.display === 'background') {
                 // Absences in the "everyone" view are drawn in the member's colour.
@@ -255,8 +243,9 @@ export function createCalendar(el, config, handlers) {
                 return;
             }
             const p = arg.event.extendedProps;
+            const { start } = wallRange(arg.event);
             // dd/MM/yyyy HH:mm, as everywhere else in the UI.
-            const time = arg.event.start ? toWallClock(arg.event.start).replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3/$2/$1 ') : '';
+            const time = start ? start.replace(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}).*$/, '$3/$2/$1 $4') : '';
             arg.el.setAttribute('aria-label', [time, arg.event.title, p.service, p.member, p.statusLabel, p.unavailable ? labels.unavailable : null].filter(Boolean).join(', '));
             arg.el.style.setProperty('--event-color', p.color);
             // Keyboard users get the same hover card while a card has focus.
@@ -269,6 +258,68 @@ export function createCalendar(el, config, handlers) {
         eventMouseLeave: () => tooltip.hide(),
         eventDragStart: () => tooltip.hide(),
         eventResizeStart: () => tooltip.hide(),
+    };
+}
+
+/** "Schermo intero" / "Esci" toolbar button. */
+export const fullViewButton = (labels, full, toggle) => ({
+    text: full ? labels.exitFullView : labels.fullView,
+    hint: full ? labels.exitFullViewHint : labels.fullViewHint,
+    click: toggle,
+});
+
+/** Clicks snap to 5 minutes; a new booking starts on the quarter hour that was clicked. */
+export const quarterHour = (date) => {
+    const copy = new Date(date.getTime());
+    copy.setUTCMinutes(copy.getUTCMinutes() - (copy.getUTCMinutes() % 15));
+    return copy;
+};
+
+/**
+ * @param {HTMLElement} el
+ * @param {{timezone: string, initialDate: ?string, initialView: ?string, full: boolean, teamView: boolean, businessHours: Array, slotMinTime: string, slotMaxTime: string, labels: Object}} config
+ * @param {{fetch: Function, fetchBlocks: Function, open: Function, create: Function, move: Function, toggleFull: Function, showTeam: Function}} handlers
+ */
+export function createCalendar(el, config, handlers) {
+    const labels = config.labels;
+    let hours = { slotMinTime: config.slotMinTime, slotMaxTime: config.slotMaxTime };
+    const narrow = window.matchMedia('(max-width: 639px)').matches;
+    let full = Boolean(config.full);
+    const tooltip = createTooltip(labels);
+    const views = `timeGridDay,timeGridWeek,listMonth${config.teamView ? ',teamDay' : ''}`;
+    const customButtons = () => ({
+        fullView: fullViewButton(labels, full, () => handlers.toggleFull()),
+        // Team view (calendar-team.js): opens on the day shown here (today when it is in the visible range).
+        ...(config.teamView ? {
+            teamDay: { text: labels.team, hint: labels.teamHint, click: () => handlers.showTeam(focusDate()) },
+        } : {}),
+    });
+    const focusDate = () => {
+        const today = nowWall(config.timezone).slice(0, 10);
+        const { activeStart, activeEnd } = calendar.view;
+        return today >= toLocalDate(activeStart) && today < toLocalDate(activeEnd) ? today : toLocalDate(calendar.getDate());
+    };
+
+    const calendar = new Calendar(el, {
+        ...sharedOptions(config, tooltip),
+        plugins: [timeGridPlugin, listPlugin, interactionPlugin],
+        now: () => shopNow(config.timezone),
+        initialView: config.initialView ?? (narrow ? 'timeGridDay' : 'timeGridWeek'),
+        initialDate: config.initialDate ?? undefined,
+        headerToolbar: narrow
+            ? { left: 'prev,next', center: 'title', right: 'today fullView' }
+            : { left: 'prev,next today', center: 'title', right: `fullView ${views}` },
+        customButtons: customButtons(),
+        footerToolbar: narrow ? { center: views } : false,
+        views: {
+            timeGridDay: { buttonText: labels.day, eventMaxStack: narrow ? 2 : 4 },
+            timeGridWeek: { buttonText: labels.week, eventMaxStack: 2 },
+            listMonth: { buttonText: labels.month },
+        },
+        nowIndicator: true,
+        businessHours: config.businessHours,
+        slotMinTime: hours.slotMinTime,
+        slotMaxTime: hours.slotMaxTime,
         eventSources: [
             {
                 id: 'appointments',
@@ -303,10 +354,7 @@ export function createCalendar(el, config, handlers) {
         },
         dateClick: (info) => {
             if (info.view.type.startsWith('timeGrid')) {
-                // Clicks snap to 5 minutes; start the new booking on the quarter hour that was clicked.
-                const date = new Date(info.date.getTime());
-                date.setUTCMinutes(date.getUTCMinutes() - (date.getUTCMinutes() % 15));
-                handlers.create(toWallClock(date));
+                handlers.create(toWallClock(quarterHour(info.date)));
             }
         },
         eventClick: (info) => {
@@ -326,9 +374,10 @@ export function createCalendar(el, config, handlers) {
     return {
         calendar,
         refetch: () => calendar.getEventSourceById('appointments')?.refetch(),
+        refetchBlocks: () => calendar.getEventSourceById('blocks')?.refetch(),
         setFull: (value) => {
             full = value;
-            calendar.setOption('customButtons', fullButton());
+            calendar.setOption('customButtons', customButtons());
             calendar.updateSize();
         },
         setHours: (detail) => {

@@ -82,6 +82,7 @@ final class CalendarFeed
                     'unavailable' => isset($unavailable[$appointment->ulid]),
                     'service' => $appointment->service_name,
                     'member' => $appointment->member->display_name ?? '',
+                    'memberId' => $appointment->shop_member_id,
                     'color' => $color,
                     'status' => $status->value,
                     'statusLabel' => $status->label(),

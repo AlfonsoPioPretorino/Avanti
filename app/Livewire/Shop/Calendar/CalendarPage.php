@@ -10,6 +10,7 @@ use App\Domain\Calendar\CalendarFeed;
 use App\Domain\Calendar\CalendarHours;
 use App\Domain\Calendar\CalendarVersion;
 use App\Domain\Calendar\ShopBooking;
+use App\Domain\Calendar\TeamDay;
 use App\Domain\Calendar\WallClock;
 use App\Domain\Hours\EffectiveSchedule;
 use App\Enums\AppointmentStatus;
@@ -29,7 +30,9 @@ use Livewire\Component;
 /**
  * Shop calendar (/gestione/{shop}/calendario): FullCalendar day / week / month-list views fed per
  * visible range by events(), drag & drop and resize through move(). Staff without
- * `view_all_calendars` only ever see their own column. Detail panel and manual booking are child
+ * `view_all_calendars` only ever see their own column. Members who see every calendar also get the
+ * team view (one local day, one column per member, fed by team(); dropping a card on another column
+ * reassigns it). Detail panel and manual booking are child
  * components (AppointmentPanel, ManualBooking); `?nuovo=1` opens the manual booking dialog.
  *
  * Times exchanged with the browser are shop-local wall-clock strings (App\Domain\Calendar\WallClock).
@@ -119,6 +122,27 @@ class CalendarPage extends Component
     }
 
     /**
+     * Team view: one local day ("Y-m-d") with a column per member (TeamDay). Only for members who may see
+     * every calendar: the others only ever have their own column.
+     *
+     * @return array<string, mixed>
+     */
+    #[Renderless]
+    public function team(string $date, TeamDay $team): array
+    {
+        Gate::authorize('viewAny', [Appointment::class, $this->shop]);
+
+        $viewer = $this->viewer();
+        abort_unless($this->canViewAllCalendars($viewer), 403);
+
+        try {
+            return $team->for($this->shop, $viewer, $date, $this->showCancelled);
+        } catch (InvalidArgumentException) {
+            abort(422);
+        }
+    }
+
+    /**
      * Live updates: fingerprint of the visible calendar, polled by the browser (CalendarVersion). Staff who
      * only see their own calendar get their own fingerprint; the "everyone" view covers the whole shop.
      *
@@ -135,16 +159,26 @@ class CalendarPage extends Component
     }
 
     /**
-     * Drag & drop ($end null: keep the duration) or resize. Conflicts come back for an explicit
-     * confirmation; the calendar reverts the event on anything but `ok`.
+     * Drag & drop ($end null: keep the duration) or resize. In the team view a drop on another column also
+     * passes that column's $member: the appointment is reassigned (AppointmentPolicy::reassign, as in the
+     * detail panel). Conflicts come back for an explicit confirmation; the calendar reverts the event on
+     * anything but `ok`.
      *
      * @return array{status: string, message: string|null, conflicts: list<string>, overlap: bool, canDoubleBook: bool}
      */
     #[Renderless]
-    public function move(string $ulid, string $start, ?string $end, bool $confirmed, bool $doubleBook, ShopBooking $booking): array
+    public function move(string $ulid, string $start, ?string $end, bool $confirmed, bool $doubleBook, ShopBooking $booking, int|string|null $member = null): array
     {
         $appointment = $this->findAppointment($ulid);
         Gate::authorize('update', $appointment);
+
+        $target = $member === null ? null : $this->findMember($member);
+        if ($target !== null && $target->id === $appointment->shop_member_id) {
+            $target = null;
+        }
+        if ($target !== null) {
+            Gate::authorize('reassign', [$appointment, $target]);
+        }
 
         $canDoubleBook = Gate::allows('doubleBook', [Appointment::class, $this->shop]);
 
@@ -159,12 +193,14 @@ class CalendarPage extends Component
             return BookingOutcome::error(__('booking.errors.invalid_duration'))->toArray($canDoubleBook);
         }
 
-        $outcome = $booking->reschedule($appointment, $startsAt, null, $duration, $this->user(), $confirmed, $doubleBook && $canDoubleBook);
+        $outcome = $booking->reschedule($appointment, $startsAt, $target, $duration, $this->user(), $confirmed, $doubleBook && $canDoubleBook);
 
         if ($outcome->isOk()) {
             $this->dispatch('appointment-changed', ulid: $appointment->ulid);
 
-            return [...$outcome->toArray($canDoubleBook), 'message' => __('calendar.moved')];
+            return [...$outcome->toArray($canDoubleBook), 'message' => $target !== null
+                ? __('calendar.moved_to', ['name' => $target->display_name])
+                : __('calendar.moved')];
         }
 
         return $outcome->toArray($canDoubleBook);
@@ -174,6 +210,8 @@ class CalendarPage extends Component
     {
         $viewer = $this->viewer();
         $canViewAll = $this->canViewAllCalendars($viewer);
+
+        $teamView = $canViewAll && TeamDay::availableFor($this->shop);
 
         return view('livewire.shop.calendar.calendar-page', [
             'canViewAll' => $canViewAll,
@@ -189,6 +227,8 @@ class CalendarPage extends Component
             ],
             'config' => [
                 'timezone' => $this->shop->timezone,
+                // Team view (one column per member): only for members who see every calendar, 2+ bookable members.
+                'teamView' => $teamView,
                 'labels' => [
                     'day' => __('calendar.views.day'),
                     'week' => __('calendar.views.week'),
@@ -210,6 +250,9 @@ class CalendarPage extends Component
                     'error' => __('booking.errors.slot_unavailable'),
                     'newBooking' => __('calendar.live.new_booking'),
                     'unavailable' => __('calendar.unavailable.event_hint'),
+                    'team' => __('calendar.views.team'),
+                    'teamHint' => __('calendar.views.team_hint'),
+                    'teamEmpty' => __('calendar.views.team_empty'),
                 ],
                 // Live updates: how often the open calendar checks for changes (CalendarVersion).
                 'pollSeconds' => self::POLL_SECONDS,

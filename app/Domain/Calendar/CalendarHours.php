@@ -38,11 +38,21 @@ final class CalendarHours
             }
         }
 
+        return ['businessHours' => $businessHours, ...self::window($min, $max)];
+    }
+
+    /**
+     * Visible time window around the earliest start and latest end (minutes after midnight), padded by one
+     * hour on each side; 07:00–21:00 when there are no hours.
+     *
+     * @return array{slotMinTime: string, slotMaxTime: string}
+     */
+    public static function window(?int $min, ?int $max): array
+    {
         $min = $min === null ? self::DEFAULT_MIN : max(0, intdiv($min, 60) * 60 - 60);
         $max = $max === null ? self::DEFAULT_MAX : min(24 * 60, (int) ceil($max / 60) * 60 + 60);
 
         return [
-            'businessHours' => $businessHours,
             'slotMinTime' => self::time($min),
             'slotMaxTime' => self::time($max),
         ];
