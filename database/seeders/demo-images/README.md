@@ -18,5 +18,5 @@ Only empty slots are filled: to swap an image, remove it in the shop settings (o
 
 Shop slugs: `barberia-del-naviglio`, `centro-estetico-iris`, `barberia-garganica`, `parrucchiera-stella`, `nail-studio-aurora`, `fisioterapia-del-gargano`, `hair-lab-apricena`, `centro-estetico-varano`.
 
-The image folders are **git-ignored** (`.gitignore`): pictures stay on your machine, only this README is
-committed. Use only pictures you are allowed to use, and no photos of real people without their consent.
+The pictures are committed with the repository (private). Some are watermarked stock previews: replace them with
+licensed images before any public demo. No photos of real people without their consent.
