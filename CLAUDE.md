@@ -13,9 +13,10 @@ medical practices, …). Built by Fonzi (solo) with Claude Code.
 | `docs/04-BOOKING-ENGINE.md` | Slot calculation, locking, DST rules — highest-risk code |
 | `docs/05-ROADMAP.md` | Phases and task checklist — work in this order |
 | `docs/06-UI-GUIDELINES.md` | Brand tokens, layout, Italian copy rules |
-| `docs/07-PILOT-CHECKLIST.md` | Steps for the first real pilot shop (needs deployment first) |
+| `docs/07-PILOT-CHECKLIST.md` | Steps for the first real pilot shop (app is live; real email still missing) |
 | `docs/08-MAP-SEARCH.md` | Phase 6 (built): map of search results, "Cerca in quest'area", free self-hosted tiles |
 | `docs/09-RATINGS.md` | Phase 7 (built): verified shop ratings, replies, moderation, GDPR |
+| `docs/10-PILOT-FEEDBACK.md` | Phase 8: pilot feedback button with the user's last actions, Super Admin only |
 
 If a request conflicts with these docs, say so and propose an update to the doc (and the Decisions log) before coding.
 

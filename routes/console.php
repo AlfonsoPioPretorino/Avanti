@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\FeedbackReport;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -29,3 +30,7 @@ Schedule::command('avanti:low-stock-digest')->dailyAt('08:00')->timezone('Europe
 
 // Ratings: "Com'è andata?" the day after a completed visit (docs/09-RATINGS.md §5).
 Schedule::command('avanti:rating-invitations')->dailyAt('10:00')->timezone('Europe/Rome')->withoutOverlapping();
+
+// Pilot feedback: reports and their screenshots are deleted 180 days after creation (docs/10-PILOT-FEEDBACK.md §8).
+Schedule::command('model:prune', ['--model' => [FeedbackReport::class]])
+    ->dailyAt('03:30')->timezone('Europe/Rome')->withoutOverlapping();

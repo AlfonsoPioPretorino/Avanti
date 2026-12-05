@@ -36,4 +36,32 @@ return [
         'last_name' => env('AVANTI_ADMIN_LAST_NAME', 'Avanti'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | App version (shown on pilot feedback reports)
+    |--------------------------------------------------------------------------
+    |
+    | Set at deploy (e.g. the git commit). Empty → App\Domain\Feedback\AppVersion reads the short commit
+    | from .git, or reports none.
+    |
+    */
+    'version' => env('AVANTI_VERSION'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pilot feedback (docs/10-PILOT-FEEDBACK.md)
+    |--------------------------------------------------------------------------
+    |
+    | Off by default: no button, no trail recorded. Existing reports are still pruned after
+    | `retention_days`. The request ID (X-Request-Id, log context) is always on.
+    |
+    */
+    'feedback' => [
+        'enabled' => (bool) env('AVANTI_FEEDBACK_ENABLED', false),
+        'trail_size' => 30,
+        'retention_days' => 180,
+        'per_hour' => 5,
+        'per_day' => 20,
+    ],
+
 ];

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\FeedbackScreenshotController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -17,6 +18,11 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::view('/profilo', 'account.profile')->name('profile');
     Route::view('/password', 'account.password')->name('password');
 });
+
+// Pilot feedback screenshots (docs/10-PILOT-FEEDBACK.md §7): private disk, active Super Admins only.
+// Not under a Filament resource path (/admin/feedback-reports), so it never collides with the panel's routes.
+Route::middleware('auth')->get('/admin/feedback/{feedbackReport:ulid}/screenshot', FeedbackScreenshotController::class)
+    ->name('admin.feedback.screenshot');
 
 Route::view('/termini', 'legal.terms')->name('legal.terms');
 Route::view('/privacy', 'legal.privacy')->name('legal.privacy');

@@ -15,7 +15,7 @@
 | Database | **MySQL 8** | Requested; well supported; `SELECT … FOR UPDATE` for booking locks. |
 | Queue | `database` driver | No Redis needed on a small VPS. |
 | Cache / sessions | `database` (or `file`) | Same reason. |
-| Mail | `log` driver in dev + **Mailpit** locally; real provider later (placeholder) | Deferred decision. |
+| Mail | `log` driver in dev + **Mailpit** locally; real provider later (placeholder). The app is live on the VPS without one yet (2026-12-05) | Deferred decision, one of the last tasks. |
 | Auth scaffolding | **Laravel Breeze (Livewire stack)** or Fortify + own views | Email/password, verification, reset. |
 | Roles/permissions | Own small implementation on `shop_members` (role + JSON permissions) + Policies | Roles are per-shop; packages like spatie/permission are global-first and add weight. |
 | Images | `intervention/image` for resizing, stored on `public` disk | Logos, covers, gallery, staff photos. |
@@ -99,7 +99,9 @@ Conventions: business logic lives in `Actions` and `Domain`, not in Livewire com
 - Scheduled tasks: send 24h reminders (every 15 min, idempotent via `reminder_sent_at`), mark past
   `confirmed` appointments as `completed` after end + 12h (shop setting, optional), prune old notifications,
   generate next year's holiday suggestions (yearly), low-stock digest to owners (`avanti:low-stock-digest`, daily
-  08:00 Rome, only shops with the inventory feature and something low).
+  08:00 Rome, only shops with the inventory feature and something low), prune pilot feedback reports older than
+  180 days (`model:prune`, daily).
+- Every request gets a request ID (`X-Request-Id` header, `request_id` in every log line), see `10-PILOT-FEEDBACK.md` §6.
 
 ## 7. Security checklist
 - Policies for every model; `authorize()` in every Livewire action.

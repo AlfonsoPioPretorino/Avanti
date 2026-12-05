@@ -9,5 +9,9 @@
             <h2 class="mb-2 text-lg font-semibold">{{ __('legal.privacy.ratings.title') }}</h2>
             <p class="text-stone-700">{{ __('legal.privacy.ratings.text') }}</p>
         </x-ui.card>
+        <x-ui.card>
+            <h2 class="mb-2 text-lg font-semibold">{{ __('legal.privacy.feedback.title') }}</h2>
+            <p class="text-stone-700">{{ __('legal.privacy.feedback.text') }}</p>
+        </x-ui.card>
     </article>
 </x-layouts.public>
