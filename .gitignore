@@ -32,3 +32,5 @@ Thumbs.db
 /.claude/settings.local.json
 /database/*.sqlite*
 /graphify-out
+.DEMO.md
+/.claude/worktrees
