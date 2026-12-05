@@ -207,6 +207,18 @@ appointment the sale takes its customer. Indexes (`shop_id`,`sold_at`), (`shop_m
 `StockMovementType`, `PaymentMethod` (labels for the last two in `lang/it/inventory.php`).
 Each enum has a `label()` returning a translated Italian string.
 
+## Planned (Phase 7 – ratings, not migrated yet)
+Full rules in `09-RATINGS.md` §8.
+- **`shop_ratings`** 🏷: `ulid`, `shop_id`, `user_id`, `customer_id` null, `appointment_id` null (last completed visit),
+  `visited_at`, `stars` (1–5), `body` text null (≤ 1000, null for health categories), `edited_at`, `status`
+  (`published`,`hidden`), `hidden_reason`/`hidden_by_user_id`/`hidden_at`, `reply_body`/`reply_by_user_id`/
+  `replied_at`/`reply_edited_at`. Unique (`shop_id`,`user_id`).
+- **`rating_reports`**: `shop_rating_id`, `reporter_user_id`, `reason`, `note`, `resolved_at`, `resolved_by_user_id`.
+  Unique (`shop_rating_id`,`reporter_user_id`).
+- New columns: `shops.rating_count` / `rating_avg` (published only), `users.notify_rating_invitations`,
+  `appointments.rating_invited_at`.
+- Phase 6 (map search) needs **no** schema change: it uses the existing (`latitude`,`longitude`) index.
+
 ## Future tables (not in MVP)
 `plans`, `subscriptions`, `features`, `payments`,
 `waiting_list_entries`, `push_subscriptions`, `shop_locations`.

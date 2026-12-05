@@ -59,6 +59,29 @@
 - [x] Demo seeder (2–3 realistic shops with staff, services, appointments).
 - [ ] Pilot checklist with a real shop.
 
+## Phase 6 – Map search (`08-MAP-SEARCH.md`)
+> Approved 2026-12-05. Comes **before deployment** (Later #4). Leaflet only, no paid map services.
+- [ ] `ShopSearch` area filter (bounding box on the indexed lat/lng, nearest to the box centre) + `area` URL param with validation (Italy, size, order) + tests.
+- [ ] Pins endpoint for the current filters (max 300, public shops only, rate limited) + lazy pin card (logo, next free slot, "Prenota") + tests.
+- [ ] Map view on `/cerca` and category pages: desktop list + sticky map, phone "Lista / Mappa" toggle, lazy `map.js`.
+- [ ] Leaflet.markercluster (npm, same lazy chunk) + Avanti pin style.
+- [ ] "Cerca in quest'area" (manual pan/zoom only, min zoom 9; replaces city/radius/"Vicino a me"; `area` in the URL only after a manual area search) + privacy tests.
+- [ ] `MapTiles` driver-aware (`MAP_TILES_DRIVER=osm|pmtiles`), `osm` kept for local/tests; protomaps-leaflet wiring behind the `pmtiles` driver.
+- [ ] Accessibility (keyboard pins, toggle, button announced) + mobile pass + Italian strings.
+
+## Phase 7 – Shop ratings (`09-RATINGS.md`)
+> Approved 2026-12-05. Comes **before deployment** (Later #4).
+- [ ] Migrations: `shop_ratings`, `rating_reports`, `shops.rating_count/rating_avg`, `users.notify_rating_invitations`, `appointments.rating_invited_at`; models, factories, enums.
+- [ ] `Domain\Ratings` (eligibility window, Bayesian score, author name) + unit tests with a mocked clock (DST edges).
+- [ ] Rating actions (submit/edit/delete, aggregate recalculated under a shop row lock) + policies + concurrency test.
+- [ ] Customer UI: rating form `/s/{slug}/valuta`, "Valuta" on completed appointments, "Le mie valutazioni" `/account/valutazioni`; health categories stars only + "Paziente verificato".
+- [ ] Public display: shop page section (≥ 3 = average + distribution, else "Nuovo su Avanti"), cards in search and map, "Più votati" sort, JSON-LD `aggregateRating`.
+- [ ] Owner page "Valutazioni" `/gestione/{shop}/valutazioni`: replies (not for health), reports + tenant-isolation tests.
+- [ ] Reports from logged-in users; Filament "Valutazioni" resource: hide/restore with reason, audit log.
+- [ ] Invitation email (`avanti:rating-invitations`, daily 10:00, 60-day throttle, preference toggle) + reply email.
+- [ ] GDPR: export includes ratings; `DeleteAccount` deletes ratings/replies/reports and recalculates; privacy text note.
+- [ ] Demo seeder: ratings for demo shops (one with a reply, one reported).
+
 ## Later (post-MVP, in rough priority)
 1. [x] Maps (OpenStreetMap + Leaflet), geocoding of shop addresses, map on the shop page, "near me" search.
    *(Done 2026-12-04: Nominatim geocoding queued on address change, adjustable pin in settings, map on `/s/{slug}`,
@@ -72,7 +95,9 @@
    a while, new vs returning, no-show rate, busiest days/hours and services. **Done** (2026-12-04): owner-only page
    "Statistiche" `/gestione/{shop}/statistiche`, see `01-PRODUCT-SPEC.md` §4.7 and the Decisions log.
 4. Deployment to IONOS VPS (Nginx, PHP-FPM, MySQL, supervisor, cron, HTTPS, backups) + domain + real email provider
-   (e.g. Brevo). Unblocks the pilot (Phase 5).
+   (e.g. Brevo). Unblocks the pilot (Phase 5). **Moved after Phases 6 and 7** (Fonzi, 2026-12-05). Includes the
+   self-hosted map tiles: Protomaps Italy extract served by Nginx, `MAP_TILES_DRIVER=pmtiles` (`08-MAP-SEARCH.md` §7;
+   free only, no paid tile provider).
 5. PWA (manifest, service worker) + web push notifications.
 6. Point of sale (till) and sales reports by period, product and staff member.
 7. Plans & subscriptions (Stripe: card + SEPA), central feature gating, admin plan management.

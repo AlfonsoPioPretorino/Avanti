@@ -5,7 +5,8 @@
 
 ## 0. Blocking prerequisite — decide first
 The MVP runs only locally. A real pilot needs the app reachable by the shop and its customers, with real email.
-That is roadmap **"Later #1"** (deployment, domain, email provider), explicitly out of MVP scope.
+That is roadmap **"Later #4"** (deployment, domain, email provider), explicitly out of MVP scope. Since 2026-12-05
+deployment comes **after Phase 6 (map search) and Phase 7 (ratings)**, so the pilot waits for those too.
 
 - [ ] Decision: bring deployment forward for the pilot (yes / no, date) — log it in `context.md`.
 - [ ] Domain chosen and DNS pointing to the server (01-PRODUCT-SPEC §7 open question).
