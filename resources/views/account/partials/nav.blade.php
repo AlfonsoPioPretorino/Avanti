@@ -4,6 +4,7 @@
         'account.password' => ['account.password', __('auth.nav.password')],
         'account.appointments.index' => ['account.appointments.*', __('appointments.nav')],
         'account.favourites' => ['account.favourites', __('account.nav.favourites')],
+        'account.ratings' => ['account.ratings', __('ratings.account.title')],
         'account.privacy' => ['account.privacy', __('account.nav.privacy')],
     ];
 @endphp

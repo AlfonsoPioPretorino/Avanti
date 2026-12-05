@@ -3,6 +3,7 @@
     $user = auth()->user();
     $marketing = old('marketing', $user->hasGrantedConsent(\App\Enums\ConsentType::Marketing));
     $reminders = old('notify_reminders', $user->notify_reminders);
+    $ratingMails = old('notify_rating_invitations', $user->notify_rating_invitations);
 @endphp
 
 <x-layouts.public :title="__('account.profile.title')">
@@ -49,6 +50,8 @@
                 <div class="flex flex-col gap-4">
                     <input type="hidden" name="notify_reminders" value="0">
                     @include('auth.partials.checkbox', ['name' => 'notify_reminders', 'label' => __('account.profile.notify_reminders'), 'checked' => (bool) $reminders])
+                    <input type="hidden" name="notify_rating_invitations" value="0">
+                    @include('auth.partials.checkbox', ['name' => 'notify_rating_invitations', 'label' => __('account.profile.notify_rating_invitations'), 'checked' => (bool) $ratingMails])
                     <input type="hidden" name="marketing" value="0">
                     @include('auth.partials.checkbox', ['name' => 'marketing', 'label' => __('account.profile.marketing'), 'checked' => (bool) $marketing])
                     <p class="text-sm text-stone-600">{{ __('account.profile.marketing_hint') }}</p>

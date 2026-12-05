@@ -16,7 +16,7 @@ database/seeders/demo-images/
 Formats: jpg, jpeg, png, webp; keep them under ~3000 px per side (they are resized to WebP like uploads).
 Only empty slots are filled: to swap an image, remove it in the shop settings (or run `composer demo`) and seed again.
 
-Shop slugs: `barberia-del-naviglio`, `centro-estetico-iris`, `barberia-garganica`, `parrucchiera-stella`, `nail-studio-aurora`, `fisioterapia-del-gargano`, `hair-lab-apricena`, `centro-estetico-varano`.
+Shop slugs (all in the province of Foggia): `barberia-garganica`, `parrucchiera-stella`, `nail-studio-aurora`, `fisioterapia-del-gargano`, `hair-lab-apricena`, `centro-estetico-varano`.
 
 The pictures are committed with the repository (private). Some are watermarked stock previews: replace them with
 licensed images before any public demo. No photos of real people without their consent.

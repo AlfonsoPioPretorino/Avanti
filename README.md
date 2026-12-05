@@ -61,22 +61,24 @@ Every account below uses the password **`password`**. Local only: never seed the
 | `admin@avanti.test` | Super Admin (`migrate --seed`) | Open the admin panel at `/admin` |
 | `giulia.bianchi@demo.avanti.test` | Customer, no shop | Search, book, manage "I miei appuntamenti" |
 | `luca.verdi@demo.avanti.test` | Customer, no shop | Same as Giulia (a second customer for concurrent tests) |
-| `marco.ferrante@demo.avanti.test` | Owner of Barberia del Naviglio (Milano, auto-confirm) | Calendar, customers, settings at `/gestione/barberia-del-naviglio` |
-| `chiara.martelli@demo.avanti.test` | Owner of Centro Estetico Iris (Bologna, manual approval) | Pending requests to confirm at `/gestione/centro-estetico-iris` |
-| `davide.russo@demo.avanti.test` | Collaborator at Barberia del Naviglio (afternoons + Saturday; no hot-towel shave) | Staff view: own calendar, limited permissions |
-| `sara.gentile@demo.avanti.test` | Collaborator at Centro Estetico Iris (Mon pm, Wed–Sat; manicure and massage only) | Staff view: own calendar, limited permissions |
 
-Six more shops around the Gargano (FG) show the map search with real clusters; their owners and collaborators
-use the same password:
+The six demo shops are all in the province of Foggia, around the Gargano (map search with real clusters). Each has
+an owner and a collaborator with a login (own working hours, only some services), same password:
 
 | Shop (town) | Owner | Collaborator |
 |---|---|---|
-| Barberia Garganica (San Nicandro Garganico) | `antonio.lombardi@demo.avanti.test` | `michele.desantis@demo.avanti.test` |
+| Barberia Garganica (San Nicandro Garganico; auto-confirm) | `antonio.lombardi@demo.avanti.test` | `michele.desantis@demo.avanti.test` |
 | Parrucchiera Stella (San Nicandro Garganico) | `stella.ciavarella@demo.avanti.test` | `anna.giuliani@demo.avanti.test` |
 | Nail Studio Aurora (San Nicandro Garganico) | `aurora.mastromatteo@demo.avanti.test` | `ilaria.fania@demo.avanti.test` |
 | Studio di Fisioterapia del Gargano (San Nicandro Garganico; health category, manual approval) | `nicola.damiani@demo.avanti.test` | `teresa.lauriola@demo.avanti.test` |
 | Hair Lab Apricena (Apricena) | `giuseppe.petrucci@demo.avanti.test` | `martina.zuccarino@demo.avanti.test` |
 | Centro Estetico Varano (Cagnano Varano; manual approval) | `lucia.sacco@demo.avanti.test` | `elena.notarangelo@demo.avanti.test` |
+
+Ratings (Phase 7): most demo shops have a few ratings from Giulia, Luca and five reviewer accounts
+(`marta.colombo@`, `paolo.esposito@`, `sofia.greco@`, `antonio.marino@`, `elisa.fontana@demo.avanti.test`, same
+password). Some have an owner reply, and one rating at Centro Estetico Varano is reported (admin `/admin/ratings`).
+Parrucchiera Stella and Hair Lab Apricena stay "Nuovo su Avanti" (under 3 ratings). Invitation e-mails go out at
+10:00 for yesterday's visits: `php artisan avanti:rating-invitations`.
 
 Pictures (logo, cover, gallery, staff photos) are optional: see `database/seeders/demo-images/README.md`.
 

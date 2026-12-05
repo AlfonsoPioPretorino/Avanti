@@ -102,9 +102,17 @@
             <p class="text-sm text-stone-600" role="status" aria-live="polite" data-results-count>
                 {{ trans_choice('search.results_count', $shops->total(), ['count' => $shops->total()]) }}
             </p>
-            @if ($hasFilters)
-                <x-ui.button variant="ghost" size="sm" wire:click="clearFilters">{{ __('search.clear') }}</x-ui.button>
-            @endif
+            <div class="flex flex-wrap items-center gap-2">
+                <label for="field-ordine" class="text-sm font-medium text-ink">{{ __('ratings.sort.label') }}</label>
+                <select id="field-ordine" wire:model.live="ordine" data-sort
+                        class="min-h-11 rounded-xl border border-stone-500 bg-white px-3 py-1.5 text-sm text-ink focus:border-brand-700 focus:ring-2 focus:ring-brand-700/30 focus:outline-none sm:min-h-9">
+                    <option value="">{{ ($area !== null || $bounds !== null) ? __('ratings.sort.nearest') : __('ratings.sort.name') }}</option>
+                    <option value="{{ \App\Domain\Discovery\ShopSearch::SORT_TOP_RATED }}">{{ __('ratings.sort.top_rated') }}</option>
+                </select>
+                @if ($hasFilters)
+                    <x-ui.button variant="ghost" size="sm" wire:click="clearFilters">{{ __('search.clear') }}</x-ui.button>
+                @endif
+            </div>
         </div>
 
         @if ($shops->isEmpty())
@@ -138,6 +146,7 @@
                                     <p class="text-sm text-stone-600">
                                         {{ $shop->category?->name }}@if ($shop->city) · {{ $shop->city }}@endif
                                     </p>
+                                    @include('public.partials.rating-summary', ['summary' => \App\Domain\Ratings\RatingSummary::for($shop)])
                                     @if (($area !== null || $bounds !== null) && $shop->getAttribute('distance_km') !== null)
                                         <p class="text-sm font-semibold text-ink" data-distance>{{ \App\Domain\Geo\Distance::label((float) $shop->getAttribute('distance_km')) }}</p>
                                     @endif
@@ -204,6 +213,23 @@
                                     <div class="min-w-0">
                                         <h2 class="text-base font-semibold leading-snug" x-text="card.name"></h2>
                                         <p class="text-sm text-stone-600" x-text="[card.category, card.city].filter(Boolean).join(' · ')"></p>
+                                        <p class="flex items-center gap-1.5 text-sm" x-show="card.rating" data-card-rating>
+                                            <template x-if="card.rating?.average">
+                                                <span class="inline-flex items-center gap-1.5">
+                                                    <span class="inline-flex gap-0.5" aria-hidden="true">
+                                                        <template x-for="i in 5" x-bind:key="i">
+                                                            <svg class="size-4" viewBox="0 0 24 24" x-bind:class="Math.round(card.rating.stars) >= i ? 'text-amber-600' : 'text-stone-300'"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" /></svg>
+                                                        </template>
+                                                    </span>
+                                                    <span class="font-semibold text-ink" aria-hidden="true" x-text="card.rating.average"></span>
+                                                    <span class="text-stone-600" aria-hidden="true" x-text="'(' + card.rating.count + ')'"></span>
+                                                    <span class="sr-only" x-text="card.rating.label"></span>
+                                                </span>
+                                            </template>
+                                            <template x-if="! card.rating?.average">
+                                                <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700" x-text="card.rating?.label"></span>
+                                            </template>
+                                        </p>
                                         <p x-show="card.distance" class="text-sm font-semibold text-ink" x-text="card.distance"></p>
                                     </div>
                                 </div>

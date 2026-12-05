@@ -7,8 +7,10 @@ namespace App\Actions\Account;
 use App\Models\Appointment;
 use App\Models\Consent;
 use App\Models\Customer;
+use App\Models\RatingReport;
 use App\Models\Shop;
 use App\Models\ShopMember;
+use App\Models\ShopRating;
 use App\Models\User;
 use App\Support\DateFormat;
 use Carbon\CarbonImmutable;
@@ -24,7 +26,8 @@ use Carbon\CarbonInterface;
  */
 final class ExportUserData
 {
-    public const int FORMAT_VERSION = 1;
+    /** 2: ratings and rating reports added (Phase 7). */
+    public const int FORMAT_VERSION = 2;
 
     /**
      * @return array<string, mixed>
@@ -39,6 +42,8 @@ final class ExportUserData
             'favourites' => $this->favourites($user),
             'shops' => $this->customerProfiles($user),
             'memberships' => $this->memberships($user),
+            'ratings' => $this->ratings($user),
+            'rating_reports' => $this->ratingReports($user),
         ];
     }
 
@@ -162,6 +167,50 @@ final class ExportUserData
             'is_active' => $member->is_active,
             'created_at' => $this->utc($member->created_at),
         ])->values()->all();
+    }
+
+    /**
+     * The user's ratings with the shop's reply (docs/09-RATINGS.md §7), hidden ones included.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function ratings(User $user): array
+    {
+        $ratings = $user->ratings()->orderBy('created_at')->orderBy('id')->get();
+        $shops = Shop::query()->withTrashed()->whereIn('id', $ratings->pluck('shop_id'))->pluck('name', 'id');
+
+        return $ratings->map(fn (ShopRating $rating): array => [
+            'shop' => $shops->get($rating->shop_id),
+            'stars' => $rating->stars,
+            'text' => $rating->body,
+            'visit_at_utc' => $this->utc($rating->visited_at),
+            'status' => $rating->status->value,
+            'hidden_reason' => $rating->hidden_reason,
+            'reply' => $rating->reply_body,
+            'replied_at' => $this->utc($rating->replied_at),
+            'created_at' => $this->utc($rating->created_at),
+            'edited_at' => $this->utc($rating->edited_at),
+        ])->values()->all();
+    }
+
+    /**
+     * Reports filed by the user (not the ratings they concern: those are other people's data).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function ratingReports(User $user): array
+    {
+        return RatingReport::query()
+            ->where('reporter_user_id', $user->id)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (RatingReport $report): array => [
+                'reason' => $report->reason->value,
+                'note' => $report->note,
+                'resolved' => $report->resolved_at !== null,
+                'created_at' => $this->utc($report->created_at),
+            ])->values()->all();
     }
 
     /** The favourites pivot has no casts: `created_at` comes back as a UTC string. */

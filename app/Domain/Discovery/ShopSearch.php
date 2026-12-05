@@ -6,6 +6,8 @@ namespace App\Domain\Discovery;
 
 use App\Domain\Geo\Distance;
 use App\Domain\Geo\MapBounds;
+use App\Domain\Ratings\RatingRules;
+use App\Domain\Ratings\RatingScore;
 use App\Models\Service;
 use App\Models\Shop;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,16 +26,25 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * - map area (optional, "Cerca in quest'area", docs/08-MAP-SEARCH.md): only shops inside the box, nearest
  *   to its centre first, with `distance_km`. Replaces the area and the city filter.
  *
+ * Sort: by name (or nearest first in a distance search); "Più votati" ranks shops with at least
+ * RatingRules::MIN_FOR_AVERAGE ratings by the weighted score (RatingScore), ties by count, then the others by name.
+ *
  * Matching is case- and accent-insensitive thanks to the utf8mb4_unicode_ci collation ("forli" finds "Forlì").
  */
 final class ShopSearch
 {
     public const int MAX_TERM_LENGTH = 100;
 
+    /** `?ordine=voto` "Più votati" (docs/09-RATINGS.md §4). */
+    public const string SORT_TOP_RATED = 'voto';
+
+    /** @var list<string> */
+    public const array SORTS = ['', self::SORT_TOP_RATED];
+
     /**
      * @return Builder<Shop>
      */
-    public function query(?string $text, ?string $city, ?string $categorySlug, ?SearchArea $area = null, ?MapBounds $bounds = null): Builder
+    public function query(?string $text, ?string $city, ?string $categorySlug, ?SearchArea $area = null, ?MapBounds $bounds = null, string $sort = ''): Builder
     {
         $area = $bounds === null ? $area : null;
         $text = self::clean($text);
@@ -57,6 +68,26 @@ final class ShopSearch
             })
             ->when($city !== null, fn (Builder $query) => $query->where('shops.city', 'like', self::like((string) $city)))
             ->when($categorySlug !== null, fn (Builder $query) => $query->whereHas('category', fn (Builder $category) => $category->where('slug', $categorySlug)))
+            ->orderBy('shops.name')
+            ->orderBy('shops.id')
+            ->when($sort === self::SORT_TOP_RATED, fn (Builder $query) => self::topRated($query));
+    }
+
+    /**
+     * "Più votati": ranked shops (≥ MIN_FOR_AVERAGE ratings) by weighted score, then by count; the others
+     * follow by name (MySQL puts the NULLs of the CASE last in a descending order).
+     *
+     * @param  Builder<Shop>  $query
+     * @return Builder<Shop>
+     */
+    private static function topRated(Builder $query): Builder
+    {
+        $min = RatingRules::MIN_FOR_AVERAGE;
+        $weight = RatingRules::SCORE_WEIGHT;
+
+        return $query->reorder()
+            ->orderByRaw('CASE WHEN shops.rating_count >= ? THEN '.RatingScore::sql().' END DESC', [$min, $weight, RatingScore::platformMean(), $weight])
+            ->orderByRaw('CASE WHEN shops.rating_count >= ? THEN shops.rating_count END DESC', [$min])
             ->orderBy('shops.name')
             ->orderBy('shops.id');
     }

@@ -43,4 +43,13 @@ class ShopPolicy
     {
         return $this->isOwner($user, $shop);
     }
+
+    /**
+     * Ratings page (/gestione/{shop}/valutazioni): owners only, like Statistiche (docs/09-RATINGS.md §6).
+     * Staff see the ratings on the public page only.
+     */
+    public function viewRatings(User $user, Shop $shop): bool
+    {
+        return $this->isOwner($user, $shop);
+    }
 }

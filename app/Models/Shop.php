@@ -39,6 +39,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property BookingSettings $booking_settings
  * @property string $plan_code
  * @property LocationSource|null $location_source
+ * @property int $rating_count Published ratings (ShopRatingAggregate)
+ * @property string|null $rating_avg Average of the published ratings, 2 decimals
  */
 #[Fillable([
     'category_id', 'name', 'slug', 'description',
@@ -61,6 +63,7 @@ class Shop extends Model
         'timezone' => 'Europe/Rome',
         'plan_code' => 'free',
         'booking_settings' => '{}',
+        'rating_count' => 0,
     ];
 
     protected static function booted(): void
@@ -98,6 +101,8 @@ class Shop extends Model
             'location_source' => LocationSource::class,
             'social_links' => 'array',
             'booking_settings' => BookingSettings::class,
+            'rating_count' => 'integer',
+            'rating_avg' => 'decimal:2',
         ];
     }
 
@@ -207,6 +212,16 @@ class Shop extends Model
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class)->withoutGlobalScope(ShopScope::class);
+    }
+
+    /**
+     * Ratings of this shop (all statuses), explicitly scoped by this shop's id.
+     *
+     * @return HasMany<ShopRating, $this>
+     */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(ShopRating::class)->withoutGlobalScope(ShopScope::class);
     }
 
     public function isActive(): bool

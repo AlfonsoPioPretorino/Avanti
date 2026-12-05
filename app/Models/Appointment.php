@@ -44,6 +44,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $duration_minutes
  * @property string|null $cancellation_reason
  * @property CarbonImmutable|null $reminder_sent_at
+ * @property CarbonImmutable|null $rating_invited_at
  * @property int|null $created_by_user_id
  */
 class Appointment extends Model
@@ -80,6 +81,7 @@ class Appointment extends Model
             'blocked_starts_at' => 'immutable_datetime',
             'blocked_ends_at' => 'immutable_datetime',
             'reminder_sent_at' => 'immutable_datetime',
+            'rating_invited_at' => 'immutable_datetime',
             'status' => AppointmentStatus::class,
             'source' => AppointmentSource::class,
             'price_cents' => 'integer',

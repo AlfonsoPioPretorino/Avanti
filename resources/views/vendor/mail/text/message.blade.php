@@ -1,4 +1,4 @@
-@props(['accent' => null, 'reason' => null, 'preferencesUrl' => null])
+@props(['accent' => null, 'reason' => null, 'preferencesUrl' => null, 'preferencesText' => null, 'preferencesLink' => null])
 <x-mail::layout>
     {{-- Header --}}
     <x-slot:header>
@@ -27,7 +27,7 @@
 
 @endif
 @if (filled($preferencesUrl))
-{{ __('notifications.footer.preferences') }} {{ __('notifications.footer.preferences_link') }}: {{ $preferencesUrl }}
+{{ $preferencesText ?? __('notifications.footer.preferences') }} {{ $preferencesLink ?? __('notifications.footer.preferences_link') }}: {{ $preferencesUrl }}
 
 @endif
 {{ __('notifications.footer.signature', ['year' => date('Y'), 'app' => config('app.name')]) }}

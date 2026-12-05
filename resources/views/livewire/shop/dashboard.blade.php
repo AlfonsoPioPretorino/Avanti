@@ -33,6 +33,12 @@
                class="text-sm font-medium text-brand-700 hover:underline">{{ __('analytics.dashboard_link') }}</a>
         </div>
     @endif
+    @if ($isOwner && Route::has('shop.ratings.index'))
+        <div>
+            <a href="{{ route('shop.ratings.index', ['shop' => $shop]) }}" data-test="ratings-link"
+               class="text-sm font-medium text-brand-700 hover:underline">{{ __('ratings.owner.dashboard_link') }}</a>
+        </div>
+    @endif
     @include('livewire.shop.inventory.partials.low-stock-alert', ['lowStock' => $lowStock, 'shop' => $shop, 'linkProducts' => $linkProducts])
 
     @if ($checklist)

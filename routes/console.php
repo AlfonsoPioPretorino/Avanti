@@ -26,3 +26,6 @@ Schedule::command('avanti:holiday-reminders')->yearlyOn(12, 1, '09:00')->timezon
 
 // Inventory: owners of shops with products at or below their threshold (only when something is low).
 Schedule::command('avanti:low-stock-digest')->dailyAt('08:00')->timezone('Europe/Rome')->withoutOverlapping();
+
+// Ratings: "Com'è andata?" the day after a completed visit (docs/09-RATINGS.md §5).
+Schedule::command('avanti:rating-invitations')->dailyAt('10:00')->timezone('Europe/Rome')->withoutOverlapping();

@@ -1,9 +1,9 @@
 {{--
     Body of every Avanti notification e-mail (App\Notifications\Mail\BrandedMail). Same data as Laravel's
     notifications::email plus: $details (label => value rows shown in a panel), $accent, $reason,
-    $preferencesUrl (footer, see vendor/mail/html/message.blade.php).
+    $preferencesUrl, $preferencesText, $preferencesLink (footer, see vendor/mail/html/message.blade.php).
 --}}
-<x-mail::message :accent="$accent ?? null" :reason="$reason ?? null" :preferences-url="$preferencesUrl ?? null">
+<x-mail::message :accent="$accent ?? null" :reason="$reason ?? null" :preferences-url="$preferencesUrl ?? null" :preferences-text="$preferencesText ?? null" :preferences-link="$preferencesLink ?? null">
 @if (! empty($greeting))
 # {{ \App\Support\MailText::inline($greeting) }}
 @endif

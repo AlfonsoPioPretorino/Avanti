@@ -43,4 +43,15 @@ return [
         'manage_customers' => 'Modificare le note dei clienti',
         'manage_services' => 'Modificare servizi e prezzi',
     ],
+    'rating_status' => [
+        'published' => 'Pubblicata',
+        'hidden' => 'Nascosta',
+    ],
+    'rating_report_reason' => [
+        'offensive' => 'Linguaggio offensivo',
+        'fake' => 'Non riguarda questo negozio o è falsa',
+        'personal_data' => 'Contiene dati personali o sanitari',
+        'spam' => 'Spam o pubblicità',
+        'other' => 'Altro',
+    ],
 ];

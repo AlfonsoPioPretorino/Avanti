@@ -204,19 +204,26 @@ appointment the sale takes its customer. Indexes (`shop_id`,`sold_at`), (`shop_m
 
 ## Enums (app/Enums)
 `AppointmentStatus`, `AppointmentSource`, `ShopRole`, `StaffPermission`, `ShopStatus`, `ConsentType`, `ClosureSource`,
-`StockMovementType`, `PaymentMethod` (labels for the last two in `lang/it/inventory.php`).
+`StockMovementType`, `PaymentMethod` (labels for the last two in `lang/it/inventory.php`), `RatingStatus`,
+`RatingReportReason`.
 Each enum has a `label()` returning a translated Italian string.
 
-## Planned (Phase 7 – ratings, not migrated yet)
-Full rules in `09-RATINGS.md` §8.
-- **`shop_ratings`** 🏷: `ulid`, `shop_id`, `user_id`, `customer_id` null, `appointment_id` null (last completed visit),
-  `visited_at`, `stars` (1–5), `body` text null (≤ 1000, null for health categories), `edited_at`, `status`
-  (`published`,`hidden`), `hidden_reason`/`hidden_by_user_id`/`hidden_at`, `reply_body`/`reply_by_user_id`/
-  `replied_at`/`reply_edited_at`. Unique (`shop_id`,`user_id`).
-- **`rating_reports`**: `shop_rating_id`, `reporter_user_id`, `reason`, `note`, `resolved_at`, `resolved_by_user_id`.
-  Unique (`shop_rating_id`,`reporter_user_id`).
-- New columns: `shops.rating_count` / `rating_avg` (published only), `users.notify_rating_invitations`,
-  `appointments.rating_invited_at`.
+## Ratings (Phase 7)
+Full rules in `09-RATINGS.md`.
+- **`shop_ratings`** 🏷: `id`, `ulid` unique, `shop_id` FK cascade, `user_id` FK cascade, `customer_id` FK null (null on
+  delete), `appointment_id` FK null (last completed visit, null on delete), `visited_at` datetime UTC, `stars` tinyint
+  unsigned (1–5), `body` text null (≤ 1000, null for health categories), `edited_at` null, `status` string
+  (`published`,`hidden`; `RatingStatus`), `hidden_reason` string(255) null, `hidden_by_user_id` FK null, `hidden_at`
+  null, `reply_body` text null, `reply_by_user_id` FK null, `replied_at` / `reply_edited_at` null, timestamps.
+  Unique (`shop_id`,`user_id`); indexes (`shop_id`,`status`,`created_at`), (`user_id`).
+- **`rating_reports`** (platform): `id`, `shop_rating_id` FK cascade, `reporter_user_id` FK cascade, `reason` string
+  (`RatingReportReason`: offensive, fake, personal_data, spam, other), `note` string(255) null, `resolved_at` null,
+  `resolved_by_user_id` FK null, `created_at`. Unique (`shop_rating_id`,`reporter_user_id`); indexes
+  (`reporter_user_id`,`created_at`), (`resolved_at`,`shop_rating_id`).
+- **`shops`**: `rating_count` unsigned int default 0, `rating_avg` decimal(3,2) null — published ratings only, kept by
+  `ShopRatingAggregate` under a shop row lock (no index: the "Più votati" sort orders by an expression).
+- **`users`**: `notify_rating_invitations` bool default true (invitation + reply e-mails).
+- **`appointments`**: `rating_invited_at` datetime null — when the rating invitation was sent.
 - Phase 6 (map search) needs **no** schema change: it uses the existing (`latitude`,`longitude`) index.
 
 ## Future tables (not in MVP)

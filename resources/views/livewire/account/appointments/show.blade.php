@@ -65,6 +65,9 @@
 
     <div class="flex flex-col gap-3">
         <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            @if ($rateLabel)
+                <x-ui.button :href="route('ratings.create', $shop)" data-test="rate-appointment">{{ $rateLabel }}</x-ui.button>
+            @endif
             @unless ($status->isCancelled())
                 <x-ui.button :href="route('account.appointments.ics', $appointment)" variant="secondary">{{ __('appointments.actions.add_to_calendar') }}</x-ui.button>
             @endunless

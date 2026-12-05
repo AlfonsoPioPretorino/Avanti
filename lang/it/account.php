@@ -13,6 +13,7 @@ return [
         'resend' => 'Invia di nuovo il link di verifica',
         'preferences' => 'Preferenze',
         'notify_reminders' => 'Ricevi via email un promemoria prima dei tuoi appuntamenti',
+        'notify_rating_invitations' => 'Ricevi via email l’invito a valutare un’attività dopo una visita e l’avviso quando il titolare risponde alla tua valutazione',
         'marketing' => 'Voglio ricevere offerte e novità via email',
         'marketing_hint' => 'Puoi cambiare idea quando vuoi.',
         'submit' => 'Salva modifiche',

@@ -31,6 +31,8 @@ use App\Domain\Booking\SlotNoLongerAvailable;
 use App\Domain\Hours\LocalDateTime;
 use App\Domain\Hours\WeeklySchedule;
 use App\Domain\Media\ImageVariant;
+use App\Domain\Ratings\RatingScore;
+use App\Domain\Ratings\ShopRatingAggregate;
 use App\Domain\Shop\BookingSettings;
 use App\Domain\Tenancy\CurrentShop;
 use App\Enums\AppointmentSource;
@@ -38,6 +40,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\ClosureSource;
 use App\Enums\ConsentType;
 use App\Enums\LocationSource;
+use App\Enums\RatingReportReason;
 use App\Enums\ShopRole;
 use App\Enums\ShopStatus;
 use App\Enums\StaffPermission;
@@ -49,10 +52,12 @@ use App\Models\Appointment;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\RatingReport;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\ShopMember;
 use App\Models\ShopPhoto;
+use App\Models\ShopRating;
 use App\Models\TimeOff;
 use App\Models\User;
 use App\Support\ItalianHolidays;
@@ -62,6 +67,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -73,12 +79,11 @@ use Random\Randomizer;
  * Demo data for trying new features locally. NOT called by DatabaseSeeder.
  * Run: `php artisan db:seed --class=DemoSeeder` (seeds the categories when missing).
  *
- * - 2 customers without a shop (they book online at both shops);
- * - 8 shop owners, one published shop each: a barber in Milano (auto-confirm), a beauty centre in Bologna
- *   (manual approval, so it has pending requests), and six around the Gargano for the map search: in
- *   San Nicandro Garganico (FG) a barber, a hair salon, a nail studio and a physiotherapy practice (health
- *   category, manual approval), plus a hair salon in Apricena and a beauty centre in Cagnano Varano.
- *   The owner works the opening hours and does
+ * - 2 customers without a shop (they book online at every shop);
+ * - 6 shop owners, one published shop each, all in the province of Foggia around the Gargano (map search with
+ *   real clusters): in San Nicandro Garganico a barber (auto-confirm), a hair salon, a nail studio and a
+ *   physiotherapy practice (health category, manual approval), plus a hair salon in Apricena and a beauty
+ *   centre in Cagnano Varano (manual approval, so it has pending requests). The owner works the opening hours and does
  *   every service; each shop also has a collaborator with a login, their own working hours and only some
  *   of the services (so the member filter, "anyone" and per-member availability can be tried);
  * - appointments from Monday of this week to Sunday of next week (shop-local): the past ones
@@ -89,6 +94,8 @@ use Random\Randomizer;
  * - the next national holiday as a closure, and next Wednesday afternoon off for each owner;
  * - inventory: a few products per shop (one of them low on stock), stock loads, sales (some linked to
  *   completed appointments and their customers, one by the collaborator), a return and a recount;
+ * - ratings (RATINGS) from the two customers and five reviewer accounts (RATERS): most shops show an average,
+ *   two stay "Nuovo su Avanti"; some have an owner reply, one is reported by its owner (Filament "Valutazioni");
  * - images, only when provided: files in database/seeders/demo-images/{shop slug}/ (see the README there)
  *   become the logo, cover, gallery and staff photos. Missing files are skipped; an image already set is kept.
  *
@@ -123,6 +130,53 @@ class DemoSeeder extends Seeder
         ['Luca', 'Verdi', 'luca.verdi'],
     ];
 
+    /** Customers who only leave ratings (invented): [first name, last name, e-mail local part]. */
+    public const array RATERS = [
+        ['Marta', 'Colombo', 'marta.colombo'],
+        ['Paolo', 'Esposito', 'paolo.esposito'],
+        ['Sofia', 'Greco', 'sofia.greco'],
+        ['Antonio', 'Marino', 'antonio.marino'],
+        ['Elisa', 'Fontana', 'elisa.fontana'],
+    ];
+
+    /**
+     * Ratings per shop slug (docs/09-RATINGS.md): [author, stars, text, days ago, owner reply, reported by the owner].
+     * Author 0–1 = CUSTOMERS (their last completed visit there, when the rebuilt agenda has one), 2+ = RATERS.
+     * From 3 ratings a shop shows its average; below, "Nuovo su Avanti". Health shops get stars only.
+     *
+     * @var array<string, list<array{0: int, 1: int, 2: string|null, 3: int, 4: string|null, 5: bool}>>
+     */
+    public const array RATINGS = [
+        'barberia-garganica' => [
+            [1, 5, 'Antonio è bravissimo, il taglio dura settimane.', 1, 'Grazie Luca, alla prossima!', false],
+            [2, 4, 'Atmosfera da barberia di una volta.', 9, null, false],
+            [4, 5, null, 25, null, false],
+            [3, 3, 'Bene il taglio, ma ho aspettato venti minuti.', 40, null, false],
+        ],
+        'parrucchiera-stella' => [
+            [0, 5, 'Colore bellissimo, proprio quello che volevo.', 5, null, false],
+            [4, 4, 'Brave e simpatiche.', 18, null, false],
+        ],
+        'nail-studio-aurora' => [
+            [2, 5, 'Semipermanente perfetto, dura tre settimane.', 7, 'Grazie Sofia!', false],
+            [3, 4, null, 14, null, false],
+            [1, 5, 'Precisione incredibile.', 30, null, false],
+        ],
+        'fisioterapia-del-gargano' => [
+            [0, 5, null, 3, null, false],
+            [2, 5, null, 10, null, false],
+            [4, 4, null, 22, null, false],
+        ],
+        'hair-lab-apricena' => [
+            [1, 4, 'Taglio moderno e veloce.', 8, null, false],
+        ],
+        'centro-estetico-varano' => [
+            [0, 5, 'Trattamento viso rilassante, personale gentilissimo.', 4, 'Grazie mille Giulia, a presto!', false],
+            [2, 4, 'Brave e puntuali.', 15, null, false],
+            [3, 1, 'Non ci sono mai stato, ma tanto per dire: pessimi!', 6, null, true],
+        ],
+    ];
+
     /**
      * Inventory per shop slug: [name, category, SKU, barcode, price, cost (euros), low-stock threshold,
      * stock loaded]. The last product of each shop starts low on stock (alert on the dashboard).
@@ -130,18 +184,6 @@ class DemoSeeder extends Seeder
      * @var array<string, list<array{0: string, 1: string, 2: string, 3: string, 4: string, 5: string, 6: int, 7: int}>>
      */
     public const array PRODUCTS = [
-        'barberia-del-naviglio' => [
-            ['Shampoo fortificante 250 ml', 'Capelli', 'BN-SH250', '8051234000011', '14,50', '6,20', 3, 12],
-            ['Olio da barba al sandalo 50 ml', 'Barba', 'BN-OB050', '8051234000028', '18', '7,50', 2, 8],
-            ['Cera opaca 100 ml', 'Styling', 'BN-CO100', '8051234000035', '16', '6,80', 3, 6],
-            ['Balsamo dopobarba 100 ml', 'Barba', 'BN-DB100', '8051234000042', '15', '6', 3, 3],
-        ],
-        'centro-estetico-iris' => [
-            ['Crema viso idratante 50 ml', 'Viso', 'CI-CV050', '8059876000013', '32', '13,50', 2, 6],
-            ['Siero vitamina C 30 ml', 'Viso', 'CI-SV030', '8059876000020', '38', '16', 2, 5],
-            ['Crema mani nutriente 75 ml', 'Mani', 'CI-CM075', '8059876000037', '12', '4,40', 4, 10],
-            ['Olio corpo rilassante 100 ml', 'Corpo', 'CI-OC100', '8059876000044', '24', '9,80', 2, 3],
-        ],
         'barberia-garganica' => [
             ['Shampoo all’olio d’oliva 250 ml', 'Capelli', 'BG-SH250', '8052345000018', '12', '5', 3, 12],
             ['Olio da barba agli agrumi 30 ml', 'Barba', 'BG-OB030', '8052345000025', '15', '6', 2, 8],
@@ -234,9 +276,10 @@ class DemoSeeder extends Seeder
 
         try {
             $customers = array_map(fn (array $person): User => $this->user(...$person), self::CUSTOMERS);
+            $raters = array_map(fn (array $person): User => $this->user(...$person), self::RATERS);
 
             foreach (self::shops() as $spec) {
-                $shop = $this->seedShop($spec, $customers);
+                $shop = $this->seedShop($spec, $customers, $raters);
 
                 if ($shop !== null) {
                     $shops[] = $shop;
@@ -256,8 +299,9 @@ class DemoSeeder extends Seeder
     /**
      * @param  ShopSpec  $spec
      * @param  list<User>  $customers
+     * @param  list<User>  $raters
      */
-    private function seedShop(array $spec, array $customers): ?Shop
+    private function seedShop(array $spec, array $customers, array $raters): ?Shop
     {
         $shop = Shop::query()->withTrashed()->where('slug', $spec['slug'])->first();
 
@@ -276,13 +320,14 @@ class DemoSeeder extends Seeder
         $shop ??= $this->createShop($spec);
         $this->ensureLocation($shop, $spec);
 
-        app(CurrentShop::class)->runAs($shop, function () use ($shop, $spec, $customers): void {
+        app(CurrentShop::class)->runAs($shop, function () use ($shop, $spec, $customers, $raters): void {
             $this->ensureCollaborator($shop, $spec);
             $this->ensureImages($shop);
             $this->ensureNextHolidayClosure($shop);
             $this->ensureTimeOffNextWeek($shop);
             $this->rebuildAppointments($shop, $spec, $customers);
             $this->rebuildInventory($shop, $spec);
+            $this->rebuildRatings($shop, [...$customers, ...$raters]);
         });
 
         return $shop;
@@ -673,6 +718,64 @@ class DemoSeeder extends Seeder
     }
 
     /**
+     * Demo ratings (RATINGS), rebuilt on every run: the shop's ratings and reports are deleted and written
+     * again, then the aggregate is recalculated. Written directly (not through SubmitRating): the rebuilt
+     * agenda changes on every run, so the reviewers' visits are dated "N days ago" (the demo customers'
+     * ratings refer to their last completed visit when there is one).
+     *
+     * @param  list<User>  $authors  CUSTOMERS then RATERS
+     */
+    private function rebuildRatings(Shop $shop, array $authors): void
+    {
+        $specs = self::RATINGS[$shop->slug] ?? [];
+        $health = (bool) $shop->category()->value('is_health');
+        $owner = $shop->owners()->with('user')->firstOrFail()->user;
+        $now = CarbonImmutable::now();
+
+        DB::transaction(function () use ($shop, $specs, $health, $owner, $authors, $now): void {
+            ShopRatingAggregate::lock($shop->id);
+            ShopRating::query()->where('shop_id', $shop->id)->delete(); // reports cascade
+
+            foreach ($specs as [$author, $stars, $body, $daysAgo, $reply, $reported]) {
+                $user = $authors[$author];
+                $customer = app(ResolveCustomerForUser::class)->handle($shop, $user);
+                $visit = Appointment::query()->where('shop_id', $shop->id)->where('customer_id', $customer->id)
+                    ->where('status', AppointmentStatus::Completed->value)->latest('starts_at')->first();
+                $createdAt = $now->subDays($daysAgo)->setTime(19, 30);
+
+                $rating = (new ShopRating)->forceFill([
+                    'shop_id' => $shop->id,
+                    'user_id' => $user->id,
+                    'customer_id' => $customer->id,
+                    'appointment_id' => $visit?->id,
+                    'visited_at' => $visit !== null ? $visit->starts_at : $createdAt->subDay()->setTime(9, 0)->utc(),
+                    'stars' => $stars,
+                    'body' => $health ? null : $body,
+                    'reply_body' => $health ? null : $reply,
+                    'reply_by_user_id' => $health || $reply === null ? null : $owner->id,
+                    'replied_at' => $health || $reply === null ? null : $createdAt->addDay()->utc(),
+                    'created_at' => $createdAt->utc(),
+                    'updated_at' => $createdAt->utc(),
+                ]);
+                $rating->save();
+
+                if ($reported) {
+                    (new RatingReport)->forceFill([
+                        'shop_rating_id' => $rating->id,
+                        'reporter_user_id' => $owner->id,
+                        'reason' => RatingReportReason::Fake,
+                        'note' => 'Questo cliente non risulta tra le nostre visite.',
+                    ])->save();
+                }
+            }
+
+            ShopRatingAggregate::recalculate($shop->id);
+        });
+
+        Cache::forget(RatingScore::CACHE_KEY);
+    }
+
+    /**
      * Products (created when missing, matched by SKU) with their whole stock history rebuilt: the demo
      * shop's sales and stock movements are wiped (raw deletes: the ledger is append-only for the app) and
      * written again through the inventory actions, so stock = ledger.
@@ -974,6 +1077,7 @@ class DemoSeeder extends Seeder
         );
         $this->command->line('Customers without a shop: '.implode(', ', array_map(fn (User $user): string => $user->email, $customers)));
         $this->command->line('Their appointments: '.url('/account/appuntamenti'));
+        $this->command->line('Reviewers (ratings only): '.implode(', ', array_map(fn (array $person): string => $person[2].'@'.self::EMAIL_DOMAIN, self::RATERS)));
     }
 
     /**
@@ -984,84 +1088,6 @@ class DemoSeeder extends Seeder
     public static function shops(): array
     {
         return [
-            [
-                'slug' => 'barberia-del-naviglio',
-                'name' => 'Barberia del Naviglio',
-                'category' => 'barbiere',
-                'description' => 'Barberia di quartiere sul Naviglio Grande: tagli classici e moderni, rasatura con panno caldo e cura della barba.',
-                'address' => ['Alzaia Naviglio Grande 64', '20144', 'Milano', 'MI'],
-                'location' => [45.4517, 9.1691],
-                'phone' => '+390289000101',
-                'accent_color' => '#1E3A5F',
-                'owner' => ['Marco', 'Ferrante', 'marco.ferrante'],
-                'display_name' => 'Marco',
-                'collaborator' => [
-                    'user' => ['Davide', 'Russo', 'davide.russo'],
-                    'display_name' => 'Davide',
-                    'hours' => [
-                        2 => [['14:30', '19:00']],
-                        3 => [['14:30', '19:00']],
-                        4 => [['14:30', '19:00']],
-                        5 => [['14:30', '19:00']],
-                        6 => [['09:00', '17:00']],
-                    ],
-                    'services' => ['Taglio uomo', 'Regolazione barba', 'Taglio e barba'],
-                ],
-                'booking_settings' => ['auto_confirm' => true, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 45, 'cancellation_notice_hours' => 12, 'min_lead_time_minutes' => 60, 'max_future_bookings_per_customer' => 5],
-                'opening_hours' => [
-                    2 => [['09:00', '13:00'], ['14:30', '19:00']],
-                    3 => [['09:00', '13:00'], ['14:30', '19:00']],
-                    4 => [['09:00', '13:00'], ['14:30', '19:00']],
-                    5 => [['09:00', '13:00'], ['14:30', '19:00']],
-                    6 => [['09:00', '17:00']],
-                ],
-                'services' => [
-                    ['Taglio uomo', 'Taglio con forbici e macchinetta, lavaggio e styling.', 30, 0, '22'],
-                    ['Taglio e barba', 'Taglio uomo e regolazione barba.', 50, 0, '32'],
-                    ['Regolazione barba', 'Rifinitura e contorni con rasoio.', 20, 0, '12'],
-                    ['Rasatura con panno caldo', 'Rasatura tradizionale con panno caldo e balsamo.', 30, 5, '18'],
-                ],
-                'guests' => [['Giovanni', 'Sartori', '333 100 2001'], ['Alberto', 'Bellini', '333 100 2002']],
-            ],
-            [
-                'slug' => 'centro-estetico-iris',
-                'name' => 'Centro Estetico Iris',
-                'category' => 'centro-estetico',
-                'description' => 'Trattamenti viso e corpo, manicure e pedicure nel centro di Bologna. Le richieste di prenotazione vengono confermate dal centro.',
-                'address' => ['Via del Pratello 27', '40122', 'Bologna', 'BO'],
-                'location' => [44.4942, 11.3349],
-                'phone' => '+390510000202',
-                'accent_color' => '#7A3E6D',
-                'owner' => ['Chiara', 'Martelli', 'chiara.martelli'],
-                'display_name' => 'Chiara',
-                'collaborator' => [
-                    'user' => ['Sara', 'Gentile', 'sara.gentile'],
-                    'display_name' => 'Sara',
-                    'hours' => [
-                        1 => [['14:00', '19:00']],
-                        3 => [['09:30', '13:00'], ['14:00', '19:00']],
-                        4 => [['09:30', '13:00'], ['14:00', '19:00']],
-                        5 => [['09:30', '13:00']],
-                        6 => [['09:00', '14:00']],
-                    ],
-                    'services' => ['Manicure', 'Massaggio rilassante'],
-                ],
-                'booking_settings' => ['auto_confirm' => false, 'slot_interval_minutes' => 15, 'booking_horizon_days' => 60, 'cancellation_notice_hours' => 24, 'min_lead_time_minutes' => 120, 'max_future_bookings_per_customer' => 5],
-                'opening_hours' => [
-                    1 => [['14:00', '19:00']],
-                    2 => [['09:30', '13:00'], ['14:00', '19:00']],
-                    3 => [['09:30', '13:00'], ['14:00', '19:00']],
-                    4 => [['09:30', '13:00'], ['14:00', '19:00']],
-                    5 => [['09:30', '13:00'], ['14:00', '19:00']],
-                    6 => [['09:00', '14:00']],
-                ],
-                'services' => [
-                    ['Manicure', 'Limatura, cuticole e smalto classico.', 40, 5, '25'],
-                    ['Pulizia viso', 'Pulizia profonda con vapore e maschera lenitiva.', 60, 10, '55'],
-                    ['Massaggio rilassante', 'Massaggio total body con oli caldi.', 50, 10, '50'],
-                ],
-                'guests' => [['Laura', 'Benedetti', '333 100 2003'], ['Marta', 'Pellegrini', '333 100 2004']],
-            ],
             [
                 'slug' => 'barberia-garganica',
                 'name' => 'Barberia Garganica',

@@ -17,6 +17,8 @@
         ['route' => 'shop.hours.index', 'match' => ['shop.hours.*', 'shop.closures.*'], 'icon' => 'clock', 'label' => __('ui.nav.hours')],
         // Statistics: owners only; sidebar only (the phone bottom bar is full: owners open it from the dashboard).
         ...($canManageShop ? [['route' => 'shop.analytics.index', 'match' => 'shop.analytics.*', 'icon' => 'chart', 'label' => __('ui.nav.analytics'), 'bottom' => false]] : []),
+        // Ratings: owners only, sidebar only like Statistiche (docs/09-RATINGS.md §6).
+        ...($canManageShop ? [['route' => 'shop.ratings.index', 'match' => 'shop.ratings.*', 'icon' => 'star', 'label' => __('ratings.owner.nav'), 'bottom' => false]] : []),
         // Settings pages are owner-only; other members land on the QR code page (any member may use it).
         ['route' => $canManageShop ? 'shop.settings.profile' : 'shop.qr.index', 'match' => ['shop.settings.*', 'shop.qr.*'], 'icon' => 'settings', 'label' => __('ui.nav.settings')],
     ];

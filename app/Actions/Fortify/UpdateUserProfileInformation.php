@@ -34,6 +34,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             ...$this->profileRules($user),
             'marketing' => ['nullable', 'boolean'],
             'notify_reminders' => ['nullable', 'boolean'],
+            'notify_rating_invitations' => ['nullable', 'boolean'],
         ])->validate();
 
         $email = Str::lower($data['email']);
@@ -47,6 +48,10 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 'email' => $email,
                 'phone' => Phone::toE164($data['phone'] ?? null),
                 'notify_reminders' => filter_var($data['notify_reminders'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                // Absent (an older form, an API call) keeps the current choice.
+                'notify_rating_invitations' => array_key_exists('notify_rating_invitations', $data)
+                    ? filter_var($data['notify_rating_invitations'], FILTER_VALIDATE_BOOLEAN)
+                    : (bool) $user->notify_rating_invitations,
             ]);
 
             if ($emailChanged) {
