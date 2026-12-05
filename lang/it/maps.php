@@ -62,4 +62,32 @@ return [
         'invalid' => 'Posizione non valida.',
         'empty_near' => 'Nessuna attività entro :km km. Prova ad aumentare la distanza.',
     ],
+
+    // Map of the search results (docs/08-MAP-SEARCH.md)
+    'search_map' => [
+        'view_label' => 'Come vuoi vedere i risultati',
+        'list' => 'Lista',
+        'map' => 'Mappa',
+        'map_label' => 'Mappa dei risultati',
+        'loading' => 'Caricamento della mappa…',
+        'search_area' => 'Cerca in quest’area',
+        'zoom_in' => 'Avvicina la mappa per cercare in quest’area',
+        'in_area' => 'In quest’area della mappa',
+        'clear_area' => 'Togli la zona della mappa',
+        'empty_area' => 'Nessuna attività in quest’area. Sposta la mappa o allontana lo zoom.',
+        'capped' => 'Ci sono altri risultati: avvicina la mappa per vederli tutti.',
+        'no_pins' => 'Nessuno di questi risultati ha ancora una posizione sulla mappa.',
+        'limited' => 'Hai fatto molte ricerche sulla mappa: riprova tra un minuto.',
+        'error' => 'Non riusciamo a caricare la mappa in questo momento.',
+        'invalid_area' => 'Zona della mappa non valida: riprova.',
+        'cluster' => ':count attività',
+        'card' => [
+            'label' => 'Scheda dell’attività',
+            'loading' => 'Caricamento…',
+            'book' => 'Prenota',
+            'details' => 'Vedi scheda',
+            'close' => 'Chiudi',
+            'missing' => 'Questa attività non è più disponibile.',
+        ],
+    ],
 ];

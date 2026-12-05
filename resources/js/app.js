@@ -220,6 +220,129 @@ document.addEventListener('alpine:init', () => {
     }));
 
     /*
+     * Map of the search results (docs/08-MAP-SEARCH.md). Desktop: loaded after the list; phone: when
+     * "Mappa" is tapped. Pins and cards come from the Search component's JSON methods (no re-render);
+     * the component announces filter changes with the `search-map` event (`state.key` changes only
+     * when the filters do, not with the page). The Leaflet controller stays outside Alpine's proxies.
+     */
+    window.Alpine.data('searchMap', (config) => {
+        let controller = null;
+        let pinsRequest = 0;
+        const desktop = window.matchMedia('(min-width: 1024px)');
+
+        return {
+            view: 'list',
+            state: config.state,
+            loaded: false,
+            loading: false,
+            moved: false,
+            zoomOk: true,
+            capped: false,
+            empty: false,
+            notice: '',
+            card: null,
+            cardLoading: false,
+
+            init() {
+                this.$wire.$on('search-map', (event) => this.update(event.state ?? event[0]?.state));
+                if (desktop.matches) this.load();
+                this.onBreakpoint = (event) => {
+                    if (event.matches) this.load().then(() => controller?.resize());
+                };
+                desktop.addEventListener('change', this.onBreakpoint);
+            },
+
+            show(view) {
+                this.view = view;
+                if (view === 'map') this.$nextTick(() => this.load().then(() => controller?.resize()));
+            },
+
+            async load() {
+                if (controller || this.loading) return;
+                this.loading = true;
+                try {
+                    const { createSearchMap } = await import('./map.js');
+                    controller = await createSearchMap(this.$refs.map, config, {
+                        onUserMove: (zoomOk) => {
+                            this.moved = true;
+                            this.zoomOk = zoomOk;
+                        },
+                        onPin: (slug) => this.openCard(slug),
+                    });
+                    this.loaded = true;
+                    controller.place(this.state);
+                    await this.fetchPins();
+                } catch {
+                    this.notice = config.labels.error;
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            async update(state) {
+                if (! state || state.key === this.state.key) return;
+                this.state = state;
+                this.card = null;
+                this.moved = false;
+                if (! controller) return;
+                // After "Cerca in quest'area" the map is already where the visitor wants it.
+                controller.place(state, state.mode === 'area');
+                await this.fetchPins();
+            },
+
+            async fetchPins() {
+                const request = ++pinsRequest;
+                try {
+                    const result = await this.$wire.mapPins();
+                    if (request !== pinsRequest || ! controller) return;  // a newer search won
+                    if (result?.limited) {
+                        this.notice = config.labels.limited;
+                        return;
+                    }
+                    this.notice = '';
+                    this.capped = Boolean(result?.capped);
+                    this.empty = (result?.pins ?? []).length === 0;
+                    controller.setPins(result?.pins ?? [], this.state.mode === 'all');
+                } catch {
+                    if (request === pinsRequest) this.notice = config.labels.error;
+                }
+            },
+
+            async searchHere() {
+                if (! controller || ! this.zoomOk) return;
+                const b = controller.bounds();
+                this.moved = false;
+                await this.$wire.searchArea(b.south, b.west, b.north, b.east);
+            },
+
+            async openCard(slug) {
+                this.card = { slug };
+                this.cardLoading = true;
+                try {
+                    const card = await this.$wire.mapCard(slug);
+                    if (this.card?.slug !== slug) return;
+                    this.card = card ? { ...card, slug } : { slug, missing: true };
+                } catch {
+                    if (this.card?.slug === slug) this.card = { slug, missing: true };
+                }
+                if (this.card?.slug !== slug) return;
+                this.cardLoading = false;
+                this.$nextTick(() => this.$refs.cardClose?.focus());
+            },
+
+            closeCard() {
+                this.card = null;
+            },
+
+            destroy() {
+                desktop.removeEventListener('change', this.onBreakpoint);
+                controller?.destroy();
+                controller = null;
+            },
+        };
+    });
+
+    /*
      * Search "Vicino a me": asks the browser for the position only on click, rounds it to ~100 m and
      * hands it to the Search component ($wire.locate). Nothing is stored: the position lives in the
      * component state of this page only.

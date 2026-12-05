@@ -28,6 +28,13 @@
     <div class="flex flex-col gap-2" data-near-search
          x-data="nearMe(@js(['denied' => __('maps.search.denied'), 'unavailable' => __('maps.search.unavailable'), 'unsupported' => __('maps.search.unsupported')]))">
         <div class="flex flex-wrap items-center gap-3">
+            @if ($bounds !== null)
+                <span class="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-50 px-4 text-sm font-semibold text-brand-700 sm:min-h-9" data-area-active>
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" stroke-linejoin="round" /></svg>
+                    {{ __('maps.search_map.in_area') }}
+                </span>
+                <x-ui.button variant="ghost" size="sm" wire:click="clearArea">{{ __('maps.search_map.clear_area') }}</x-ui.button>
+            @endif
             @if ($area?->isAroundPosition())
                 <span class="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-50 px-4 text-sm font-semibold text-brand-700 sm:min-h-9" data-near-active>
                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round" /><circle cx="12" cy="12" r="7" /></svg>
@@ -67,7 +74,29 @@
         @endif
     </div>
 
-    <div class="flex flex-col gap-4">
+    {{-- Results: list + map (docs/08-MAP-SEARCH.md). Desktop side by side; phone "Lista / Mappa". --}}
+    <div x-data="searchMap(@js([
+            'state' => $map,
+            'tiles' => $tiles,
+            'italy' => $italy,
+            'minZoom' => $minAreaZoom,
+            'labels' => [
+                'limited' => __('maps.search_map.limited'),
+                'error' => __('maps.search_map.error'),
+                'cluster' => __('maps.search_map.cluster'),
+            ],
+        ]))"
+         class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-6" data-search-results>
+        <div class="inline-flex self-start rounded-full bg-white p-1 shadow-sm ring-1 ring-stone-200 lg:hidden" role="group" aria-label="{{ __('maps.search_map.view_label') }}">
+            <button type="button" x-on:click="show('list')" x-bind:aria-pressed="(view === 'list').toString()"
+                    x-bind:class="view === 'list' ? 'bg-brand-700 text-white' : 'text-ink'"
+                    class="min-h-11 rounded-full px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700" data-view-list>{{ __('maps.search_map.list') }}</button>
+            <button type="button" x-on:click="show('map')" x-bind:aria-pressed="(view === 'map').toString()"
+                    x-bind:class="view === 'map' ? 'bg-brand-700 text-white' : 'text-ink'"
+                    class="min-h-11 rounded-full px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700" data-view-map>{{ __('maps.search_map.map') }}</button>
+        </div>
+
+    <div class="flex-col gap-4 lg:flex" x-bind:class="view === 'map' ? 'hidden' : 'flex'">
         <div class="flex flex-wrap items-center justify-between gap-2">
             {{-- Only the count is live: announcing the whole result list on every keystroke would be noise. --}}
             <p class="text-sm text-stone-600" role="status" aria-live="polite" data-results-count>
@@ -81,7 +110,7 @@
         @if ($shops->isEmpty())
             <x-ui.card>
                 <x-ui.empty-state icon="search" :title="__('search.empty.title')" compact class="py-4">
-                    {{ $area !== null ? __('maps.search.empty_near', ['km' => $area->radiusKm]) : __('search.empty.text') }}
+                    {{ $bounds !== null ? __('maps.search_map.empty_area') : ($area !== null ? __('maps.search.empty_near', ['km' => $area->radiusKm]) : __('search.empty.text')) }}
                     @if ($hasFilters)
                         <x-slot:action>
                             <x-ui.button variant="secondary" wire:click="clearFilters">{{ __('search.empty.clear') }}</x-ui.button>
@@ -90,7 +119,7 @@
                 </x-ui.empty-state>
             </x-ui.card>
         @else
-            <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" wire:loading.class="opacity-60">
+            <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" wire:loading.class="opacity-60">
                 @foreach ($shops as $shop)
                     @php($logo = app(\App\Domain\Media\ImageProcessor::class)->url($shop->logo_path))
                     @php($slot = $nextSlots[$shop->id] ?? null)
@@ -109,7 +138,7 @@
                                     <p class="text-sm text-stone-600">
                                         {{ $shop->category?->name }}@if ($shop->city) · {{ $shop->city }}@endif
                                     </p>
-                                    @if ($area !== null && $shop->getAttribute('distance_km') !== null)
+                                    @if (($area !== null || $bounds !== null) && $shop->getAttribute('distance_km') !== null)
                                         <p class="text-sm font-semibold text-ink" data-distance>{{ \App\Domain\Geo\Distance::label((float) $shop->getAttribute('distance_km')) }}</p>
                                     @endif
                                 </div>
@@ -140,5 +169,57 @@
                 </nav>
             @endif
         @endif
+    </div>
+
+        {{-- Map: Leaflet chunk loaded on desktop after the list, on phone when "Mappa" is tapped. Never morphed. --}}
+        <div wire:ignore class="relative lg:sticky lg:top-6" x-bind:class="view === 'list' ? 'hidden lg:block' : 'block'" data-search-map>
+            <div class="relative z-0 overflow-hidden rounded-2xl bg-stone-100 shadow-sm ring-1 ring-stone-200">
+                <div x-ref="map" class="h-[70vh] w-full lg:h-[calc(100vh-8rem)]" role="region" aria-label="{{ __('maps.search_map.map_label') }}">
+                    <p x-show="! loaded" class="flex h-full items-center justify-center text-sm text-stone-600">{{ __('maps.search_map.loading') }}</p>
+                </div>
+
+                {{-- "Cerca in quest'area": only after the visitor moved the map by hand --}}
+                <div x-show="moved" x-cloak class="absolute inset-x-0 top-3 z-[1001] flex justify-center px-3">
+                    <button type="button" x-on:click="searchHere()" x-bind:disabled="! zoomOk"
+                            class="min-h-11 rounded-full bg-white px-5 text-sm font-semibold text-ink shadow-md ring-1 ring-stone-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:text-stone-600 sm:min-h-10" data-search-area>
+                        <span x-show="zoomOk">{{ __('maps.search_map.search_area') }}</span>
+                        <span x-show="! zoomOk">{{ __('maps.search_map.zoom_in') }}</span>
+                    </button>
+                </div>
+
+                {{-- Pin card --}}
+                <div x-show="card" x-cloak class="absolute inset-x-3 bottom-3 z-[1001]" role="dialog" aria-label="{{ __('maps.search_map.card.label') }}" x-on:keydown.escape.window="closeCard()" data-map-card>
+                    <div class="relative flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-lg ring-1 ring-stone-200">
+                        <button type="button" x-ref="cardClose" x-on:click="closeCard()" class="absolute top-2 right-2 flex size-11 items-center justify-center rounded-full text-stone-600 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-brand-700 sm:size-9">
+                            <span class="sr-only">{{ __('maps.search_map.card.close') }}</span>
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke-linecap="round" /></svg>
+                        </button>
+                        <p x-show="cardLoading" class="text-sm text-stone-600">{{ __('maps.search_map.card.loading') }}</p>
+                        <p x-show="! cardLoading && card?.missing" class="pr-10 text-sm text-stone-700">{{ __('maps.search_map.card.missing') }}</p>
+                        <template x-if="! cardLoading && card && ! card.missing">
+                            <div class="flex flex-col gap-3">
+                                <div class="flex items-start gap-3 pr-10">
+                                    <template x-if="card.logo"><img x-bind:src="card.logo" alt="" width="48" height="48" class="size-12 shrink-0 rounded-xl object-cover ring-1 ring-stone-200"></template>
+                                    <template x-if="! card.logo"><span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-lg font-semibold text-brand-700" aria-hidden="true" x-text="card.initial"></span></template>
+                                    <div class="min-w-0">
+                                        <h2 class="text-base font-semibold leading-snug" x-text="card.name"></h2>
+                                        <p class="text-sm text-stone-600" x-text="[card.category, card.city].filter(Boolean).join(' · ')"></p>
+                                        <p x-show="card.distance" class="text-sm font-semibold text-ink" x-text="card.distance"></p>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-stone-700" x-text="card.nextSlot"></p>
+                                <div class="flex flex-wrap gap-2">
+                                    <a x-bind:href="card.bookUrl" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 sm:min-h-10">{{ __('maps.search_map.card.book') }}</a>
+                                    <a x-bind:href="card.url" class="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-brand-700 ring-1 ring-stone-300 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 sm:min-h-10">{{ __('maps.search_map.card.details') }}</a>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+            <p x-show="notice" x-cloak x-text="notice" class="mt-2 text-sm font-medium text-amber-800" role="status"></p>
+            <p x-show="! notice && capped" x-cloak class="mt-2 text-sm text-stone-600" role="status">{{ __('maps.search_map.capped') }}</p>
+            <p x-show="! notice && loaded && empty" x-cloak class="mt-2 text-sm text-stone-600" role="status">{{ __('maps.search_map.no_pins') }}</p>
+        </div>
     </div>
 </div>

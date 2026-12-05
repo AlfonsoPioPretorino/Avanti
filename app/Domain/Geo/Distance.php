@@ -65,11 +65,40 @@ final class Distance
         $sql = self::sql($latColumn, $lngColumn);
         $bindings = [$origin->latitude, $origin->latitude, $origin->longitude];
 
-        return $query
+        return self::orderedFrom($query, $origin, $latColumn, $lngColumn, $alias)
             ->whereBetween($latColumn, [$box['min_lat'], $box['max_lat']])
             ->whereBetween($lngColumn, [$box['min_lng'], $box['max_lng']])
-            ->selectRaw("{$sql} as {$alias}", $bindings)
-            ->whereRaw("{$sql} <= ?", [...$bindings, $radiusKm])
+            ->whereRaw("{$sql} <= ?", [...$bindings, $radiusKm]);
+    }
+
+    /**
+     * Restricts the query to rows inside the map area, adds the distance from its centre as `$alias` (km)
+     * and orders by it (nearest first). Uses the (`latitude`, `longitude`) index.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function inside(Builder $query, MapBounds $bounds, string $latColumn, string $lngColumn, string $alias = 'distance_km'): Builder
+    {
+        return self::orderedFrom($query, $bounds->centre(), $latColumn, $lngColumn, $alias)
+            ->whereBetween($latColumn, [$bounds->south, $bounds->north])
+            ->whereBetween($lngColumn, [$bounds->west, $bounds->east]);
+    }
+
+    /**
+     * Adds the distance from `$origin` as `$alias` (km) and orders by it, nearest first.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    private static function orderedFrom(Builder $query, Coordinates $origin, string $latColumn, string $lngColumn, string $alias): Builder
+    {
+        return $query
+            ->selectRaw(self::sql($latColumn, $lngColumn)." as {$alias}", [$origin->latitude, $origin->latitude, $origin->longitude])
             ->orderBy($alias);
     }
 

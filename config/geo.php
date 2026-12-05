@@ -32,10 +32,24 @@ return [
     // Typed-city lookups in the public search are cached: the same few cities are searched over and over.
     'city_cache_days' => 30,
 
+    // Maps stay free and on Leaflet (docs/08-MAP-SEARCH.md §7). `osm` = raster tiles from `url` (OSM standard
+    // tiles: fine locally, not for production traffic); `pmtiles` = a self-hosted Protomaps extract (vector,
+    // one file served by Nginx) drawn by protomaps-leaflet: set `url` to that file, e.g. /tiles/italy.pmtiles.
     'tiles' => [
+        'driver' => env('MAP_TILES_DRIVER', 'osm'),
+        'flavor' => env('MAP_TILES_FLAVOR', 'light'),
         'url' => env('MAP_TILES_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
         'attribution' => env('MAP_TILES_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'),
         'max_zoom' => 19,
+    ],
+
+    // Map of the search results (docs/08-MAP-SEARCH.md): pins per request, smallest zoom for
+    // "Cerca in quest'area", largest area (diagonal, km), map requests (pins + cards) per IP per minute.
+    'search_map' => [
+        'max_pins' => 300,
+        'min_zoom' => 9,
+        'max_area_km' => 400,
+        'requests_per_minute' => 60,
     ],
 
     // "Near me" search: radius choices (km) and the default one.

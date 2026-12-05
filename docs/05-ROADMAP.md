@@ -61,13 +61,14 @@
 
 ## Phase 6 – Map search (`08-MAP-SEARCH.md`)
 > Approved 2026-12-05. Comes **before deployment** (Later #4). Leaflet only, no paid map services.
-- [ ] `ShopSearch` area filter (bounding box on the indexed lat/lng, nearest to the box centre) + `area` URL param with validation (Italy, size, order) + tests.
-- [ ] Pins endpoint for the current filters (max 300, public shops only, rate limited) + lazy pin card (logo, next free slot, "Prenota") + tests.
-- [ ] Map view on `/cerca` and category pages: desktop list + sticky map, phone "Lista / Mappa" toggle, lazy `map.js`.
-- [ ] Leaflet.markercluster (npm, same lazy chunk) + Avanti pin style.
-- [ ] "Cerca in quest'area" (manual pan/zoom only, min zoom 9; replaces city/radius/"Vicino a me"; `area` in the URL only after a manual area search) + privacy tests.
-- [ ] `MapTiles` driver-aware (`MAP_TILES_DRIVER=osm|pmtiles`), `osm` kept for local/tests; protomaps-leaflet wiring behind the `pmtiles` driver.
-- [ ] Accessibility (keyboard pins, toggle, button announced) + mobile pass + Italian strings.
+> **Done 2026-12-05** (branch `feature/phase6-map-search`, see the Decisions log). Hosting the Protomaps file itself is a deployment task.
+- [x] `ShopSearch` area filter (bounding box on the indexed lat/lng, nearest to the box centre) + `area` URL param with validation (Italy, size, order) + tests.
+- [x] Pins endpoint for the current filters (max 300, public shops only, rate limited) + lazy pin card (logo, next free slot, "Prenota") + tests.
+- [x] Map view on `/cerca` and category pages: desktop list + sticky map, phone "Lista / Mappa" toggle, lazy `map.js`.
+- [x] Leaflet.markercluster (npm, same lazy chunk) + Avanti pin style.
+- [x] "Cerca in quest'area" (manual pan/zoom only, min zoom 9; replaces city/radius/"Vicino a me"; `area` in the URL only after a manual area search) + privacy tests.
+- [x] `MapTiles` driver-aware (`MAP_TILES_DRIVER=osm|pmtiles`), `osm` kept for local/tests; protomaps-leaflet wiring behind the `pmtiles` driver.
+- [x] Accessibility (keyboard pins, toggle, button announced) + mobile pass + Italian strings.
 
 ## Phase 7 – Shop ratings (`09-RATINGS.md`)
 > Approved 2026-12-05. Comes **before deployment** (Later #4).

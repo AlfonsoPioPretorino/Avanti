@@ -22,5 +22,9 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "leaflet.markercluster": "^2.0.0",
+        "protomaps-leaflet": "^5.1.0"
     }
 }

@@ -1,6 +1,6 @@
 # Avanti – Map Search (Phase 6)
 
-> Status: **planned**, approved by Fonzi on 2026-12-05 · not built yet.
+> Status: **built** 2026-12-05 (Phase 6), approved by Fonzi the same day. Production tiles (§7) are set up with deployment.
 > Builds on the maps work of roadmap "Later" #1 (`02-ARCHITECTURE.md` §9, Decisions log 2026-12-04 "Maps & near me"):
 > geocoded shop pins, "Vicino a me" and city + radius on `/cerca`. This phase adds a **map of the results**.
 > Ratings shown on map cards come from Phase 7 (`09-RATINGS.md`); until then the cards omit them.
@@ -33,11 +33,12 @@ Out of scope (for now): a separate full-screen `/mappa` page, a map on the home 
   no badge or warning.
 - Pins use the Avanti terracotta (`#C2372E`), not the shop accent colour (one consistent map).
 - **Clustering**: Leaflet.markercluster merges near pins into numbered bubbles; tapping a bubble zooms in.
-- Tapping a pin opens a **card** (Leaflet popup on desktop, bottom sheet on phone): logo, name, category, distance
+- Tapping a pin (or Enter on a focused pin) opens a **card** laid over the bottom of the map on every screen size
+  (plain DOM filled by Alpine with `x-text`, never HTML from the server): logo, name, category, distance
   ("a 2,3 km" when an origin exists), "Prossimo slot libero" (same `NextFreeSlot` rules: computed for the cards
   actually opened, cached 60 s), stars + count from Phase 7, buttons "Prenota" (→ `/prenota/{slug}`) and
   "Vedi scheda" (→ `/s/{slug}`).
-- Hovering a list row highlights its pin and vice versa (desktop only, nice-to-have).
+- Hovering a list row highlights its pin and vice versa: nice-to-have, **not built**.
 
 ### 3.3 "Cerca in quest'area"
 - When the user pans or zooms the map **by hand**, a floating button "Cerca in quest'area" appears.
@@ -67,25 +68,31 @@ Changing the city, radius, or pressing "Vicino a me" clears the area filter.
   (unchanged rule from the Decisions log). If the user then pans by hand and taps "Cerca in quest'area", the box they
   chose is an explicit choice and may go to the URL.
 - `area` is validated server-side: 4 floats, inside Italy's bounding box (lat 35.4–47.1, lng 6.6–18.6), south < north,
-  west < east, box diagonal ≤ 200 km; otherwise it is ignored silently.
+  west < east, box diagonal ≤ 400 km (`geo.search_map.max_area_km`: zoom 9 on a wide desktop screen is already
+  ~250 km across); a box crossing the border is clamped to Italy; otherwise it is ignored silently. A valid `area`
+  also clears `citta`/`raggio` (a shared link carrying both shows the area only).
 - Canonical URL of `/cerca` drops the query string as today, so `area` is never indexed.
 
 ## 4. Server side
 - `Domain\Discovery\ShopSearch` gains an **area** constraint: `latitude BETWEEN south AND north AND longitude BETWEEN
   west AND east` (uses the existing (`latitude`, `longitude`) index), ordered by `Distance` from the box centre.
-- **Map pins endpoint**: the map does not reuse the paginated list. A Livewire method (or a small JSON route under the
-  public rate limiter) returns, for the current filters, the located results as compact rows
+- **Map pins endpoint**: the map does not reuse the paginated list. The Livewire `#[Json]` method `Search::mapPins()`
+  (no re-render; note: `#[Json]` methods get no dependency injection) returns, for the current filters, the located results as compact rows
   `{slug, name, lat, lng, category}` — **max 300**, nearest to the centre first; when capped, the map shows
   "Ci sono altri risultati: avvicina la mappa". Card details (logo, next slot, rating) are fetched when a pin is opened.
 - Same visibility rules as the list: only `active` + `is_published` + not deleted shops.
-- Rate limit: pins and card requests share a per-IP limiter (e.g. 60/min) so the map cannot be used to scrape.
+- Rate limit: pins and card requests (`Search::mapCard()`) share a per-IP limiter (`geo.search_map.requests_per_minute`,
+  60) so the map cannot be used to scrape; over the limit the map shows a notice.
+- The component dispatches `search-map` on every render with a `key` that changes only with the filters (not the
+  page), so the map reloads pins only when needed.
 - No new tables, no migrations.
 
 ## 5. Front end
 - **Leaflet** (already installed) stays the only map library. New npm package: **leaflet.markercluster** (~10 kB gzip,
   approved 2026-12-05), bundled in the same lazy `map.js` chunk.
-- Alpine component `searchMap` (Livewire ↔ Leaflet bridge): receives pins via a Livewire event, emits
-  `areaSearch(bbox)` and `openShop(slug)`; never sends the browser position to the server except the rounded origin
+- Alpine component `searchMap` (Livewire ↔ Leaflet bridge, `resources/js/app.js`; Leaflet code in `createSearchMap`
+  of `resources/js/map.js`): listens to `search-map`, calls `$wire.mapPins()`, `$wire.searchArea(...)`,
+  `$wire.mapCard(slug)`; never sends the browser position to the server except the rounded origin
   already allowed for "Vicino a me".
 - Accessibility: the list remains the primary, keyboard-accessible way to browse; the map has `aria-label`,
   the toggle is a real button group, the pin card is reachable by keyboard (Leaflet markers with `keyboard: true`),

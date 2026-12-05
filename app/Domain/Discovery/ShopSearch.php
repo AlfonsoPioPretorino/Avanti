@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Discovery;
 
 use App\Domain\Geo\Distance;
+use App\Domain\Geo\MapBounds;
 use App\Models\Service;
 use App\Models\Shop;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * - category: platform category slug;
  * - area (optional): only shops within the radius of the origin, nearest first, with the distance in
  *   km as `distance_km` (Haversine in SQL behind a bounding box on the indexed lat/lng). Shops without
- *   coordinates are left out. The city-name filter is not applied around a city (neighbouring towns count).
+ *   coordinates are left out. The city-name filter is not applied around a city (neighbouring towns count);
+ * - map area (optional, "Cerca in quest'area", docs/08-MAP-SEARCH.md): only shops inside the box, nearest
+ *   to its centre first, with `distance_km`. Replaces the area and the city filter.
  *
  * Matching is case- and accent-insensitive thanks to the utf8mb4_unicode_ci collation ("forli" finds "Forlì").
  */
@@ -30,16 +33,18 @@ final class ShopSearch
     /**
      * @return Builder<Shop>
      */
-    public function query(?string $text, ?string $city, ?string $categorySlug, ?SearchArea $area = null): Builder
+    public function query(?string $text, ?string $city, ?string $categorySlug, ?SearchArea $area = null, ?MapBounds $bounds = null): Builder
     {
+        $area = $bounds === null ? $area : null;
         $text = self::clean($text);
-        $city = $area === null ? self::clean($city) : null;
+        $city = $area === null && $bounds === null ? self::clean($city) : null;
         $categorySlug = self::clean($categorySlug);
 
         return Shop::query()
             ->select('shops.*')
             ->publiclyVisible()
             ->when($area !== null, fn (Builder $query) => Distance::within($query, $area->origin, $area->radiusKm, 'shops.latitude', 'shops.longitude'))
+            ->when($bounds !== null, fn (Builder $query) => Distance::inside($query, $bounds, 'shops.latitude', 'shops.longitude'))
             ->with(['category:id,name,slug,is_health'])
             ->when($text !== null, function (Builder $query) use ($text): void {
                 $like = self::like((string) $text);
@@ -54,6 +59,39 @@ final class ShopSearch
             ->when($categorySlug !== null, fn (Builder $query) => $query->whereHas('category', fn (Builder $category) => $category->where('slug', $categorySlug)))
             ->orderBy('shops.name')
             ->orderBy('shops.id');
+    }
+
+    /**
+     * Map pins for the same filters (docs/08-MAP-SEARCH.md §4): located shops only, compact rows, at most
+     * `$limit` (nearest first for a distance search, else by name). `capped` = there were more.
+     *
+     * @return array{pins: list<array{slug: string, name: string, lat: float, lng: float}>, capped: bool}
+     */
+    public function pins(?string $text, ?string $city, ?string $categorySlug, ?SearchArea $area, ?MapBounds $bounds, int $limit): array
+    {
+        $query = $this->query($text, $city, $categorySlug, $area, $bounds)
+            ->setEagerLoads([])
+            ->whereNotNull('shops.latitude')
+            ->whereNotNull('shops.longitude')
+            ->limit($limit + 1)
+            ->toBase();
+
+        // Compact columns instead of `shops.*`, keeping the distance column a near/area search orders by.
+        $query->columns = [
+            'shops.id', 'shops.slug', 'shops.name', 'shops.latitude', 'shops.longitude',
+            ...array_values(array_filter($query->columns ?? [], fn (mixed $column): bool => $column !== 'shops.*')),
+        ];
+        $rows = $query->get();
+
+        return [
+            'pins' => $rows->take($limit)->map(fn (object $row): array => [
+                'slug' => (string) $row->slug,
+                'name' => (string) $row->name,
+                'lat' => (float) $row->latitude,
+                'lng' => (float) $row->longitude,
+            ])->values()->all(),
+            'capped' => $rows->count() > $limit,
+        ];
     }
 
     /**

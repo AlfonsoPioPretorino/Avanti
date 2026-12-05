@@ -1,0 +1,22 @@
+/* Search map clusters (resources/js/map.js, lazy chunk): Avanti terracotta, white count. */
+.avanti-map-cluster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: #c2372e;
+    box-shadow: 0 0 0 4px rgb(194 55 46 / 0.25);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.avanti-map-cluster span {
+    line-height: 1;
+}
+
+/* No coloured square behind the inline SVG pins. */
+.avanti-map-pin {
+    background: none;
+    border: 0;
+}
