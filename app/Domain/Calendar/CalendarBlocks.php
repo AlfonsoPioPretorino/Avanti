@@ -37,48 +37,7 @@ final class CalendarBlocks
      */
     public function events(Shop $shop, ?ShopMember $member, string $fromDate, string $toDate, CarbonImmutable $fromUtc, CarbonImmutable $toUtc): array
     {
-        $events = [];
-
-        $closures = Closure::query()
-            ->withoutGlobalScopes()
-            ->where('shop_id', $shop->id)
-            ->whereDate('starts_on', '<', $toDate)
-            ->whereDate('ends_on', '>=', $fromDate)
-            ->orderBy('starts_on')
-            ->get();
-
-        foreach ($closures as $closure) {
-            $reason = trim((string) $closure->reason);
-            $title = $reason === '' ? __('calendar.blocks.closed') : __('calendar.blocks.closed_reason', ['reason' => $reason]);
-
-            if (! $closure->isPartial()) {
-                $events[] = [
-                    'id' => 'closure-'.$closure->id,
-                    'start' => $closure->starts_on->format('Y-m-d').'T00:00:00',
-                    'end' => $closure->ends_on->addDay()->format('Y-m-d').'T00:00:00',
-                    'display' => 'background',
-                    'title' => $title,
-                    'classNames' => ['avanti-block', 'avanti-closure'],
-                ];
-
-                continue;
-            }
-
-            // Time-range closure: one block per visible day, on the local wall clock.
-            $day = max($closure->starts_on->format('Y-m-d'), $fromDate);
-            $last = min($closure->ends_on->format('Y-m-d'), ShopCalendar::addDays($toDate, -1));
-
-            for (; $day <= $last; $day = ShopCalendar::addDays($day, 1)) {
-                $events[] = [
-                    'id' => 'closure-'.$closure->id.'-'.$day,
-                    'start' => $day.'T'.substr((string) $closure->from_time, 0, 8),
-                    'end' => $day.'T'.substr((string) $closure->to_time, 0, 8),
-                    'display' => 'background',
-                    'title' => $title,
-                    'classNames' => ['avanti-block', 'avanti-closure'],
-                ];
-            }
-        }
+        $events = $this->closures($shop, $fromDate, $toDate);
 
         $member ??= $this->onlyBookableMember($shop);
 
@@ -130,6 +89,93 @@ final class CalendarBlocks
         }
 
         return $events;
+    }
+
+    /**
+     * Shop closures over [$fromDate, $toDate) as background events (whole days, or the time range on each
+     * visible day for time-range closures).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function closures(Shop $shop, string $fromDate, string $toDate): array
+    {
+        $events = [];
+
+        $closures = Closure::query()
+            ->withoutGlobalScopes()
+            ->where('shop_id', $shop->id)
+            ->whereDate('starts_on', '<', $toDate)
+            ->whereDate('ends_on', '>=', $fromDate)
+            ->orderBy('starts_on')
+            ->get();
+
+        foreach ($closures as $closure) {
+            $reason = trim((string) $closure->reason);
+            $title = $reason === '' ? __('calendar.blocks.closed') : __('calendar.blocks.closed_reason', ['reason' => $reason]);
+
+            if (! $closure->isPartial()) {
+                $events[] = [
+                    'id' => 'closure-'.$closure->id,
+                    'start' => $closure->starts_on->format('Y-m-d').'T00:00:00',
+                    'end' => $closure->ends_on->addDay()->format('Y-m-d').'T00:00:00',
+                    'display' => 'background',
+                    'title' => $title,
+                    'classNames' => ['avanti-block', 'avanti-closure'],
+                ];
+
+                continue;
+            }
+
+            // Time-range closure: one block per visible day, on the local wall clock.
+            $day = max($closure->starts_on->format('Y-m-d'), $fromDate);
+            $last = min($closure->ends_on->format('Y-m-d'), ShopCalendar::addDays($toDate, -1));
+
+            for (; $day <= $last; $day = ShopCalendar::addDays($day, 1)) {
+                $events[] = [
+                    'id' => 'closure-'.$closure->id.'-'.$day,
+                    'start' => $day.'T'.substr((string) $closure->from_time, 0, 8),
+                    'end' => $day.'T'.substr((string) $closure->to_time, 0, 8),
+                    'display' => 'background',
+                    'title' => $title,
+                    'classNames' => ['avanti-block', 'avanti-closure'],
+                ];
+            }
+        }
+
+        return $events;
+    }
+
+    /**
+     * Time off of the given members (team view: one column each), tagged with `memberId`. Reason never shown.
+     *
+     * @param  list<int>  $memberIds  members of $shop
+     * @return list<array<string, mixed>>
+     */
+    public function timeOffByMember(Shop $shop, array $memberIds, CarbonImmutable $fromUtc, CarbonImmutable $toUtc): array
+    {
+        if ($memberIds === []) {
+            return [];
+        }
+
+        return TimeOff::query()
+            ->withoutGlobalScopes()
+            ->where('shop_id', $shop->id)
+            ->whereIn('shop_member_id', $memberIds)
+            ->where('starts_at', '<', $toUtc->utc())
+            ->where('ends_at', '>', $fromUtc->utc())
+            ->orderBy('starts_at')
+            ->get()
+            ->map(fn (TimeOff $timeOff): array => [
+                'id' => 'time-off-'.$timeOff->id,
+                'start' => WallClock::format($timeOff->starts_at, $shop->timezone),
+                'end' => WallClock::format($timeOff->ends_at, $shop->timezone),
+                'display' => 'background',
+                'title' => __('calendar.blocks.time_off'),
+                'classNames' => ['avanti-block', 'avanti-time-off'],
+                'extendedProps' => ['memberId' => $timeOff->shop_member_id],
+            ])
+            ->values()
+            ->all();
     }
 
     /** The shop's only active bookable member, if there is exactly one ("everyone" = that person). */

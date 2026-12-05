@@ -16,7 +16,8 @@
 
     <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
         @if ($canViewAll)
-            <div class="w-full sm:w-64">
+            {{-- The team view shows every member side by side: no member filter there. --}}
+            <div class="w-full sm:w-64" x-data="{ team: false }" x-on:calendar-mode.window="team = $event.detail.team" x-show="! team">
                 <x-ui.select wire:model.live="member" :label="__('calendar.filters.member')">
                     <option value="">{{ __('calendar.filters.all') }}</option>
                     @foreach ($members as $option)

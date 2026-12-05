@@ -9,6 +9,7 @@ return [
     'new' => 'Nuovo appuntamento',
     'loading' => 'Caricamento del calendario…',
     'moved' => 'Appuntamento spostato.',
+    'moved_to' => 'Appuntamento spostato e assegnato a :name.',
 
     'unavailable' => [
         'title' => '{1} :count appuntamento cade durante un’assenza o una chiusura|[2,*] :count appuntamenti cadono durante un’assenza o una chiusura',
@@ -52,6 +53,9 @@ return [
         'tooltip_hint' => 'Clicca per aprire e gestire l\'appuntamento',
         'more_hint' => '{1} Mostra un altro appuntamento|[2,*] Mostra altri :count appuntamenti',
         'close' => 'Chiudi',
+        'team' => 'Team',
+        'team_hint' => 'Vista team: la giornata con una colonna per collaboratore',
+        'team_empty' => 'Nessun collaboratore da mostrare in questo giorno.',
     ],
     'blocks' => [
         'closed' => 'Chiuso',

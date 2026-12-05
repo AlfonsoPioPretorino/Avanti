@@ -723,3 +723,66 @@
 .avanti-calendar .fc-list-event.avanti-block {
     display: none;
 }
+
+/*
+ * Team view (calendar-team.js): one column per member. Headers show the member's colour and name; hours
+ * outside the member's working hours are shaded like closed hours in the other views. Big teams and phones
+ * scroll sideways instead of squeezing the columns (--team-min-width is set by the script).
+ */
+.avanti-calendar--team .fc-view-harness {
+    overflow-x: auto;
+}
+
+.avanti-calendar--team .fc-view {
+    min-width: var(--team-min-width, 100%);
+}
+
+.avanti-calendar .fc-bg-event.avanti-off-hours {
+    background: var(--fc-non-business-color);
+    opacity: 1;
+}
+
+.avanti-calendar .avanti-team-header {
+    display: inline-flex;
+    max-width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding-block: 0.25rem;
+    text-transform: none;
+}
+
+/* Photo or initial, ringed in the member's calendar colour (same colour as their cards). */
+.avanti-calendar .avanti-team-avatar {
+    display: inline-flex;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--event-color, #78716c) 14%, #ffffff);
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--event-color, #78716c);
+    margin-top: 4px;
+    color: #1e2340;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.avanti-calendar .avanti-team-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avanti-calendar .avanti-team-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.avanti-calendar--team .fc-col-header-cell-cushion {
+    max-width: 100%;
+}

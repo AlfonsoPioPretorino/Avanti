@@ -17,22 +17,72 @@ document.addEventListener('alpine:init', () => {
         toWallClock: null,
         // Full view: the calendar covers the page with taller rows. Remembered per device.
         full: window.localStorage?.getItem('avanti.calendar.full') === '1',
+        // 'calendar' (day / week / month, calendar.js) or 'team' (one column per member, calendar-team.js).
+        // Remembered per device; the team view only exists for members who see every calendar.
+        mode: config.teamView && window.localStorage?.getItem('avanti.calendar.mode') === 'team' ? 'team' : 'calendar',
 
         async init() {
-            const { createCalendar, toWallClock } = await import('./calendar.js');
+            const { toWallClock } = await import('./calendar.js');
             this.toWallClock = toWallClock;
             this.lockScroll();
-            this.instance = createCalendar(this.$refs.calendar, { ...config, full: this.full }, {
-                toggleFull: () => this.setFull(! this.full),
-                fetch: (start, end) => this.$wire.events(start, end),
-                fetchBlocks: (start, end) => this.$wire.blocks(start, end),
-                open: (ulid) => window.Livewire.dispatch('open-appointment', { ulid }),
-                create: (start) => window.Livewire.dispatch('open-manual-booking', { start, memberId: this.$wire.member || null }),
-                move: (info, resized) => this.move(info, resized),
-            });
+            await this.mount(this.mode, { date: config.initialDate ?? null, view: null });
             this.ready = true;
             this.$wire.$watch('showCancelled', () => this.refetch());
             this.startLiveUpdates();
+        },
+
+        /** (Re)creates the calendar in the given mode, on `date` (null = default) and, for the standard one, `view`. */
+        async mount(mode, { date, view }) {
+            const handlers = {
+                toggleFull: () => this.setFull(! this.full),
+                open: (ulid) => window.Livewire.dispatch('open-appointment', { ulid }),
+                move: (info, resized, wall) => this.move(info, resized, wall),
+            };
+            this.instance?.destroy();
+            this.instance = null;
+
+            if (mode === 'team') {
+                const { createTeamCalendar } = await import('./calendar-team.js');
+                this.instance = createTeamCalendar(this.$refs.calendar, {
+                    ...config,
+                    full: this.full,
+                    date: date ?? this.today(),
+                }, {
+                    ...handlers,
+                    fetchTeam: (day) => this.$wire.team(day),
+                    create: (start, memberId) => window.Livewire.dispatch('open-manual-booking', { start, memberId }),
+                    showView: (name, day) => this.switchMode('calendar', { date: day, view: name }),
+                });
+            } else {
+                const { createCalendar } = await import('./calendar.js');
+                this.instance = createCalendar(this.$refs.calendar, {
+                    ...config,
+                    full: this.full,
+                    initialDate: date,
+                    initialView: view,
+                }, {
+                    ...handlers,
+                    fetch: (start, end) => this.$wire.events(start, end),
+                    fetchBlocks: (start, end) => this.$wire.blocks(start, end),
+                    create: (start) => window.Livewire.dispatch('open-manual-booking', { start, memberId: this.$wire.member || null }),
+                    showTeam: (day) => this.switchMode('team', { date: day, view: null }),
+                });
+            }
+
+            this.mode = mode;
+            this.$refs.calendar.classList.toggle('avanti-calendar--team', mode === 'team');
+            window.dispatchEvent(new CustomEvent('calendar-mode', { detail: { team: mode === 'team' } }));
+        },
+
+        async switchMode(mode, target) {
+            window.localStorage?.setItem('avanti.calendar.mode', mode);
+            await this.mount(mode, target);
+            this.$nextTick(() => this.$refs.calendar.querySelector(`.fc-${mode === 'team' ? 'teamDay' : target.view}-button`)?.focus());
+        },
+
+        /** Today in the shop timezone ("Y-m-d"). */
+        today() {
+            return new Intl.DateTimeFormat('en-CA', { timeZone: config.timezone }).format(new Date());
         },
 
         destroy() {
@@ -97,7 +147,7 @@ document.addEventListener('alpine:init', () => {
 
             // Appointments + the pending requests banner (calendar-refresh), then closures and time off.
             window.Livewire.dispatch('calendar-refresh');
-            this.instance?.calendar.getEventSourceById('blocks')?.refetch();
+            this.instance?.refetchBlocks();
             if (newBooking) this.toast('info', config.labels.newBooking);
         },
 
@@ -130,20 +180,24 @@ document.addEventListener('alpine:init', () => {
             if (message) window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } }));
         },
 
-        async move(info, resized) {
-            const args = [
+        /*
+         * Drag & drop / resize. `wall` = shop wall-clock times already worked out by the team view, with the
+         * member of the column the card was dropped on (null = same member).
+         */
+        async move(info, resized, wall = null) {
+            const args = wall ? [info.event.id, wall.start, resized ? wall.end : null] : [
                 info.event.id,
                 this.toWallClock(info.event.start),
                 resized && info.event.end ? this.toWallClock(info.event.end) : null,
             ];
 
-            await this.send(info, args, false, false);
+            await this.send(info, args, false, false, wall?.member ?? null);
         },
 
-        async send(info, args, confirmed, doubleBook) {
+        async send(info, args, confirmed, doubleBook, member = null) {
             let result = null;
             try {
-                result = await this.$wire.move(...args, confirmed, doubleBook);
+                result = await this.$wire.move(...args, confirmed, doubleBook, member);
             } catch (e) {
                 result = null;
             }
@@ -157,7 +211,7 @@ document.addEventListener('alpine:init', () => {
             // Also after a confirmation: something new may have come up meanwhile (e.g. a concurrent booking).
             if (result?.status === 'conflicts') {
                 this.doubleBook = false;
-                this.pending = { info, args, result };
+                this.pending = { info, args, result, member };
                 return;
             }
 
@@ -168,7 +222,7 @@ document.addEventListener('alpine:init', () => {
         async confirmMove() {
             const pending = this.pending;
             this.pending = null;
-            if (pending) await this.send(pending.info, pending.args, true, this.doubleBook);
+            if (pending) await this.send(pending.info, pending.args, true, this.doubleBook, pending.member);
         },
 
         cancelMove() {

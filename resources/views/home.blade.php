@@ -21,6 +21,44 @@
         </form>
     </section>
 
+    {{-- Logged-in users: their favourite shops that can be booked (HomeController::favourites) --}}
+    @if ($favourites->isNotEmpty())
+        <section aria-labelledby="favourites-title" class="py-6 sm:py-10" data-home-favourites>
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="favourites-title" class="text-xl font-semibold tracking-tight sm:text-2xl">{{ __('public.home.favourites_title') }}</h2>
+                @if ($moreFavourites)
+                    <a href="{{ route('account.favourites') }}" class="text-sm font-semibold text-brand-700 underline-offset-2 hover:underline" data-home-favourites-all>{{ __('public.home.favourites_all') }}</a>
+                @endif
+            </div>
+            <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($favourites as $shop)
+                    @php($logo = $favouriteLogos[$shop->id] ?? null)
+                    <li>
+                        <article class="relative flex h-full items-center gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200 transition focus-within:ring-2 focus-within:ring-brand-700 hover:shadow-md sm:p-4">
+                            @if ($logo)
+                                <img src="{{ $logo }}" alt="" width="56" height="56" loading="lazy" class="size-14 shrink-0 rounded-xl object-cover ring-1 ring-stone-200">
+                            @else
+                                <span class="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xl font-semibold text-brand-700" aria-hidden="true">{{ mb_strtoupper(mb_substr($shop->name, 0, 1)) }}</span>
+                            @endif
+                            <div class="min-w-0 flex-1">
+                                <h3 class="line-clamp-2 font-semibold leading-snug">
+                                    <a href="{{ route('shops.show', $shop) }}" class="after:absolute after:inset-0 after:rounded-2xl focus:outline-none">{{ $shop->name }}</a>
+                                </h3>
+                                <p class="truncate text-sm text-stone-600">{{ collect([$shop->category?->name, $shop->city])->filter()->implode(' · ') }}</p>
+                                @include('public.partials.rating-summary', ['summary' => \App\Domain\Ratings\RatingSummary::for($shop)])
+                            </div>
+                            {{-- Above the card's stretched link, so it books directly. --}}
+                            <x-ui.button :href="route('booking.create', ['shop' => $shop])" size="sm" class="relative z-10 shrink-0"
+                                         aria-label="{{ __('public.home.favourites_book_label', ['name' => $shop->name]) }}">
+                                {{ __('public.shop.book') }}
+                            </x-ui.button>
+                        </article>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- Categories --}}
     @if ($categories->isNotEmpty())
         <section aria-labelledby="categories-title" class="py-6 sm:py-10">
