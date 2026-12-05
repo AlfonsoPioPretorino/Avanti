@@ -43,7 +43,8 @@ Local-only component showcase: `/_ui`. Default Livewire page layout: `components
 Logins (password `password`): `admin@avanti.test` (Super Admin, `/admin`, from `--seed`). After `DemoSeeder`:
 customers without a shop `giulia.bianchi@` / `luca.verdi@demo.avanti.test`; owners `marco.ferrante@` (barber,
 auto-confirm) / `chiara.martelli@demo.avanti.test` (beauty centre, manual approval); collaborators `davide.russo@` /
-`sara.gentile@demo.avanti.test` (staff, own hours, some services). Full table in `README.md`.
+`sara.gentile@demo.avanti.test` (staff, own hours, some services); six more shops around San Nicandro Garganico
+(FG) for the map search. Optional images in `database/seeders/demo-images/`. Full table in `README.md`.
 **Never** run `migrate:fresh`/`db:seed` with `--env=testing`: there is no `.env.testing`, so it hits the dev DB `avanti`.
 (Update this section when the real setup differs.)
 

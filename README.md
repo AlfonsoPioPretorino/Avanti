@@ -66,6 +66,20 @@ Every account below uses the password **`password`**. Local only: never seed the
 | `davide.russo@demo.avanti.test` | Collaborator at Barberia del Naviglio (afternoons + Saturday; no hot-towel shave) | Staff view: own calendar, limited permissions |
 | `sara.gentile@demo.avanti.test` | Collaborator at Centro Estetico Iris (Mon pm, Wed–Sat; manicure and massage only) | Staff view: own calendar, limited permissions |
 
+Six more shops around the Gargano (FG) show the map search with real clusters; their owners and collaborators
+use the same password:
+
+| Shop (town) | Owner | Collaborator |
+|---|---|---|
+| Barberia Garganica (San Nicandro Garganico) | `antonio.lombardi@demo.avanti.test` | `michele.desantis@demo.avanti.test` |
+| Parrucchiera Stella (San Nicandro Garganico) | `stella.ciavarella@demo.avanti.test` | `anna.giuliani@demo.avanti.test` |
+| Nail Studio Aurora (San Nicandro Garganico) | `aurora.mastromatteo@demo.avanti.test` | `ilaria.fania@demo.avanti.test` |
+| Studio di Fisioterapia del Gargano (San Nicandro Garganico; health category, manual approval) | `nicola.damiani@demo.avanti.test` | `teresa.lauriola@demo.avanti.test` |
+| Hair Lab Apricena (Apricena) | `giuseppe.petrucci@demo.avanti.test` | `martina.zuccarino@demo.avanti.test` |
+| Centro Estetico Varano (Cagnano Varano; manual approval) | `lucia.sacco@demo.avanti.test` | `elena.notarangelo@demo.avanti.test` |
+
+Pictures (logo, cover, gallery, staff photos) are optional: see `database/seeders/demo-images/README.md`.
+
 Each shop also has two guest customers without an account (booked by the shop). To try shop creation from
 scratch, register a new account at `/registrati`.
 

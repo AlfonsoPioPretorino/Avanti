@@ -17,25 +17,62 @@ use App\Models\User;
 use App\Models\WorkingHour;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
-afterEach(fn () => CarbonImmutable::setTestNow());
+afterEach(function () {
+    CarbonImmutable::setTestNow();
+    DemoSeeder::$imagesPath = null;
+});
 
-it('seeds 2 customers without a shop and 2 shops with an owner and a collaborator, booked this week and next', function () {
+/** A small PNG made with GD (no binary fixtures in the repo). */
+function demoPng(string $path, int $width, int $height): void
+{
+    $image = imagecreatetruecolor($width, $height);
+    imagefill($image, 0, 0, (int) imagecolorallocate($image, 194, 55, 46));
+    imagepng($image, $path);
+    imagedestroy($image);
+}
+
+it('seeds 2 customers without a shop and the demo shops with an owner and a collaborator, booked this week and next', function () {
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-03-10 08:00', 'UTC')); // Wednesday
     Notification::fake();
+    Storage::fake('public');
+
+    // Images for one shop only: logo, cover, 2 gallery photos, the owner's photo (no collaborator photo).
+    $images = sys_get_temp_dir().'/avanti-demo-images-'.uniqid();
+    mkdir($images.'/barberia-garganica', 0777, true);
+    demoPng($images.'/barberia-garganica/logo.png', 300, 300);
+    demoPng($images.'/barberia-garganica/cover.png', 1200, 500);
+    demoPng($images.'/barberia-garganica/gallery-1.png', 800, 600);
+    demoPng($images.'/barberia-garganica/gallery-2.png', 800, 600);
+    demoPng($images.'/barberia-garganica/staff-owner.png', 400, 400);
+    DemoSeeder::$imagesPath = $images;
+    $shopCount = count(DemoSeeder::shops());
 
     $this->seed(DemoSeeder::class);
 
     $users = User::query()->where('email', 'like', '%@'.DemoSeeder::EMAIL_DOMAIN)->get();
     $members = $users->filter(fn (User $user): bool => ShopMember::query()->withoutGlobalScopes()->where('user_id', $user->id)->exists());
-    expect($users)->toHaveCount(6)
-        ->and($members)->toHaveCount(4)
+    expect($users)->toHaveCount(2 + 2 * $shopCount)
+        ->and($members)->toHaveCount(2 * $shopCount)
         ->and($users->diff($members)->pluck('email')->sort()->values()->all())->toBe(['giulia.bianchi@demo.avanti.test', 'luca.verdi@demo.avanti.test']);
 
     $shops = Shop::query()->withoutGlobalScopes()->get();
-    expect($shops)->toHaveCount(2)
-        ->and($shops->every(fn (Shop $shop): bool => $shop->is_published))->toBeTrue();
+    expect($shops)->toHaveCount($shopCount)
+        ->and($shops->every(fn (Shop $shop): bool => $shop->is_published && $shop->latitude !== null))->toBeTrue()
+        ->and($shops->where('city', 'San Nicandro Garganico'))->toHaveCount(4);
+
+    // Images: stored through the upload actions for the shop that has a folder, nothing for the others.
+    $garganica = $shops->firstWhere('slug', 'barberia-garganica');
+    expect($garganica->logo_path)->not->toBeNull()
+        ->and($garganica->cover_path)->not->toBeNull()
+        ->and($garganica->photos()->count())->toBe(2)
+        ->and($garganica->owners()->first()->photo_path)->not->toBeNull()
+        ->and($garganica->members()->where('role', 'staff')->first()->photo_path)->toBeNull()
+        ->and($shops->where('slug', '!=', 'barberia-garganica')->every(fn (Shop $shop): bool => $shop->logo_path === null))->toBeTrue();
+    Storage::disk('public')->assertExists($garganica->logo_path);
     foreach ($members as $member) {
         expect(ShopMember::query()->withoutGlobalScopes()->where('user_id', $member->id)->count())->toBe(1);
     }
@@ -108,8 +145,11 @@ it('seeds 2 customers without a shop and 2 shops with an owner and a collaborato
     $this->seed(DemoSeeder::class);
 
     expect(User::query()->count())->toBe($users->count())
-        ->and(Shop::query()->withoutGlobalScopes()->count())->toBe(2)
+        ->and(Shop::query()->withoutGlobalScopes()->count())->toBe($shopCount)
+        ->and($garganica->photos()->count())->toBe(2)   // images are not added twice
         ->and(Sale::query()->withoutGlobalScopes()->count())->toBe($sales);
     $assertInventory();
     Notification::assertNothingSent();
+
+    File::deleteDirectory($images);
 });

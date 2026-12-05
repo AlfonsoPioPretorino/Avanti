@@ -34,3 +34,7 @@ Thumbs.db
 /graphify-out
 .DEMO.md
 /.claude/worktrees
+
+# Demo seeder pictures: local only (stock previews / avatars, no licence to redistribute). README stays.
+/database/seeders/demo-images/*/
+/demo_imgs/
