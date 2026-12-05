@@ -49,6 +49,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Skip the e-mail verification (App\Support\EmailVerification)
+    |--------------------------------------------------------------------------
+    |
+    | For local/test setups without a working e-mail service: accounts are treated as verified without
+    | clicking the link. Ignored when APP_ENV=production.
+    |
+    */
+    'skip_email_verification' => (bool) env('AVANTI_SKIP_EMAIL_VERIFICATION', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Pilot feedback (docs/10-PILOT-FEEDBACK.md)
     |--------------------------------------------------------------------------
     |

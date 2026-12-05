@@ -91,6 +91,10 @@ By default `MAIL_MAILER=log`: emails are written to `storage/logs/laravel.log`. 
 Mailpit, set `MAIL_MAILER=smtp` in `.env` and uncomment `MAIL_HOST=127.0.0.1` / `MAIL_PORT=1025`; the inbox is
 at http://localhost:8025.
 
+No e-mail at all? Set `AVANTI_SKIP_EMAIL_VERIFICATION=true` in `.env`: new accounts are created already verified
+(no link to click), an e-mail change keeps the account verified, and an account still waiting is verified at its
+next login. Ignored when `APP_ENV=production`.
+
 ## Quality
 
 ```bash

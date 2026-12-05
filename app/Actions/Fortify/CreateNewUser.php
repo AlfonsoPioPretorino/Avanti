@@ -7,6 +7,7 @@ namespace App\Actions\Fortify;
 use App\Actions\Consent\RecordConsent;
 use App\Enums\ConsentType;
 use App\Models\User;
+use App\Support\EmailVerification;
 use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -53,6 +54,9 @@ class CreateNewUser implements CreatesNewUsers
             if (filter_var($data['accept_marketing'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
                 $this->recordConsent->handle($user, ConsentType::Marketing, true);
             }
+
+            // AVANTI_SKIP_EMAIL_VERIFICATION: verified before the Registered event, so no link is e-mailed.
+            EmailVerification::skipFor($user);
 
             return $user;
         });

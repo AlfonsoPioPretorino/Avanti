@@ -7,6 +7,7 @@ namespace App\Actions\Fortify;
 use App\Actions\Consent\RecordConsent;
 use App\Enums\ConsentType;
 use App\Models\User;
+use App\Support\EmailVerification;
 use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -54,7 +55,10 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                     : (bool) $user->notify_rating_invitations,
             ]);
 
-            if ($emailChanged) {
+            // AVANTI_SKIP_EMAIL_VERIFICATION: a new address stays verified, no link is e-mailed.
+            $verifyAgain = $emailChanged && ! EmailVerification::skipped();
+
+            if ($verifyAgain) {
                 $user->email_verified_at = null;
             }
 
@@ -65,7 +69,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             }
         });
 
-        if ($emailChanged) {
+        if ($emailChanged && ! EmailVerification::skipped()) {
             $user->sendEmailVerificationNotification();
         }
     }

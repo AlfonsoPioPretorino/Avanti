@@ -35,6 +35,8 @@
              DB_HOST / DB_PORT / DB_USERNAME / DB_PASSWORD come from the environment or .env. -->
         <env name="DB_CONNECTION" value="mysql" force="true"/>
         <env name="DB_DATABASE" value="avanti_testing" force="true"/>
+        <!-- Local .env may switch it on; tests decide it explicitly. -->
+        <env name="AVANTI_SKIP_EMAIL_VERIFICATION" value="false" force="true"/>
         <env name="DB_URL" value="" force="true"/>
         <!-- No geocoding (and no network) in tests: geocoding tests swap in a faked Nominatim. -->
         <env name="GEOCODER" value="null" force="true"/>

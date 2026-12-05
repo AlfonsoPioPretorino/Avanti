@@ -45,6 +45,7 @@ Logins (password `password`): `admin@avanti.test` (Super Admin, `/admin`, from `
 customers without a shop `giulia.bianchi@` / `luca.verdi@demo.avanti.test`; six shops in the province of Foggia
 around San Nicandro Garganico, e.g. owner `antonio.lombardi@` (Barberia Garganica, auto-confirm) / collaborator
 `michele.desantis@demo.avanti.test`, `lucia.sacco@` (Centro Estetico Varano, manual approval); five reviewer accounts (`DemoSeeder::RATERS`, ratings only). Optional images in `database/seeders/demo-images/`. Full table in `README.md`.
+No e-mail service locally? `AVANTI_SKIP_EMAIL_VERIFICATION=true` skips the verification link (ignored in production).
 **Never** run `migrate:fresh`/`db:seed` with `--env=testing`: there is no `.env.testing`, so it hits the dev DB `avanti`.
 (Update this section when the real setup differs.)
 
